@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: EUPL-1.2
+# FileType: CONFIG
+# FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+
+
+name: os_l3_publication
+
+channels: &id1
+  - conda-forge
+
+dependencies:
+  - python=3.*.*
+  - pip
+  # test requirements
+  - pytest
+  - pytest-cov
+  - urlchecker
+  # lint requirements
+  - pre-commit
+  # doc requirements
+  - sphinx>=4.1.1
+  - sphinx-autodoc-typehints
+  - sphinx-argparse
+  - sphinx_rtd_theme
+  - sphinx-autodoc-typehints
+  # deployment requirements
+  - python-build
+  - twine
+
+  - pip:
+    - pytest-reporter-html1
