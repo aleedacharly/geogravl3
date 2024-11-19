@@ -49,7 +49,7 @@ report.xml
 report.html
 
 # pre-commit
-tests/linting/
+tests/linting/pre-commit-output.txt
 
 # Translations
 *.mo
