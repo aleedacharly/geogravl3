@@ -63,8 +63,8 @@ master_doc = 'index'
 
 # General information about the project.
 project = 'os_l3_publication'
-copyright = "2024, "Eva Boergens""
-author = ""Eva Boergens""
+copyright = "2024, Eva Boergens"
+author = "Eva Boergens"
 
 # The version info for the project you're documenting, acts as replacement
 # for |version| and |release|, also used in various other places throughout
