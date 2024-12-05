@@ -51,7 +51,7 @@ class TestIO:
         - Correct shape of the cnm array.
         - Correct shape of the snm array.
         """
-        folder_name = 'test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered'
+        folder_name = 'tests/test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered'
 
         dates, cnm, snm = osio.read_folder_gfc(folder_name)
         assert len(dates) == 70
@@ -76,7 +76,7 @@ class TestIO:
         - The specific file being tested is "GSM-2_2018152-2018181_GRFO_GFZOP_BB01_0601.gfc".
         - Asserts are used to check the validity of the data read from the .gfc file.
         """
-        folder_name = 'test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered'
+        folder_name = 'tests/test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered'
         file_name = os.path.join(folder_name, "GSM-2_2018152-2018181_GRFO_GFZOP_BB01_0601.gfc")
 
         date, cnm, snm = osio.read_gfc(file_name)
@@ -177,7 +177,7 @@ class TestIO:
         Raises:
             AssertionError: If any of the expected keys are not present in the grid definition, or if any of the retrieved values do not match the expected data type or value.
         """
-        file_name = 'test_data/grid_parameters_360x180.dat'
+        file_name = 'tests/test_data/grid_parameters_360x180.dat'
         grid_definition = osio.read_grid_definition(file_name)
 
         assert isinstance(grid_definition, dict) == True
@@ -204,7 +204,7 @@ class TestIO:
         Raises:
             ValueError: If the grid type is not 'lonlat', a ValueError is expected with the message "Only 'lonlat' grids are supported".
         """
-        invalid_grid_file = 'test_data/invalid/grid_parameters_360x180_inv.dat'
+        invalid_grid_file = 'tests/test_data/invalid/grid_parameters_360x180_inv.dat'
 
         with pytest.raises(ValueError, match="Only 'lonlat' grids are supported"):
             osio.read_grid_definition(invalid_grid_file)
@@ -217,7 +217,7 @@ class TestIO:
 
         A nonexistent file path 'test_data/invalid/grid_parameters_360x180_no.dat' is used as input.
         """
-        nonexistent_file = 'test_data/invalid/grid_parameters_360x180_no.dat'
+        nonexistent_file = 'tests/test_data/invalid/grid_parameters_360x180_no.dat'
 
         with pytest.raises(FileNotFoundError):
             osio.read_grid_definition(nonexistent_file)
@@ -237,7 +237,7 @@ class TestIO:
             ValueError: If the grid definition file is missing required keys, the function
                         throws a ValueError with a specific message indicating the missing keys.
         """
-        invalid_grid_file = "test_data/invalid/grid_parameters_360x180_inv_key.dat"
+        invalid_grid_file = "tests/test_data/invalid/grid_parameters_360x180_inv_key.dat"
 
         with pytest.raises(ValueError, match="Missing required keys in grid definition file: xfirst, xinc"):
             osio.read_grid_definition(invalid_grid_file)
@@ -256,7 +256,7 @@ class TestIO:
         - Ensures each list contains 228 items.
         - Verifies that the first date, c20, c30, c21, and s21 values approximately match expected predetermined values with specified relative tolerance.
         """
-        file_name = 'test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat'
+        file_name = 'tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat'
 
         dates, c20, c21, s21, c30 = osio.read_lowdegree_coefficients(file_name)
         assert len(dates) == 228
@@ -289,7 +289,7 @@ class TestIO:
         - Verifies that the 'land_fraction' key contains an attribute
           'spatial_resolution' with the value '1-degree'.
         """
-        file_name = 'test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc'
+        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc'
         file_content = osio.read_nc(file_name)
         assert "land_mask" in file_content
         assert file_content["land_fraction"]["attributes"]["spatial_resolution"] == '1-degree'
@@ -303,7 +303,7 @@ class TestIO:
         - The data type of the mask is boolean, indicating binary land-ocean distinction.
         - Specific locations in the mask are correctly identified as land or ocean. For instance, checks if the location at latitude index 90, longitude index 200 is land, and the location at latitude index 90, longitude index 0 is ocean.
         """
-        file_name = 'test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc'
+        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc'
         mask = osio.read_mask(file_name)
 
         assert mask.shape == (180, 360)
@@ -326,7 +326,7 @@ class TestIO:
 
         The file 'test_data/Load_Love2_CM.dat' is used as input for the test.
         """
-        file_name = 'test_data/Load_Love2_CM.dat'
+        file_name = 'tests/test_data/Load_Love2_CM.dat'
 
         lln = osio.read_load_love_numbers(file_name=file_name)
         assert isinstance(lln, dict) == True
