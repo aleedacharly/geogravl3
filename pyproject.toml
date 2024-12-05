@@ -96,3 +96,6 @@ exclude = [
     "tests*",
 ]
 namespaces = false
+
+[tool.setuptools.dynamic]
+version = {attr = "os_l3_publication.version.__version__"}
