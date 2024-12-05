@@ -3,8 +3,6 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
-
-
 """Tests for `os_l3_publication` package."""
 
 import pytest
@@ -12,7 +10,9 @@ import os_l3_publication
 
 @pytest.fixture
 def response():
-    """Sample pytest fixture.
+    """
+    Sample pytest fixture.
+
     See more at: https://doc.pytest.org/en/latest/explanation/fixtures.html
     """
 
