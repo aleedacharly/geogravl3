@@ -3,8 +3,6 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
-
-
 """Tests for `os_l3_publication` package."""
 
 import os
@@ -89,17 +87,17 @@ class TestIO:
 
     def test_write_nc_ok(self):
         """
-            Test case to validate the functionality of the `write_nc` function.
+        Test case to validate the functionality of the `write_nc` function.
 
-            This test will:
-            - Define test parameters, including filename, dimensions and their names, units, variables, their names, units, and dimensions.
-            - Call the `write_nc` function with the defined parameters.
-            - Ensure that the NetCDF file is created successfully.
-            - Open the generated NetCDF file and verify its contents:
-                - Check that all variable and dimension names are present in the file.
-                - Assert that the data for each variable matches the expected data.
-                - Assert that the data for each dimension matches the expected data.
-            - Remove the created file after validation.
+        This test will:
+        - Define test parameters, including filename, dimensions and their names, units, variables, their names, units, and dimensions.
+        - Call the `write_nc` function with the defined parameters.
+        - Ensure that the NetCDF file is created successfully.
+        - Open the generated NetCDF file and verify its contents:
+            - Check that all variable and dimension names are present in the file.
+            - Assert that the data for each variable matches the expected data.
+            - Assert that the data for each dimension matches the expected data.
+        - Remove the created file after validation.
         """
         # Enter test parameters
         filename = "test.nc"
@@ -133,7 +131,8 @@ class TestIO:
 
     def test_write_nc_exception(self):
         """
-        Tests the write_nc function from the osio module to ensure it raises a ValueError when given incorrect or incompatible inputs.
+        Tests the write_nc function from the osio module to ensure it raises a ValueError when given incorrect or
+        incompatible inputs.
 
         Parameters:
           None
@@ -245,7 +244,8 @@ class TestIO:
 
     def test_read_lowdegree_coefficients(self)  -> None:
         """
-        Tests the `read_lowdegree_coefficients` function by verifying that the data read from the file contains the expected number of records and that the first elements of the returned lists match predetermined values.
+        Tests the `read_lowdegree_coefficients` function by verifying that the data read from the file contains the
+        expected number of records and that the first elements of the returned lists match predetermined values.
 
         Uses:
         - file_name: Specifies the path to the data file containing coefficients.
@@ -314,7 +314,8 @@ class TestIO:
 
     def test_read_load_love_numbers(self) -> None:
         """
-        Tests the function `read_load_love_numbers` from the `osio` module to ensure it reads Load Love numbers from a specified file correctly.
+        Tests the function `read_load_love_numbers` from the `osio` module to ensure it reads Load Love numbers from a
+        specified file correctly.
 
         The test checks the following conditions:
         - The returned object is a dictionary.

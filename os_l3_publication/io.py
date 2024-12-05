@@ -14,7 +14,8 @@ from netCDF4 import Dataset
 
 
 def read_folder_gfc(file_list: Union[list[str], str]) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Function reading all SH coefficient files in the format gfc (Standard of ICGEM) in folder or list
+    """
+    Function reading all SH coefficient files in the format gfc (Standard of ICGEM) in folder or list.
 
     Parameters
     ----------
@@ -26,7 +27,6 @@ def read_folder_gfc(file_list: Union[list[str], str]) -> Tuple[np.ndarray, np.nd
     cnm: np.ndarray containing the cnm for all files, size [t,n,m] where t=#files, n=m=max_degree of SH coefficients in files,
         if max_degree varys between files i, max_degree=min(max_degree_i)
     snm: np.ndarray containing the snm for all files, size [t,n,m]
-
     """
     dates = []
     max_degree = 0
@@ -53,7 +53,8 @@ def read_folder_gfc(file_list: Union[list[str], str]) -> Tuple[np.ndarray, np.nd
 
 
 def read_gfc(file_name: str) -> tuple[dt.date, np.ndarray, np.ndarray]:
-    """Read single gfc file
+    """
+    Read single gfc file.
 
     Parameters
     ----------
@@ -64,7 +65,6 @@ def read_gfc(file_name: str) -> tuple[dt.date, np.ndarray, np.ndarray]:
     date: dt.date, date for each solution is mean of coverage period given in file header
     cnm: np.ndarray containing the cnm, size [n,m]
     snm: np.ndarray containing the snm, size [n,m]
-
     """
     with open(file_name) as file:
         lines = file.readlines()
@@ -88,7 +88,8 @@ def read_gfc(file_name: str) -> tuple[dt.date, np.ndarray, np.ndarray]:
 
 
 def read_lowdegree_coefficients(file_name):
-    """Read low-degree coefficients from a GRACE/GRACE-FO data file.
+    """
+    Read low-degree coefficients from a GRACE/GRACE-FO data file.
 
     Parameters
     ----------
@@ -102,7 +103,6 @@ def read_lowdegree_coefficients(file_name):
     - c21 coefficients
     - s21 coefficients
     - c30 coefficients
-
     """
     dates = []
     c20 = []
@@ -126,7 +126,8 @@ def read_lowdegree_coefficients(file_name):
 
 
 def read_nc(file_name: str) -> dict:
-    """Read any generic netcdf file
+    """
+    Read any generic netcdf file.
 
     Parameters
     ----------
@@ -136,7 +137,6 @@ def read_nc(file_name: str) -> dict:
     -------
     file_content: dict, Keys of dictionary are variable names and values are again dictionary, with keys "value" and "attributes"
                 "attributes" in turn again dictionary with all attribute names as keys
-
     """
     file_content = {}
 
@@ -157,7 +157,8 @@ def read_nc(file_name: str) -> dict:
 
 
 def read_mask(file_name: str) -> np.ndarray:
-    """Read a netcdf file containing a mask
+    """
+    Read a netcdf file containing a mask.
 
     Parameters
     ----------
@@ -166,7 +167,6 @@ def read_mask(file_name: str) -> np.ndarray:
     Returns
     -------
     mask: np.ndarray containing the mask
-
     """
     ncdata = read_nc(file_name)
 
@@ -179,7 +179,8 @@ def read_mask(file_name: str) -> np.ndarray:
 
 
 def read_load_love_numbers(file_name: str) -> dict:
-    """Read the load love numbers from file
+    """
+    Read the load love numbers from file.
 
     Parameters
     ----------
@@ -188,7 +189,6 @@ def read_load_love_numbers(file_name: str) -> dict:
     Returns
     -------
     lln: dict, keys are 'degree', 'h', 'l', 'k', values each np.ndarray containing the resp. columns of the file
-
     """
     degree = []
     h = []
@@ -265,7 +265,8 @@ def write_nc(
     variable_units: [str],
     variable_dimensions: [[str]],
 ) -> None:
-    """Save any generic netcdf file
+    """
+    Save any generic netcdf file.
 
     Parameters
     ----------
@@ -277,7 +278,6 @@ def write_nc(
     variable_names: [str], list of variable names
     variable_units: [str], list of variable units
     variable_dimensions: [[str]], list containing a list for each variable, which contains the names of the dimensions
-
     """
     # Open a new NetCDF file for writing
     with Dataset(filename, "w", format="NETCDF4") as nc_file:
