@@ -26,6 +26,9 @@ dependencies:
   # deployment requirements
   - python-build
   - twine
+  # development requirements
+  - netCDF4
+  - numpy
 
   - pip:
     - pytest-reporter-html1

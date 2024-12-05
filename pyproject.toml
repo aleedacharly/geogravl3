@@ -33,6 +33,8 @@ keywords = [
     "remote sensing"
 ]
 dependencies = [
+    "netCDF4",
+    "numpy"
 ]
 
 [project.readme]
