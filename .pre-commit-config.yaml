@@ -13,8 +13,29 @@ repos:
       - id: no-commit-to-branch
         args: [--branch, main]  # Prevents commits directly to the main branch
 
+  - repo: https://github.com/PyCQA/pydocstyle
+    rev: 6.3.0
+    hooks:
+      - id: pydocstyle
+        args: ["--convention=numpy"]  # Change to numpy or pep257 if needed
+
+
+  - repo: https://github.com/terrencepreilly/darglint
+    rev: v1.8.0  # Use the latest version
+    hooks:
+      - id: darglint
+        args: ["--docstring-style", "numpy"]
+
+  # automatically format docstrings to match NumPy conventions
+  - repo: https://github.com/myint/docformatter
+    rev: "master"  # Use the latest version, waiting for a new release
+    hooks:
+      - id: docformatter
+        language: python
+        args: ["--in-place", "--pre-summary-newline", "--wrap-summaries", "120", "--wrap-descriptions", "120", "--style", "numpy"]
+
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.7.0
+    rev: v0.7.2
     # All configuration options: https://github.com/astral-sh/ruff/blob/main/docs/configuration.md
     hooks:
       - id: ruff
@@ -26,7 +47,7 @@ repos:
           - "--select=F,E,C90,I,N,D,UP,S,B,SIM" # Includes: Pyflakes, pycodestyle, mccabe complexity, isort, pep8-naming, pydocstyle, pyupgrade, bandit, flake8-bugbear and flake8-simplify
           - "--preview" # Enable preview checks
           - "--line-length=120"  # Adjust to custom line length according to FERN.Lab guidelines
-          - "--ignore=D401,D211,D213,D417"  # Ignore missing blank line before class or method docstring due to conflicting rules
+          - "--ignore=D212,D203,D401,D211,D213,D413,D417"  # Ignore missing blank line before class or method docstring due to conflicting rules
           - "--respect-gitignore"  # Respect .gitignore files
         files: '^os_l3_publication/'
 
@@ -38,4 +59,4 @@ repos:
         - "--preview" # Enable preview checks
         - "--respect-gitignore"  # Respect .gitignore files
         types_or: [python] # Only run on Python files
-        files: '^os_l3_publication/'
+        files: '^os_l3_publication//'
