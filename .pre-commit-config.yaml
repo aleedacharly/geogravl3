@@ -1,4 +1,5 @@
 default_stages: [pre-commit, pre-push]
+exclude: '^tests/test_data/.*$'
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -59,4 +60,4 @@ repos:
         - "--preview" # Enable preview checks
         - "--respect-gitignore"  # Respect .gitignore files
         types_or: [python] # Only run on Python files
-        files: '^os_l3_publication//'
+        files: '^os_l3_publication/'
