@@ -116,7 +116,11 @@ def read_lowdegree_coefficients(file_name):
         for line in data_lines:
             # Extract columns based on the format description
             parts = line.split()
-            dates.append(np.float64(parts[0]))  # MJD (Column 1)
+            # convert MJD from column 0 to datetime object
+            mjd_epoch = dt.datetime(year=1858, month=11, day=17)
+            mjd_date = mjd_epoch + dt.timedelta(days=np.float64(parts[0]))
+            # fill lists
+            dates.append(mjd_date)  # MJD (Column 1)
             c20.append(np.float64(parts[2]))  # C(2,0) coefficient (Column 3)
             c30.append(np.float64(parts[5]))  # C(3,0) coefficient (Column 6)
             c21.append(np.float64(parts[8]))  # C(2,1) coefficient (Column 9)

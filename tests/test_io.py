@@ -265,7 +265,9 @@ class TestIO:
         assert len(s21) == 228
         assert len(c30) == 228
 
-        assert dates[0] == pytest.approx(expected=52369.0, rel=1e-9)
+        assert dt.datetime.date(dates[0]).year == 2002
+        assert dt.datetime.date(dates[0]).month == 4
+        assert dt.datetime.date(dates[0]).day == 5
         assert c20[0] == pytest.approx( -0.484165144297*10**-3)
         assert c30[0] == pytest.approx(0.957283065790*10**-6)
         assert c21[0] == pytest.approx(-.234301737521*10**-9)
