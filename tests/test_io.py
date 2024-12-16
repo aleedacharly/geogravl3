@@ -53,13 +53,11 @@ class TestIO:
         """
         folder_name = 'tests/test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered'
 
-        dates, cnm, snm = osio.read_folder_gfc(folder_name)
-        assert len(dates) == 70
-        assert cnm.shape == (70, 96, 96)
-        assert snm.shape == (70, 96, 96)
-
-        # first date should be "mid" from "time_period_of_data    20180601 - 20180630   (mid: 20180616)"
-        assert dates[0] == dt.datetime(year=2018, month=6, day=16)
+        sh_objects = osio.read_folder_gfc(folder_name)
+        assert len(sh_objects) == 70
+        assert sh_objects[0].date == dt.datetime(2018, 6, 16)
+        assert sh_objects[0].cnm.shape == (97, 97)
+        assert sh_objects[0].snm.shape == (97, 97)
 
     def test_read_gfc(self) -> None:
         """
@@ -79,11 +77,12 @@ class TestIO:
         folder_name = 'tests/test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered'
         file_name = os.path.join(folder_name, "GSM-2_2018152-2018181_GRFO_GFZOP_BB01_0601.gfc")
 
-        date, cnm, snm = osio.read_gfc(file_name)
-        assert date == dt.datetime(2018, 6, 16)
-        assert cnm.shape == (97, 97)
-        assert snm.shape == (97, 97)
-        assert cnm[1,0] == snm[1,0]
+        sh_object = osio.read_gfc(file_name)
+        assert isinstance(sh_object, osio.SHObject)
+        assert sh_object.date == dt.datetime(2018, 6, 16)
+        assert sh_object.cnm.shape == (97, 97)
+        assert sh_object.snm.shape == (97, 97)
+        assert sh_object.cnm[1,0] == sh_object.snm[1,0]
 
     def test_write_nc_ok(self):
         """
