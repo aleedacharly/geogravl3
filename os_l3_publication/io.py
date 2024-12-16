@@ -7,64 +7,95 @@
 
 import datetime as dt
 import os
-from typing import Tuple, Union
+from typing import Union
 
 import numpy as np
 from netCDF4 import Dataset
 
 
-def read_folder_gfc(file_list: Union[list[str], str]) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+class SHObject:
+    """
+    Represents spherical harmonic coefficients and associated metadata.
+
+    Attributes
+    ----------
+    date : dt.date
+        The date corresponding to the data, derived from the file header.
+    cnm : np.ndarray
+        A 2D array containing the C_nm coefficients (cosine terms).
+    snm : np.ndarray
+        A 2D array containing the S_nm coefficients (sine terms).
+    """
+
+    def __init__(self, date: dt.date, cnm: np.ndarray, snm: np.ndarray):
+        self.date = date
+        self.cnm = cnm
+        self.snm = snm
+
+
+def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> list[SHObject]:
     """
     Function reading all SH coefficient files in the format gfc (Standard of ICGEM) in folder or list.
 
     Parameters
     ----------
-    file_list: list of strings of all files or string of folder name. then all files in folder will be read
+    file_list: Union[list of str, str]
+        List of filenames or a string representing the folder name. If a folder is provided,
+        all files in the folder will be read.
+    max_degree: int, optional
+        Maximum degree for the spherical harmonic coefficients (default is 96).
 
     Returns
     -------
-    dates: np.ndarray containing the dates in datetime object format for all
-    cnm: np.ndarray containing the cnm for all files, size [t,n,m] where t=#files, n=m=max_degree of SH coefficients in files,
-        if max_degree varys between files i, max_degree=min(max_degree_i)
-    snm: np.ndarray containing the snm for all files, size [t,n,m]
+    sh_objects: list[SHObject]
+        A list of SHObject instances, one for each file. Uses the lowest max_degree found across all files.
     """
-    dates = []
-    max_degree = 0
+    sh_objects = []
 
-    for filename in sorted(os.listdir(file_list)):
-        if filename.endswith(".gfc"):
-            filepath = os.path.join(file_list, filename)
+    if isinstance(file_list, str):
+        # Treat as folder
+        file_list = [os.path.join(file_list, f) for f in sorted(os.listdir(file_list)) if f.endswith(".gfc")]
+
+    min_max_degree = max_degree
+
+    # First pass to determine the lowest max_degree
+    for filepath in file_list:
+        if filepath.endswith(".gfc"):
             with open(filepath) as file:
                 lines = file.readlines()
-                # extract the "mid" date from line 21:
-                date_line = lines[20].strip()
-                mid_date_str = date_line.split(": ", 1)[1].removesuffix(")")
-                date = dt.datetime.strptime(mid_date_str, "%Y%m%d")
-                dates.append(date)
-                # extract "max_degree" from line 29
                 max_from_file = lines[28].split("  ", 1)[1].strip()
-                if int(max_from_file) > max_degree:
-                    max_degree = int(max_from_file)
-    # create cnm and snm:
-    cnm = np.zeros((len(dates), max_degree, max_degree))
-    snm = np.zeros((len(dates), max_degree, max_degree))
+                min_max_degree = min(min_max_degree, int(max_from_file))
 
-    return np.array(dates), cnm, snm
+    # Notify user if min_max_degree differs from initial max_degree
+    if min_max_degree != max_degree:
+        print(
+            f"Warning: The minimum max_degree found across all files ({min_max_degree}) is lower than the specified max_degree ({max_degree}). Using {min_max_degree}."
+        )
+
+    # Second pass to read files using the lowest max_degree
+    for filepath in file_list:
+        if filepath.endswith(".gfc"):
+            try:
+                sh_objects.append(read_gfc(file_name=filepath, max_degree=min_max_degree))
+            except (IndexError, ValueError) as e:
+                print(f"Error reading file {filepath}: {e}")
+
+    return sh_objects
 
 
-def read_gfc(file_name: str) -> tuple[dt.date, np.ndarray, np.ndarray]:
+def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
     """
     Read single gfc file.
 
     Parameters
     ----------
     file_name: str, name of gfc file
+    max_degree: int, optional
+        Maximum degree for the spherical harmonic coefficients (default is 96).
 
     Returns
     -------
-    date: dt.date, date for each solution is mean of coverage period given in file header
-    cnm: np.ndarray containing the cnm, size [n,m]
-    snm: np.ndarray containing the snm, size [n,m]
+    SHObject: SHObject: an instance of the SHObject class containing the date, cnm, and snm.
     """
     with open(file_name) as file:
         lines = file.readlines()
@@ -74,17 +105,19 @@ def read_gfc(file_name: str) -> tuple[dt.date, np.ndarray, np.ndarray]:
         data_lines = lines[
             lines.index("end_of_head ==================================================================\n") + 1 :
         ]
-        cnm = np.zeros((97, 97))
-        snm = np.zeros((97, 97))
+        cnm = np.zeros((max_degree + 1, max_degree + 1))
+        snm = np.zeros((max_degree + 1, max_degree + 1))
         for line in data_lines:
             parts = line.split()
             var_L = int(parts[1])
             var_M = int(parts[2])
-            var_C = float(parts[3])
-            var_S = float(parts[4])
-            cnm[var_L, var_M] = var_C
-            snm[var_L, var_M] = var_S
-    return date, cnm, snm
+            if var_L <= max_degree and var_M <= max_degree:
+                var_C = float(parts[3])
+                var_S = float(parts[4])
+                cnm[var_L, var_M] = var_C
+                snm[var_L, var_M] = var_S
+        # Return an instance of SHObject
+        return SHObject(date, cnm, snm)
 
 
 def read_lowdegree_coefficients(file_name):
