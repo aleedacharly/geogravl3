@@ -33,6 +33,8 @@ keywords = [
     "remote sensing"
 ]
 dependencies = [
+    "netCDF4",
+    "numpy"
 ]
 
 [project.readme]
@@ -94,3 +96,6 @@ exclude = [
     "tests*",
 ]
 namespaces = false
+
+[tool.setuptools.dynamic]
+version = {attr = "os_l3_publication.version.__version__"}
