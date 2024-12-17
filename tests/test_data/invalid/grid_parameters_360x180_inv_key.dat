@@ -1,0 +1,13 @@
+ &PARAMLIST
+ xsize     = 360,
+ ysize     = 180,
+ yfirst    = 89.5,
+ yinc      = -1,
+ /
+
+# xsize  = JMAX+1
+# ysize  = IMAX+1
+# xfirst = ZPHAIA
+# xinc   = ZDFAI
+# yfirst = 90.0 - ZTHETAA
+# yinc   = -ZDCTA
