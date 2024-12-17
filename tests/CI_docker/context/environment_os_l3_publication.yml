@@ -9,7 +9,7 @@ channels: &id1
   - conda-forge
 
 dependencies:
-  - python=3.*.*
+  - python>=3.12.*
   - pip
   # test requirements
   - pytest
