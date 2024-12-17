@@ -21,7 +21,7 @@ test_os_l3_publication:
     - source activate ci_env
 
     # install missing dependencies on the CI container
-    - mamba env update --name ci_env --file tests/CI_docker/context/environment_os_l3_publication.yml  --prune
+    - mamba env update --name ci_env --file tests/CI_docker/context/environment_os_l3_publication.yml
 
     # run tests
     - make pytest
@@ -49,7 +49,7 @@ test_styles:
   script:
     - source activate ci_env
     # install missing dependencies in the CI container
-    - mamba env update --name ci_env --file tests/CI_docker/context/environment_os_l3_publication.yml  --prune
+    - mamba env update --name ci_env --file tests/CI_docker/context/environment_os_l3_publication.yml
     # run style checks and save output to file while not blocking a commit if it fails
     - make lint
   artifacts:
@@ -72,7 +72,7 @@ test_os_l3_publication_install:
     - source activate
 
     # update base environment
-    - conda update -n base -c conda-forge --all
+    - conda update -n base mamba conda
 
     # create os_l3_publication environment from environment_os_l3_publication.yml
     - mamba env create --name os_l3_publication_testinstall -f tests/CI_docker/context/environment_os_l3_publication.yml
