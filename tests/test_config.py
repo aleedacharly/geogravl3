@@ -8,7 +8,7 @@ import shutil
 import unittest
 import pytest
 
-from os_l3_publication.config import loadConfiguration, Config
+from os_l3_publication.config import load_configuration, Config
 from copy import deepcopy
 
 
@@ -33,7 +33,7 @@ class TestConfig(unittest.TestCase):
             cls.root_path = "../"
 
         cls.config_file = os.path.abspath(f"{cls.root_path}tests/test_data/default_config.json")
-        cls.configuration = loadConfiguration(path=cls.config_file)
+        cls.configuration = load_configuration(path=cls.config_file)
 
         cls.configuration['default_settings']['output_folder'] = (
             os.path.abspath(os.path.join(cls.root_path, "tests/temp_results")))

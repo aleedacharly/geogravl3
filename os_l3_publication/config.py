@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+"""Configuration checks."""
+
 import json
 import os
 import re
@@ -62,7 +64,27 @@ class OptionalSettings(BaseModel, extra="forbid"):
     )
 
     @field_validator("grid")
-    def checkGrid(cls, v: str):
+    def check_grid(cls, v: str):
+        """
+        Validate the grid definition file by checking its existence, format, and required keys.
+
+        Args:
+            v (str): The file path to the grid definition file, expected to be a string.
+
+        Returns:
+            str: The validated grid definition file path if all checks pass.
+
+        Raises:
+            ValueError: If the grid definition file is not found, if it does not contain the required gridtype
+                        or keys, or if the gridtype is not "lonlat".
+
+        Validation Steps:
+            1. The method checks if the provided file path exists and is readable.
+            2. It reads the file line by line, expecting key-value pairs in the format 'key = value'.
+            3. If any required keys are missing, a `ValueError` is raised, indicating which keys are absent.
+            4. The method ensures that the gridtype is "lonlat". If it is not, a `ValueError` is raised.
+            5. The validated file path is returned if all checks pass.
+        """
         grid_information = {}
         # check that the file exists and read key-value pairs
         try:
@@ -73,7 +95,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
                         key, value = parts[0].strip(), parts[1].strip().removesuffix(",")
                         grid_information[key] = value  # Populate grid_information
         except FileNotFoundError:
-            raise ValueError(f"Grid definition file '{v}' not found.")
+            raise ValueError(f"Grid definition file '{v}' not found.") from FileNotFoundError
 
         # Ensure only supported gridtype is processed
         if "gridtype" not in grid_information or grid_information["gridtype"] != "lonlat":
@@ -88,6 +110,26 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     @field_validator("love_numbers", "lowdegree_coefficients", mode="before")
     def validate_love_numbers(cls, value: Any) -> str:
+        """
+        Validates the `love_numbers` and `lowdegree_coefficients` fields for valid file paths to '.dat' files.
+
+        Args:
+            value (Any): The input value to be validated, which should be a string representing a file path.
+
+        Returns:
+            str: The validated file path, which must be a non-empty string pointing to a `.dat` file.
+
+        Raises:
+            ValueError: If the value is not a string, if it is empty, if the file path does not end with '.dat',
+                        or if the file does not exist at the specified location.
+
+        Validation Steps:
+            1. The method checks that the value is a string.
+            2. It trims any leading or trailing whitespace from the string.
+            3. It checks that the file path ends with the `.dat` extension.
+            4. It optionally verifies that the file exists at the given path.
+            5. If any of these checks fail, a `ValueError` is raised with an appropriate error message.
+        """
         # Ensure the value is a string.
         if not isinstance(value, str):
             raise ValueError("love_numbers must be a string representing the file path.")
@@ -109,7 +151,30 @@ class OptionalSettings(BaseModel, extra="forbid"):
         return value
 
     @field_validator("filter", mode="before")
-    def checkFilter(cls, v: List[str]):
+    def validate_filter(cls, v: List[str]):
+        """
+        Validates the `filter` field. Make sure each value is either 'DDK' or 'VDK' followed by a digit (1-8).
+
+        Args:
+            v (List[str]): The input value to be validated, which can be a list of strings, a comma-separated
+            string, or `None`.
+
+        Returns:
+            List[str]: A list of valid filter values, where each value matches the pattern "DDK1-8" or "VDK1-8".
+            If the value is `None` or an empty list, defaults to `["DDK3"]`.
+
+        Raises:
+            ValueError: If the value is neither `None`, a list, nor a valid comma-separated string, or if any
+            value does not match the allowed pattern.
+
+        Validation Steps:
+            1. If the value is `None` or an empty list, it defaults to `["DDK3"]`.
+            2. If the value is a string, it is split into a list by commas, and any extra whitespace is removed.
+            3. If the value is a list, it is used as-is.
+            4. The method checks each value against the pattern `^(DDK|VDK)[1-8]$` to ensure it follows the format
+            (either 'DDK' or 'VDK' followed by a digit 1-8).
+            5. If a value does not match the pattern, a `ValueError` is raised.
+        """
         if v is None or v == []:
             return ["DDK3"]
 
@@ -132,6 +197,28 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     @field_validator("gia_model", mode="before")
     def validate_gia_model(cls, value: Any) -> Optional[str]:
+        """
+        Validates the `gia_model` field, ensuring it is either the string 'Ice6G', 'None', or `None`.
+
+        Args:
+            value (Any): The input value to be validated, which can be a string or `None`.
+
+        Returns:
+            Optional[str]: The normalized `gia_model` value. Returns `None` if the input is `"None"`, otherwise returns
+                           the canonical string `"Ice6G"` if the input is `"ice6g"` or a valid form of it.
+                           Returns `None` if no value is provided.
+
+        Raises:
+            ValueError: If the value is not a string or is not one of the allowed values ('Ice6G', 'None').
+
+        Validation Steps:
+            1. If the value is `None`, it passes through and returns `None`.
+            2. If the value is a string, it is normalized (leading/trailing whitespace
+            removed and converted to lowercase).
+            3. If the normalized value is `"none"`, it returns `None`.
+            4. If the normalized value is `"ice6g"`, it returns the canonical string `"Ice6G"`.
+            5. If the value does not match either `"none"` or `"ice6g"`, a `ValueError` is raised.
+        """
         # Allow None to pass through.
         if value is None:
             return None
@@ -154,6 +241,27 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     @field_validator("earthquake")
     def validate_earthquake(cls, v: Any) -> Optional[List[str]]:
+        """
+        Validates the `earthquake` field, ensuring it is a list of allowed years.
+
+        Args:
+            v (Any): The input value to be validated, which can be a string (comma-separated list), a list, or `None`.
+
+        Returns:
+            Optional[List[str]]: A list of valid earthquake years as strings. If the value is `None` or an empty input,
+            returns `None`.
+
+        Raises:
+            ValueError: If the value is neither `None`, a list, nor a valid comma-separated string, or if any
+            year in the list is not allowed.
+
+        Validation Steps:
+            1. If the value is `None` or an empty string, it returns `None`.
+            2. If the value is a string, it is split into a list by commas, and any extra whitespace is removed.
+            3. If the value is a list, it is used as-is.
+            4. The method checks that each year in the list is one of the allowed years: `"2004"`, `"2010"`, `"2011"`.
+            5. If an invalid year is found, a `ValueError` is raised.
+        """
         # If the value is the string "None", convert it to a Python None.
         if not v:
             return None
@@ -176,6 +284,28 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     @field_validator("time_mean", mode="before")
     def validate_time_mean(cls, value: Optional[str]) -> Optional[str]:
+        """
+        Validates the `time_mean` field to ensure it is in a valid `YYYY-MM` format and within a specific date range.
+
+        Args:
+            value (Optional[str]): The input value to be validated, expected to be a string representing a date in
+            the `YYYY-MM` format.
+
+        Returns:
+            Optional[str]: A normalized date string in the `YYYY-MM` format, or the default value `"2002-04"` if the
+            input is `None`, empty, or equals `"2002-04"`.
+
+        Raises:
+            ValueError: If the value is not in the valid `YYYY-MM` format, the month is not between `01` and `12`,
+                        or the date is not within the allowed range of `2002-04` to `2020-03`.
+
+        Validation Steps:
+            1. If the value is `None`, empty, or the default string `"2002-04"`, it defaults to `"2002-04"`.
+            2. The value is checked against the `YYYY-MM` format using a regular expression.
+            3. The month is validated to be between `01` and `12`.
+            4. The year-month is checked to fall within the range of `2002-04` and `2020-03`.
+            5. If valid, the string is returned in the normalized `YYYY-MM` format with a two-digit month.
+        """
         # If value is None, empty, or the default descriptive string, set it to the default valid value "2002-04".
         if value is None or value.strip() == "" or value == "2002-04":
             return "2002-04"
@@ -201,7 +331,27 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     @field_validator("max_degree", mode="before")
     def validate_max_degree(cls, value: Any) -> int:
-        # If the value is None, an empty string, or the string "None" (case insensitive),
+        """
+        Validates the `max_degree` field to ensure it is a positive integer, with special handling for default values.
+
+        Args:
+            value (Any): The input value to be validated, expected to be a positive
+            integer or a string that can be interpreted as one.
+
+        Returns:
+            int: The validated positive integer for `max_degree`. Defaults to 96 if the value is
+                 `None`, an empty string, or the string "None" (case-insensitive).
+
+        Raises:
+            ValueError: If the value cannot be converted to a positive integer, or if the integer is not
+            greater than zero.
+
+        Validation Steps:
+            1. If the value is `None`, an empty string, or the string "None" (case-insensitive), it defaults to `96`.
+            2. If the value is a valid integer string, it is converted to an integer.
+            3. If the value is not a valid integer or if the integer is less than or equal to zero,
+            a `ValueError` is raised.
+        """
         # return the default value of 96.
         if value is None or (isinstance(value, str) and value.strip().lower() in ("", "none")):
             return 96
@@ -210,7 +360,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             # Convert the value to an integer.
             int_value = int(value)
         except (TypeError, ValueError):
-            raise ValueError("max_degree must be a positive integer")
+            raise ValueError("max_degree must be a positive integer") from ValueError
 
         # Check that the integer is positive.
         if int_value <= 0:
@@ -220,27 +370,68 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     @field_validator("domain", mode="before")
     def validate_domain(cls, value: Any) -> Optional[List[str]]:
+        """
+        Validates the `domain` field to ensure it is a valid list of strings or a single string.
+
+        Args:
+            value (Any): The input value to be validated, which can be a string or a list of strings.
+
+        Returns:
+            Optional[List[str]]: A list of valid domain values. If the value is empty or contains invalid values,
+                                  it returns `["all"]`. If valid, returns the list of domains.
+
+        Raises:
+            ValueError: If the value is not a string or a list of strings, or if any list item is invalid.
+
+        Validation Steps:
+            1. If the value is a list:
+                - Each item must be a string.
+                - If any item is not `"all"` or an allowed domain (`"land"`, `"ocean"`, `"greenland"`, `"antarctica"`),
+                  a `ValueError` is raised.
+                - If `"all"` is present with other values, the list is replaced with `["all"]`.
+            2. If the value is empty, defaults to `["all"]`.
+            3. If the value is a string (not a list), a `ValueError` is raised.
+        """
         allowed = {"land", "ocean", "greenland", "antarctica"}
 
         if isinstance(value, list):
             if not value:
                 return ["all"]
-            tokens = []
+            items = []
             for item in value:
                 if not isinstance(item, str):
                     raise ValueError("Each domain value must be a string.")
-                token = item.strip()
-                if token != "all" and token not in allowed:
-                    raise ValueError(f"Invalid domain value: '{token}'. Allowed values are 'all' or {allowed}.")
-                tokens.append(token)
-            if "all" in tokens and len(tokens) > 1:
+                item = item.strip()
+                if item != "all" and item not in allowed:
+                    raise ValueError(f"Invalid domain value: '{item}'. Allowed values are 'all' or {allowed}.")
+                items.append(item)
+            if "all" in items and len(items) > 1:
                 return ["all"]
-            return tokens
+            return items
         else:
             raise ValueError("domain must be provided as a string or a list of strings.")
 
     @field_validator("reference_surface", mode="before")
     def validate_reference_surface(cls, value: Any) -> str:
+        """
+        Validates and normalizes the `reference_surface` field, ensuring it is a valid string.
+
+        Args:
+            value (Any): The input value to be validated, expected to be a string.
+
+        Returns:
+            str: The validated and normalized `reference_surface` value.
+            Defaults to `"ellipsoidal"` if no value is provided.
+
+        Raises:
+            ValueError: If the value is not a string or is not one of the allowed options.
+
+        Validation Steps:
+            1. If the value is `None` or an empty string, it defaults to `"ellipsoidal"`.
+            2. Ensures the value is a string.
+            3. Trims whitespace and converts the string to lowercase.
+            4. Checks that the value is one of the allowed options: `"ellipsoidal"` or `"spherical"`.
+        """
         # If the value is None or an empty string, default to "ellipsoidal".
         if value is None or (isinstance(value, str) and not value.strip()):
             return "ellipsoidal"
@@ -256,6 +447,22 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     @field_validator("land_ocean_mask", mode="before")
     def validate_land_ocean_mask(cls, value: Any) -> str:
+        """
+        Validates the `land_ocean_mask` field to ensure it meets required criteria.
+
+        Args:
+            value (Any): The input value to be validated, expected to be a file path string.
+
+        Returns:
+            str: The validated and cleaned file path.
+
+        Raises:
+            ValueError: If any of the following conditions are not met:
+                - The value is not a string.
+                - The string is empty or contains only whitespace.
+                - The file path does not have a `.nc` extension.
+                - The file path does not point to an existing file.
+        """
         # Ensure the value is a string.
         if not isinstance(value, str):
             raise ValueError("land_ocean_mask must be a string representing the file path.")
@@ -287,7 +494,7 @@ class DefaultSettings(BaseModel, extra="forbid"):
     )
 
     @field_validator("input_folder")
-    def checkInputFolder(cls, v: str) -> str:  # noqa: N805
+    def check_input_folder(cls, v: str) -> str:  # noqa: N805
         """
         Validate that a folder path is defined and is not an empty string and contains data files.
 
@@ -321,7 +528,7 @@ class DefaultSettings(BaseModel, extra="forbid"):
         return v
 
     @field_validator("output_folder")
-    def checkOutputFolder(cls, v: str) -> str:  # noqa: N805
+    def check_output_folder(cls, v: str) -> str:  # noqa: N805
         """
         Validate that a folder path is defined and is not an empty string.
 
@@ -357,7 +564,7 @@ class Config(BaseModel):
     optional_settings: OptionalSettings = Field(title="Optional settings.", description="")
 
 
-def loadConfiguration(*, path: str) -> dict:
+def load_configuration(*, path: str) -> dict:
     """
     Load configuration json file.
 
