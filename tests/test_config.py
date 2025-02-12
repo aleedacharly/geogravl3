@@ -292,5 +292,3 @@ class TestConfig(unittest.TestCase):
         config['optional_settings']['reference_surface'] = ["cubic"]
         with pytest.raises(ValueError):
             Config(**config)
-
-

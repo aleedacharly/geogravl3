@@ -6,72 +6,59 @@ import os
 import re
 from json import JSONDecodeError
 from pathlib import Path
+from typing import Any, ClassVar, List, Optional
 
 from pydantic import BaseModel, Field, field_validator
-from typing import Optional, List, Any
-
-from typing_extensions import ClassVar
 
 
 class OptionalSettings(BaseModel, extra="forbid"):
     """Template for optional settings in config file."""
+
     GRID_KEYS: ClassVar[list[str]] = ["xsize", "ysize", "xfirst", "yfirst", "xinc", "yinc"]
 
-    grid: Optional[str] = Field(
-        title="Grid. Must contain parameters: xsize, ysize, xfirst, yfirst, xinc und yinc."
-    )
+    grid: Optional[str] = Field(title="Grid. Must contain parameters: xsize, ysize, xfirst, yfirst, xinc und yinc.")
 
-    love_numbers: Optional[str] = Field(
-        title="File path for love numbers file."
-    )
+    love_numbers: Optional[str] = Field(title="File path for love numbers file.")
 
-    lowdegree_coefficients: Optional[str] = Field(
-        title="Path to lowdegree coefficients file."
-    )
+    lowdegree_coefficients: Optional[str] = Field(title="Path to lowdegree coefficients file.")
 
     filter: Optional[List[str]] = Field(
-        title="Filter. Possible values: DDK1-8, VDK1-8 or a combination.",
-        default="DDK3"
+        title="Filter. Possible values: DDK1-8, VDK1-8 or a combination.", default="DDK3"
     )
 
-    gia_model: Optional[str] = Field(
-        title="GIA Model: Ice6G or None.",
-        default="Ice6G"
-    )
+    gia_model: Optional[str] = Field(title="GIA Model: Ice6G or None.", default="Ice6G")
 
     earthquake: Optional[List[str]] = Field(
         title="List of earthquakes to be considered.",
         description="Can be 2004, 2010, 2011 or any combination. If None is selected.",
-        default="None"
+        default="None",
     )
 
     time_mean: Optional[str] = Field(
         title="Time mean in format YYYY-MM.",
         description="Anything between 2002-04 to 2020-03 is possible.",
-        default="2002-04."
+        default="2002-04.",
     )
 
     max_degree: Optional[int] = Field(
         title="Max degree.",
         description="Positive Integer. If files with lower max_degree exists, the minimum will be used.",
-        default=96
+        default=96,
     )
 
     domain: Optional[List[str]] = Field(
         title="Domain.",
         description="Can be either all, or any selection of: land, ocean, greenland, antarctica.",
-        default="all"
+        default="all",
     )
 
     land_ocean_mask: Optional[str] = Field(
         title="Path to land_ocean_mask file.",
-        default="tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc"
+        default="tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc",
     )
 
     reference_surface: Optional[str] = Field(
-        title="Reference surface.",
-        description="Can be either ellipsoidal or spherical.",
-        default="ellipsoidal"
+        title="Reference surface.", description="Can be either ellipsoidal or spherical.", default="ellipsoidal"
     )
 
     @field_validator("grid")
@@ -123,11 +110,11 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     @field_validator("filter", mode="before")
     def checkFilter(cls, v: List[str]):
-        if v is None or v==[]:
+        if v is None or v == []:
             return ["DDK3"]
 
         # Define the valid pattern: either DDK or VDK followed by a digit 1-8.
-        pattern = re.compile(r'^(DDK|VDK)[1-8]$')
+        pattern = re.compile(r"^(DDK|VDK)[1-8]$")
 
         # If the value is a string, assume it is a comma-separated list of years.
         if isinstance(v, str):
@@ -194,7 +181,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             return "2002-04"
 
         # Validate that the format is YYYY-MM.
-        pattern = re.compile(r'^(\d{4})-(\d{2})$')
+        pattern = re.compile(r"^(\d{4})-(\d{2})$")
         match = pattern.fullmatch(value)
         if not match:
             raise ValueError("time_mean must be in format YYYY-MM.")
@@ -264,12 +251,10 @@ class OptionalSettings(BaseModel, extra="forbid"):
         value = value.strip().lower()
         allowed = {"ellipsoidal", "spherical"}
         if value not in allowed:
-            raise ValueError(
-                f"Invalid reference_surface value: '{value}'. Allowed values are: {allowed}."
-            )
+            raise ValueError(f"Invalid reference_surface value: '{value}'. Allowed values are: {allowed}.")
         return value
 
-    @field_validator("land_ocean_mask",mode="before")
+    @field_validator("land_ocean_mask", mode="before")
     def validate_land_ocean_mask(cls, value: Any) -> str:
         # Ensure the value is a string.
         if not isinstance(value, str):
@@ -295,14 +280,10 @@ class OptionalSettings(BaseModel, extra="forbid"):
 class DefaultSettings(BaseModel, extra="forbid"):
     """Template for necessary settings in config file."""
 
-    input_folder: str = Field(
-        title="Location of the input folder.",
-        description="The Folder of the SH coefficients."
-    )
+    input_folder: str = Field(title="Location of the input folder.", description="The Folder of the SH coefficients.")
 
     output_folder: str = Field(
-        title="Location of the output directory.",
-        description="Define folder where all output data should be stored."
+        title="Location of the output directory.", description="Define folder where all output data should be stored."
     )
 
     @field_validator("input_folder")
@@ -333,7 +314,7 @@ class DefaultSettings(BaseModel, extra="forbid"):
             v = os.path.realpath(v)
         if os.path.isdir(v):
             # check files in the directory
-            gfc_files = [file for file in os.listdir(v) if file.endswith('.gfc')]
+            gfc_files = [file for file in os.listdir(v) if file.endswith(".gfc")]
             if not gfc_files:
                 raise ValueError("The directory does not contain valid data files.")
 
