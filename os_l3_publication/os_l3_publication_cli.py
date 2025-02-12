@@ -12,7 +12,6 @@ from argparse import ArgumentParser
 from json import JSONDecodeError
 
 from os_l3_publication.config import Config
-
 from os_l3_publication.os_l3_publication import start_pipeline
 
 

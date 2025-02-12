@@ -104,8 +104,7 @@ def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
     Parameters
     ----------
     file_name: str, name of gfc file
-    max_degree: int, optional
-        Maximum degree for the spherical harmonic coefficients (default is 96).
+    max_degree: int, optional Maximum degree for the spherical harmonic coefficients (default is 96).
 
     Returns
     -------

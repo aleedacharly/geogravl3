@@ -3,7 +3,7 @@
 # FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
 """Main module."""
 
-from config import Config
+from os_l3_publication.config import Config
 
 
 def start_pipeline(*, config_dict: dict):
