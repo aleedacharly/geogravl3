@@ -62,6 +62,21 @@ class TestConfig(unittest.TestCase):
             print("Successfully deleted the directory %s" % cls.output_data_path)
 
     def testGrid(self):
+        """
+        Test the validation and default handling of the 'grid' field in the configuration settings.
+
+        This test ensures that:
+        1. The default value of 'grid' points to `"tests/test_data/grid_parameters_360x180.dat"`.
+        2. An empty value for 'grid' raises a `ValueError`.
+        3. A grid file with an invalid grid type raises a `ValueError`.
+        4. A grid file with missing required keys raises a `ValueError`.
+
+        Test Cases:
+            - **Default value check**: Verifies that the default value of 'grid' points to the correct grid definition file.
+            - **Empty value check**: Ensures that an empty string for 'grid' raises a `ValueError`.
+            - **Invalid grid type check**: Ensures that a grid file with an incorrect grid type raises a `ValueError`.
+            - **Missing key check**: Ensures that a grid file missing required keys raises a `ValueError`.
+        """
         config = deepcopy(self.configuration)
 
         # Test default value
@@ -83,7 +98,22 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
     def testLoveNumbers(self):
+        """
+        Test the validation and default handling of the 'love_numbers' field in the configuration settings.
 
+        This test ensures that:
+        1. The default value of 'love_numbers' is correctly set to
+           `"tests/test_data/Load_Love2_CM.dat"`.
+        2. An empty value for 'love_numbers' raises a `ValueError`.
+        3. A file path with an incorrect extension (not `.dat`) raises a `ValueError`.
+
+        Test Cases:
+            - **Default value check**: Verifies that the default value of 'love_numbers'
+            points to the correct file path.
+            - **Empty value check**: Ensures that an empty string for 'love_numbers' raises a `ValueError`.
+            - **Invalid file type check**: Ensures that a file path with an invalid extension (e.g., `.nc`)
+            raises a `ValueError`.
+        """
         config = deepcopy(self.configuration)
 
         # Test default value
@@ -95,16 +125,31 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
         # Test invalid file type
-        config['optional_settings']['love_numbers'] = "tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc"
+        config['optional_settings']['love_numbers'] = \
+            "tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc"
         with pytest.raises(ValueError):
             Config(**config)
 
     def testLowdegreeCoefficients(self):
+        """
+        Test the validation and default handling of the 'lowdegree_coefficients' field in the configuration settings.
 
+        This test ensures that:
+        1. The default value of 'lowdegree_coefficients' is correctly set to
+           `"tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat"`.
+        2. An empty value for 'lowdegree_coefficients' raises a `ValueError`.
+        3. A file path with an incorrect extension (not `.dat`) raises a `ValueError`.
+
+        Test Cases:
+            - **Default value check**: Verifies that the default value of 'lowdegree_coefficients' is the correct file path.
+            - **Empty value check**: Ensures that an empty string for 'lowdegree_coefficients' raises a `ValueError`.
+            - **Invalid file type check**: Verifies that a file path with an incorrect extension (e.g., `.nc`) raises a `ValueError`.
+        """
         config = deepcopy(self.configuration)
 
         # Test default value
-        assert config['optional_settings']['lowdegree_coefficients'] == "tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat"
+        assert (config['optional_settings']['lowdegree_coefficients'] ==
+                "tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat")
 
         # Test invalid value
         config['optional_settings']['lowdegree_coefficients'] = ""
@@ -112,12 +157,27 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
         # Test invalid file type
-        config['optional_settings']['lowdegree_coefficients'] = "tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc"
+        config['optional_settings']['lowdegree_coefficients'] = \
+            "tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc"
         with pytest.raises(ValueError):
             Config(**config)
 
     def testFilter(self):
+        """
+        Test the validation and default handling of the 'filter' field in the configuration settings.
 
+        This test ensures that:
+        1. The default value of 'filter' is correctly set to `["DDK3"]`.
+        2. Valid filter values, such as combinations of "DDK" and "VDK" with a digit (1-8), are accepted.
+        3. The 'filter' field can contain multiple valid values from the allowed set.
+        4. An empty list (or "None") is handled by setting the default filter `["DDK3"]`.
+
+        Test Cases:
+            - **Default value check**: Verifies that the default value of 'filter' is `["DDK3"]`.
+            - **Valid value check**: Ensures that valid filter combinations like `["DDK2", "VDK7"]` are accepted.
+            - **All valid values check**: Verifies that all valid "DDK" and "VDK" filter values (1-8) can be assigned.
+            - **Empty value check**: Confirms that an empty list or "None" results in the default `["DDK3"]`.
+        """
         config = deepcopy(self.configuration)
 
         # Test default value
@@ -129,9 +189,11 @@ class TestConfig(unittest.TestCase):
         assert instance.optional_settings.filter == ["DDK2", "VDK7"]
 
         # Test all values
-        config['optional_settings']['filter'] = ["DDK1", "DDK2","DDK3","DDK4","DDK5","DDK6","DDK7","DDK8", "VDK1", "VDK2","VDK3","VDK4","VDK5","VDK6","VDK7","VDK8"]
+        config['optional_settings']['filter'] = ["DDK1", "DDK2","DDK3","DDK4","DDK5","DDK6","DDK7","DDK8",
+                                                 "VDK1", "VDK2","VDK3","VDK4","VDK5","VDK6","VDK7","VDK8"]
         instance = Config(**config)
-        assert instance.optional_settings.filter == ["DDK1", "DDK2","DDK3","DDK4","DDK5","DDK6","DDK7","DDK8", "VDK1", "VDK2","VDK3","VDK4","VDK5","VDK6","VDK7","VDK8"]
+        assert instance.optional_settings.filter == ["DDK1", "DDK2","DDK3","DDK4","DDK5","DDK6","DDK7","DDK8",
+                                                     "VDK1", "VDK2","VDK3","VDK4","VDK5","VDK6","VDK7","VDK8"]
 
         # Test empty value (or "None")
         config['optional_settings']['filter'] = []
@@ -139,7 +201,17 @@ class TestConfig(unittest.TestCase):
         assert instance.optional_settings.filter == ["DDK3"]
 
     def testGiaModel(self):
+        """
+        Test the validation and default handling of the 'gia_model' field in the configuration settings.
 
+        This test ensures that:
+        1. The default value of 'gia_model' is correctly set to "Ice6G".
+        2. A `None` value for 'gia_model' is properly handled and results in `None`.
+
+        Test Cases:
+            - **Default value check**: Verifies that the default value of 'gia_model' is set to `"Ice6G"`.
+            - **Valid value check**: Ensures that when 'gia_model' is set to `None`, it correctly results in `None`.
+        """
         config = deepcopy(self.configuration)
 
         # Test default value
@@ -151,7 +223,24 @@ class TestConfig(unittest.TestCase):
         assert instance.optional_settings.gia_model is None
 
     def testEarthquake(self):
+        """
+        Test the validation and default handling of the 'earthquake' field in the configuration settings.
 
+        This test ensures that:
+        1. The default value of 'earthquake' is correctly set to ["2004", "2010"].
+        2. Valid 'earthquake' values, representing years, are accepted and correctly assigned.
+        3. An empty list for 'earthquake' results in `None`, indicating no earthquake years.
+        4. Invalid earthquake years, not in the allowed set, trigger a `ValueError`.
+
+        Test Cases:
+            - **Default value check**: Verifies that the default 'earthquake' values are set to `["2004", "2010"]`.
+            - **Valid value check**: Ensures that valid earthquake years like `"2011"` are correctly processed
+            and accepted.
+            - **Multiple valid years check**: Ensures that multiple valid earthquake years, such as
+            `["2011", "2010", "2004"]`, are accepted.
+            - **Empty list check**: Verifies that an empty list for 'earthquake' sets the value to `None`.
+            - **Invalid value check**: Ensures that an invalid earthquake year, like `"2017"`, raises a `ValueError`.
+        """
         config = deepcopy(self.configuration)
 
         # Test default value
@@ -178,7 +267,25 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
     def testTimeMean(self):
+        """
+        Test the validation and default handling of the 'time_mean' field in the configuration settings.
 
+        This test ensures that:
+        1. The default value of 'time_mean' is correctly set to "2002-04".
+        2. Valid 'time_mean' values, in the format YYYY-MM, are accepted.
+        3. Invalid 'time_mean' values, including incorrect formats and out-of-range dates, trigger a `ValueError`.
+
+        Test Cases:
+            - **Default value check**: Verifies that the default 'time_mean' is set to `"2002-04"`.
+            - **Valid value check**: Ensures that a valid 'time_mean', such as `"2018-05"`, is correctly
+            processed and accepted.
+            - **Invalid format check**: Ensures that a 'time_mean' value with an invalid format, like `"13"`,
+            triggers a `ValueError`.
+            - **Out-of-range year check**: Verifies that a 'time_mean' value with a year outside the valid range,
+            like `"2024-12"`, raises a `ValueError`.
+            - **Out-of-range month check**: Ensures that a 'time_mean' value with an invalid month, such as
+            `"2002-03"`, raises a `ValueError`.
+        """
         config = deepcopy(self.configuration)
 
         # Test default value
@@ -205,7 +312,22 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
     def testMaxDegree(self):
-        """Test configuration for max_degree Parameter."""
+        """
+        Test the validation and default handling of the 'max_degree' field in the configuration settings.
+
+        This test ensures that:
+        1. The default value of 'max_degree' is correctly set to 96.
+        2. Valid values for 'max_degree' are correctly processed and accepted.
+        3. Invalid values for 'max_degree', such as negative numbers, raise a `ValueError`.
+        4. An empty or "None" value is correctly handled by reverting to the default value of 96.
+
+        Test Cases:
+            - **Default value check**: Verifies that the default 'max_degree' is set to `96`.
+            - **Valid value check**: Ensures that setting 'max_degree' to a valid positive integer, such as `55`,
+              is accepted and correctly set.
+            - **Invalid value check**: Ensures that setting 'max_degree' to a negative integer triggers a `ValueError`.
+            - **Empty value check**: Verifies that an empty string (or "None") for 'max_degree' defaults back to `96`.
+        """
 
         config = deepcopy(self.configuration)
 
@@ -228,7 +350,27 @@ class TestConfig(unittest.TestCase):
         assert instance.optional_settings.max_degree == 96
 
     def testDomain(self):
+        """
+        Test the validation and default handling of the 'domain' field in the configuration settings.
 
+        This test ensures that:
+        1. The default value of 'domain' is correctly set to ["all"].
+        2. Valid domain values, including individual domains and combinations of allowed domains,
+           are accepted and processed correctly.
+        3. The 'domain' field is normalized to a single valid value when conflicting values like "all"
+           are included.
+        4. Invalid domain values trigger a `ValueError`.
+
+        Test Cases:
+            - **Default value check**: Ensures that the default 'domain' is set to `["all"]`.
+            - **Valid values check**: Verifies that various combinations of valid domains such as
+              ["greenland", "antarctica"], ["land", "ocean"], and others are correctly processed.
+            - **Normalization of conflicting values**: Checks that if "all" is included in the domain list,
+              the resulting value is `["all"]`, regardless of other domain entries.
+            - **Empty domain check**: Verifies that an empty domain list defaults to `["all"]`.
+            - **Invalid domain check**: Ensures that if an invalid domain (e.g., "forest") is provided,
+              a `ValueError` is raised.
+        """
         config = deepcopy(self.configuration)
 
         # Test default value
@@ -260,11 +402,24 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
     def testLandOceanMask(self):
+        """
+        Test the validation and default handling of the 'land_ocean_mask' field in the configuration settings.
 
+        This test ensures that:
+        1. The default value of 'land_ocean_mask' is correctly set to the expected file path.
+        2. An invalid file type (e.g., a non-NC file) for 'land_ocean_mask' raises a ValueError.
+
+        Test Cases:
+            - **Default value check**: Ensures that the default 'land_ocean_mask' is set to the expected
+              file path pointing to a '.nc' file.
+            - **Invalid file type check**: Verifies that if an invalid file type (e.g., a '.dat' file) is provided
+              for 'land_ocean_mask', a `ValueError` is raised.
+        """
         config = deepcopy(self.configuration)
 
         # Test default value
-        assert config['optional_settings']['land_ocean_mask'] == "tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc"
+        assert (config['optional_settings']['land_ocean_mask'] ==
+                "tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc")
 
         # Test invalid value: wrong file type
         config['optional_settings']['land_ocean_mask'] = "tests/test_data/GRAVIS-2B_GFZOP_GEOCENTER_0003.dat"
@@ -272,7 +427,22 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
     def testReferenceSurface(self):
+        """
+        Test the validation and default handling of the 'reference_surface' field in the configuration settings.
 
+        This test ensures that:
+        1. The default value of 'reference_surface' is correctly set to 'ellipsoidal'.
+        2. The 'reference_surface' can be correctly set to a valid value ('spherical').
+        3. An empty value for 'reference_surface' is treated as the default ('ellipsoidal').
+        4. An invalid value for 'reference_surface' (e.g., a list or unsupported string) raises a ValueError.
+
+        Test Cases:
+            - **Default value check**: Ensures that the default 'reference_surface' value is 'ellipsoidal'
+              when no value is provided.
+            - **Valid value assignment**: Tests that 'reference_surface' can be set to 'spherical'.
+            - **Empty string check**: Verifies that an empty string for 'reference_surface' defaults to 'ellipsoidal'.
+            - **Invalid value check**: Ensures that assigning an invalid value (e.g., 'cubic') raises a `ValueError`.
+        """
         config = deepcopy(self.configuration)
 
         # Test default value
