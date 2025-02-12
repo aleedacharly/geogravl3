@@ -273,21 +273,10 @@ def read_grid_definition(file_name: str) -> dict:
             parts = line.strip().split("=")
             if len(parts) == 2:
                 key, value = parts[0].strip(), parts[1].strip().removesuffix(",")
-                print(key, value)
-
-                # Ensure only supported gridtype is processed
-                if key == "gridtype" and value != "lonlat":
-                    raise ValueError("Only 'lonlat' grids are supported.")
 
                 # Add relevant keys to the dictionary
                 if key in ["xsize", "ysize"] or key in ["xfirst", "xinc", "yfirst", "yinc"]:
                     grid_information[key] = np.float64(value)
-
-    # Validate that all required keys are present
-    required_keys = ["xsize", "ysize", "xfirst", "yfirst", "xinc", "yinc"]
-    missing_keys = [key for key in required_keys if key not in grid_information]
-    if missing_keys:
-        raise ValueError(f"Missing required keys in grid definition file: {', '.join(missing_keys)}")
 
     return grid_information
 
