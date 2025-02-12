@@ -500,15 +500,18 @@ class DefaultSettings(BaseModel, extra="forbid"):
 
         If the folder path is relative, it will be converted to an absolute path.
 
-        Parameters:
+        Parameters
+        ----------
         v : str
             The folder path to validate.
 
-        Returns:
+        Returns
+        -------
         str
             The validated folder path, converted to an absolute path if it was relative.
 
-        Raises:
+        Raises
+        ------
         ValueError
             If the folder path is an empty string.
         """
@@ -531,15 +534,18 @@ class DefaultSettings(BaseModel, extra="forbid"):
 
         If the folder path is relative, it will be converted to an absolute path.
 
-        Parameters:
+        Parameters
+        ----------
         v : str
             The folder path to validate.
 
-        Returns:
+        Returns
+        -------
         str
             The validated folder path, converted to an absolute path if it was relative.
 
-        Raises:
+        Raises
+        ------
         ValueError
             If the folder path is an empty string.
         """
@@ -562,15 +568,18 @@ def load_configuration(*, path: str) -> dict:
     """
     Load configuration json file.
 
-    Parameters:
+    Parameters
+    ----------
     path : str
         Path to the configuration json file.
 
-    Returns:
+    Returns
+    -------
     : dict
         A dictionary containing configurations.
 
-    Raises:
+    Raises
+    ------
     OSError
         Failed to load the configuration json file.
     """

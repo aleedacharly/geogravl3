@@ -18,6 +18,7 @@ class SHObject:
     Represents spherical harmonic coefficients and associated metadata.
 
     Attributes
+    ----------
     date : dt.date
         The date corresponding to the data, derived from the file header.
     cnm : np.ndarray
@@ -49,14 +50,16 @@ def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> l
     """
     Read all SH coefficient files in the format gfc (Standard of ICGEM) in folder or list.
 
-    Parameters:
+    Parameters
+    ----------
     file_list: Union[list of str, str]
         List of filenames or a string representing the folder name. If a folder is provided,
         all files in the folder will be read.
     max_degree: int, optional
         Maximum degree for the spherical harmonic coefficients (default is 96).
 
-    Returns:
+    Returns
+    -------
     sh_objects: list[SHObject]
         A list of SHObject instances, one for each file. Uses the lowest max_degree found across all files.
     """
@@ -98,12 +101,14 @@ def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
     """
     Read single gfc file.
 
-    Parameters:
+    Parameters
+    ----------
     file_name: str, name of gfc file
     max_degree: int, optional
         Maximum degree for the spherical harmonic coefficients (default is 96).
 
-    Returns:
+    Returns
+    -------
     SHObject: SHObject: an instance of the SHObject class containing the date, cnm, and snm.
     """
     with open(file_name) as file:
@@ -133,10 +138,12 @@ def read_lowdegree_coefficients(file_name):
     """
     Read low-degree coefficients from a GRACE/GRACE-FO data file.
 
-    Parameters:
+    Parameters
+    ----------
     file_name (str): Path to the data file
 
-    Returns:
+    Returns
+    -------
     tuple: Containing lists/arrays of:
     - dates (MJD)
     - c20 coefficients
@@ -214,10 +221,12 @@ def read_mask(file_name: str) -> np.ndarray:
     """
     Read a netcdf file containing a mask.
 
-    Parameters:
+    Parameters
+    ----------
     file_name: str, name of netcdf file
 
-    Returns:
+    Returns
+    -------
     mask: np.ndarray containing the mask
     """
     ncdata = read_nc(file_name)
@@ -234,10 +243,12 @@ def read_load_love_numbers(file_name: str) -> dict:
     """
     Read the load love numbers from file.
 
-    Parameters:
+    Parameters
+    ----------
     file_name: str, name of load love numbers file, column 1: degrees, column 2: h, column 3: l, column 4: k
 
-    Returns:
+    Returns
+    -------
     lln: dict, keys are 'degree', 'h', 'l', 'k', values each np.ndarray containing the resp. columns of the file
     """
     degree = []
@@ -261,10 +272,10 @@ def read_grid_definition(file_name: str) -> dict:
     """
     Read and parses a grid definition file to extract grid-related parameters.
 
-    Args
+    Args:
         file_name (str): Path to the grid definition file.
 
-    Returns
+    Returns:
         dict: A dictionary containing grid parameters extracted from the file.
               The keys include:
               - "xsize", "ysize" (grid dimensions)
@@ -274,11 +285,11 @@ def read_grid_definition(file_name: str) -> dict:
     - Keys are specific parameters such as "xsize" or "xinc".
     - Values are converted to `numpy.float64` for precision.
 
-    Raises
+    Raises:
         FileNotFoundError: If the specified file does not exist.
         ValueError: If the file contains improperly formatted lines.
 
-    Example
+    Example:
         ```
         grid_info = read_grid_definition("grid_config.txt")
         print(grid_info)
