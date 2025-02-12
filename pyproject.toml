@@ -35,7 +35,8 @@ keywords = [
 ]
 dependencies = [
     "netCDF4",
-    "numpy"
+    "numpy",
+    "pydantic"
 ]
 
 [project.readme]
