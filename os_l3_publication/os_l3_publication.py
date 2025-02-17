@@ -34,4 +34,4 @@ def start_pipeline(*, config_dict: dict):
 
         print(config_dict)
     except Exception as e:
-        raise Exception(f"Failed to run S2Downloader main process => {e}") from e
+        raise Exception(f"Failed to start os l3 pipeline => {e}") from e
