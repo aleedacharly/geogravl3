@@ -10,7 +10,7 @@ from json import JSONDecodeError
 from pathlib import Path
 from typing import Any, ClassVar, List, Optional
 
-from pydantic import BaseModel, Field, field_validator, FieldValidationInfo
+from pydantic import BaseModel, Field, FieldValidationInfo, field_validator
 
 
 class OptionalSettings(BaseModel, extra="forbid"):
@@ -37,9 +37,10 @@ class OptionalSettings(BaseModel, extra="forbid"):
     )
 
     time_mean: Optional[str] = Field(
-        title="Time mean in format YYYY-MM.",
-        description="Anything between 2002-04 to 2020-03 is possible.",
-        default="2002-04.",
+        title="Time mean in format YYYY/MM or YYYY/MM-YYYY-MM.",
+        description="Anything between 2002/04 to 2020/03 is possible. Either one month or a time range. If empty or None"
+                    "is provided, the default is used.",
+        default="2002/04.",
     )
 
     max_degree: Optional[int] = Field(
@@ -115,6 +116,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
         Args:
             value (Any): The input value to be validated, which should be a string representing a file path.
+            info  (FieldValidationInfo): The field that is currently checked.
 
         Returns:
             str: The validated file path, which must be a non-empty string pointing to a `.dat` file.
@@ -287,49 +289,67 @@ class OptionalSettings(BaseModel, extra="forbid"):
     @field_validator("time_mean", mode="before")
     def validate_time_mean(cls, value: Optional[str]) -> Optional[str]:
         """
-        Validates the `time_mean` field to ensure it is in a valid `YYYY-MM` format and within a specific date range.
+        Validates the `time_mean` field to ensure it is in a valid format and range.
 
         Args:
             value (Optional[str]): The input value to be validated, expected to be a string representing a date in
-            the `YYYY-MM` format.
+            the `YYYY/MM` or `YYYY/MM-YYYY/MM` format.
 
         Returns:
-            Optional[str]: A normalized date string in the `YYYY-MM` format, or the default value `"2002-04"` if the
-            input is `None`, empty, or equals `"2002-04"`.
+            Optional[str]: A normalized date string in the `YYYY/MM` or `YYYY/MM-YYYY/MM` format, or the default
+            value `"2002/04"` if the input is `None`, empty, or equals `"2002/04"`.
 
         Raises:
-            ValueError: If the value is not in the valid `YYYY-MM` format, the month is not between `01` and `12`,
-                        or the date is not within the allowed range of `2002-04` to `2020-03`.
+            ValueError: If the value is not in the valid `YYYY-MM` or `YYYY/MM-YYYY/MM` format, the month is not
+            between `01` and `12`, or the date(range) is not within the allowed range of `2002/04` to `2020/03`.
 
         Validation Steps:
-            1. If the value is `None`, empty, or the default string `"2002-04"`, it defaults to `"2002-04"`.
-            2. The value is checked against the `YYYY-MM` format using a regular expression.
+            1. If the value is `None`, empty, or the default string `"2002/04"`, it defaults to `"2002/04"`.
+            2. The value is checked against the `YYYY-MM` or `YYYY/MM-YYYY/MM` format using a regular expression.
             3. The month is validated to be between `01` and `12`.
-            4. The year-month is checked to fall within the range of `2002-04` and `2020-03`.
-            5. If valid, the string is returned in the normalized `YYYY-MM` format with a two-digit month.
+            4. The year-month is checked to fall within the range of `2002/04` and `2020/03`.
+            5. If valid, the string is returned in the normalized `YYYY-MM` or `YYYY/MM-YYYY/MM`
+               format with a two-digit month.
         """
         # If value is None, empty, or the default descriptive string, set it to the default valid value "2002-04".
-        if value is None or value.strip() == "" or value == "2002-04":
-            return "2002-04"
+        if value is None or value.strip() == "" or value == "2002/04":
+            return "2002/04"
 
-        # Validate that the format is YYYY-MM.
-        pattern = re.compile(r"^(\d{4})-(\d{2})$")
-        match = pattern.fullmatch(value)
-        if not match:
-            raise ValueError("time_mean must be in format YYYY-MM.")
+        value = value.strip()
 
-        year, month = int(match.group(1)), int(match.group(2))
+        # Define allowed period as tuples (year, month).
+        allowed_start = (2002, 4)
+        allowed_end = (2020, 3)
 
-        # Ensure the month is valid.
-        if not (1 <= month <= 12):
-            raise ValueError("Month must be between 01 and 12.")
+        # Pattern for a single month: "YYYY/MM"
+        single_pattern = re.compile(r'^(\d{4})/(\d{2})$')
+        # Pattern for a range: "YYYY/MM-YYYY/MM"
+        range_pattern = re.compile(r'^(\d{4})/(\d{2})-(\d{4})/(\d{2})$')
 
-        # Check that the year-month is between 2002-04 and 2020-03.
-        if (year, month) < (2002, 4) or (year, month) > (2020, 3):
-            raise ValueError("time_mean must be between 2002-04 and 2020-03.")
+        m_single = single_pattern.fullmatch(value)
+        if m_single:
+            year = int(m_single.group(1))
+            month = int(m_single.group(2))
+            if not (allowed_start <= (year, month) <= allowed_end):
+                raise ValueError("time_mean must be between 2002/04 and 2020/03.")
+            # Return a normalized value.
+            return f"{year:04d}/{month:02d}"
+        m_range = range_pattern.fullmatch(value)
+        if m_range:
+            year1 = int(m_range.group(1))
+            month1 = int(m_range.group(2))
+            year2 = int(m_range.group(3))
+            month2 = int(m_range.group(4))
+            if not (allowed_start <= (year1, month1) <= allowed_end):
+                raise ValueError("The start of the time range must be between 2002/04 and 2020/03.")
+            if not (allowed_start <= (year2, month2) <= allowed_end):
+                raise ValueError("The end of the time range must be between 2002/04 and 2020/03.")
+            if (year1, month1) > (year2, month2):
+                raise ValueError("The start of the time range must be earlier than or equal to the end.")
+            return f"{year1:04d}/{month1:02d}-{year2:04d}/{month2:02d}"
 
-        # Return a normalized string (e.g., ensuring two-digit month).
-        return f"{year:04d}-{month:02d}"
+        # If the input doesn't match either pattern.
+        raise ValueError("time_mean must be in format YYYY/MM for a single month or YYYY/MM-YYYY/MM for a range.")
 
     @field_validator("max_degree", mode="before")
     def validate_max_degree(cls, value: Any) -> int:

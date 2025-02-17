@@ -273,30 +273,35 @@ class TestConfig(unittest.TestCase):
         Test the validation and default handling of the 'time_mean' field in the configuration settings.
 
         This test ensures that:
-        1. The default value of 'time_mean' is correctly set to "2002-04".
-        2. Valid 'time_mean' values, in the format YYYY-MM, are accepted.
+        1. The default value of 'time_mean' is correctly set to "2002/04".
+        2. Valid 'time_mean' values, in the format YYYY/MM and YYYY/MM-YYYY/MM, are accepted.
         3. Invalid 'time_mean' values, including incorrect formats and out-of-range dates, trigger a `ValueError`.
 
         Test Cases:
-            - **Default value check**: Verifies that the default 'time_mean' is set to `"2002-04"`.
-            - **Valid value check**: Ensures that a valid 'time_mean', such as `"2018-05"`, is correctly
-            processed and accepted.
+            - **Default value check**: Verifies that the default 'time_mean' is set to `"2002/04"`.
+            - **Valid value check**: Ensures that a valid 'time_mean', such as `"2018/05"` and `"2016/11-2018/02"`,
+            are correctly processed and accepted.
             - **Invalid format check**: Ensures that a 'time_mean' value with an invalid format, like `"13"`,
             triggers a `ValueError`.
             - **Out-of-range year check**: Verifies that a 'time_mean' value with a year outside the valid range,
-            like `"2024-12"`, raises a `ValueError`.
+            like `"2024/12"`, raises a `ValueError`.
             - **Out-of-range month check**: Ensures that a 'time_mean' value with an invalid month, such as
-            `"2002-03"`, raises a `ValueError`.
+            `"2002/03"`, raises a `ValueError`.
         """
         config = deepcopy(self.configuration)
 
         # Test default value
-        assert config['optional_settings']['time_mean'] == "2002-04"
+        assert config['optional_settings']['time_mean'] == "2002/04"
 
         # Test valid value
-        config['optional_settings']['time_mean'] = "2018-05"
+        config['optional_settings']['time_mean'] = "2018/05"
         instance = Config(**config)
-        assert instance.optional_settings.time_mean == "2018-05"
+        assert instance.optional_settings.time_mean == "2018/05"
+
+        # Test valid value
+        config['optional_settings']['time_mean'] = "2016/11-2018/02"
+        instance = Config(**config)
+        assert instance.optional_settings.time_mean == "2016/11-2018/02"
 
         # Test invalid value
         config['optional_settings']['time_mean'] = "13"
@@ -304,12 +309,12 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
         # Test invalid value
-        config['optional_settings']['time_mean'] = "2024-12"
+        config['optional_settings']['time_mean'] = "2024/12"
         with pytest.raises(ValueError):
             Config(**config)
 
         # Test invalid value
-        config['optional_settings']['time_mean'] = "2002-03"
+        config['optional_settings']['time_mean'] = "2002/03"
         with pytest.raises(ValueError):
             Config(**config)
 
