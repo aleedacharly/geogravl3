@@ -170,37 +170,72 @@ class TestConfig(unittest.TestCase):
 
         This test ensures that:
         1. The default value of 'filter' is correctly set to `["DDK3"]`.
-        2. Valid filter values, such as combinations of "DDK" and "VDK" with a digit (1-8), are accepted.
-        3. The 'filter' field can contain multiple valid values from the allowed set.
-        4. An empty list (or "None") is handled by setting the default filter `["DDK3"]`.
+        2. A valid list of filter values such as ["DDK2", "VDK7"] is accepted.
+        3. A list with all valid DDK and VDK values (1-8) is accepted.
+        4. A list with a valid GaussXXX value (e.g. ["Gauss15"]) is accepted.
+        5. An empty list results in None.
+        6. A list containing only "None" (case-insensitive) results in None.
+        7. Combining "None" with any other valid value raises a ValueError.
+        8. Wrong inputs lead to ValueErrors
 
-        Test Cases:
-            - **Default value check**: Verifies that the default value of 'filter' is `["DDK3"]`.
-            - **Valid value check**: Ensures that valid filter combinations like `["DDK2", "VDK7"]` are accepted.
-            - **All valid values check**: Verifies that all valid "DDK" and "VDK" filter values (1-8) can be assigned.
-            - **Empty value check**: Confirms that an empty list or "None" results in the default `["DDK3"]`.
         """
         config = deepcopy(self.configuration)
 
         # Test default value
         assert config['optional_settings']['filter'] == ["DDK3"]
 
-        # Test valid value
+        # Test valid values list
         config['optional_settings']['filter'] = ["DDK2", "VDK7"]
         instance = Config(**config)
         assert instance.optional_settings.filter == ["DDK2", "VDK7"]
 
-        # Test all values
-        config['optional_settings']['filter'] = ["DDK1", "DDK2","DDK3","DDK4","DDK5","DDK6","DDK7","DDK8",
-                                                 "VDK1", "VDK2","VDK3","VDK4","VDK5","VDK6","VDK7","VDK8"]
+        # Test all valid DDK and VDK values
+        config['optional_settings']['filter'] = [
+            "DDK1", "DDK2", "DDK3", "DDK4", "DDK5", "DDK6", "DDK7", "DDK8",
+            "VDK1", "VDK2", "VDK3", "VDK4", "VDK5", "VDK6", "VDK7", "VDK8"
+        ]
         instance = Config(**config)
-        assert instance.optional_settings.filter == ["DDK1", "DDK2","DDK3","DDK4","DDK5","DDK6","DDK7","DDK8",
-                                                     "VDK1", "VDK2","VDK3","VDK4","VDK5","VDK6","VDK7","VDK8"]
+        expected_ddk_vdk = [
+            "DDK1", "DDK2", "DDK3", "DDK4", "DDK5", "DDK6", "DDK7", "DDK8",
+            "VDK1", "VDK2", "VDK3", "VDK4", "VDK5", "VDK6", "VDK7", "VDK8"
+        ]
+        assert instance.optional_settings.filter == expected_ddk_vdk
 
-        # Test empty value (or "None")
+        # Test GaussXXX
+        config['optional_settings']['filter'] = ["Gauss15"]
+        instance = Config(**config)
+        assert instance.optional_settings.filter == ["Gauss15"]
+
+        # Test combination of all filter types
+        config['optional_settings']['filter'] = ["Gauss142", "VDK5", "DDK8"]
+        instance = Config(**config)
+        assert instance.optional_settings.filter == ["Gauss142", "VDK5", "DDK8"]
+
+        # Empty List Check
         config['optional_settings']['filter'] = []
         instance = Config(**config)
-        assert instance.optional_settings.filter == ["DDK3"]
+        assert instance.optional_settings.filter is None
+
+        # "None" List Check
+        config['optional_settings']['filter'] = ["None"]
+        instance = Config(**config)
+        assert instance.optional_settings.filter is None
+
+        # Combining "None" with another value should raise a ValueError.
+        config['optional_settings']['filter'] = ["None", "DDK3"]
+        with pytest.raises(ValueError) as excinfo:
+            Config(**config)
+        assert "'None' cannot be combined with other filter selections" in str(excinfo.value)
+
+        config['optional_settings']['filter'] = ["DDK17"]
+        with pytest.raises(ValueError) as excinfo:
+            Config(**config)
+        assert ("Invalid filter value: 'DDK17'. Expected 'DDK1-8', 'VDK1-8', "
+                "'GaussXXX' (XXX positive integer) or 'None'.") in str(excinfo.value)
+
+        config['optional_settings']['filter'] = ["Gauss"]
+        with pytest.raises(ValueError):
+            Config(**config)
 
     def testGiaModel(self):
         """
