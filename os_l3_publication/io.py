@@ -28,6 +28,19 @@ class SHObject:
     """
 
     def __init__(self, date: dt.date, cnm: np.ndarray, snm: np.ndarray):
+        """
+        Initialize an SHObject instance with spherical harmonic coefficients and metadata.
+
+        Args:
+            date (dt.date): The date corresponding to the data, typically derived from the file header.
+            cnm (np.ndarray): A 2D array containing the C_nm coefficients (cosine terms).
+            snm (np.ndarray): A 2D array containing the S_nm coefficients (sine terms).
+
+        Attributes:
+            date (dt.date): The date of the data.
+            cnm (np.ndarray): The cosine terms of the spherical harmonic coefficients.
+            snm (np.ndarray): The sine terms of the spherical harmonic coefficients.
+        """
         self.date = date
         self.cnm = cnm
         self.snm = snm
@@ -35,7 +48,7 @@ class SHObject:
 
 def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> list[SHObject]:
     """
-    Function reading all SH coefficient files in the format gfc (Standard of ICGEM) in folder or list.
+    Read all SH coefficient files in the format gfc (Standard of ICGEM) in folder or list.
 
     Parameters
     ----------
@@ -67,9 +80,15 @@ def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> l
                 min_max_degree = min(min_max_degree, int(max_from_file))
 
     # Notify user if min_max_degree differs from initial max_degree
-    if min_max_degree != max_degree:
+    if min_max_degree < max_degree:
         print(
-            f"Warning: The minimum max_degree found across all files ({min_max_degree}) is lower than the specified max_degree ({max_degree}). Using {min_max_degree}."
+            f"Warning: The minimum max_degree found across all files ({min_max_degree}) is lower "
+            f"than the specified max_degree ({max_degree}). Using {min_max_degree}."
+        )
+    if min_max_degree > max_degree:
+        print(
+            f"Warning: The minimum max_degree found across all files ({min_max_degree}) is higher "
+            f"than the specified max_degree ({max_degree}). Using {max_degree}."
         )
 
     # Second pass to read files using the lowest max_degree
@@ -90,8 +109,7 @@ def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
     Parameters
     ----------
     file_name: str, name of gfc file
-    max_degree: int, optional
-        Maximum degree for the spherical harmonic coefficients (default is 96).
+    max_degree: int, optional Maximum degree for the spherical harmonic coefficients (default is 96).
 
     Returns
     -------
@@ -109,13 +127,13 @@ def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
         snm = np.zeros((max_degree + 1, max_degree + 1))
         for line in data_lines:
             parts = line.split()
-            var_L = int(parts[1])
-            var_M = int(parts[2])
-            if var_L <= max_degree and var_M <= max_degree:
-                var_C = float(parts[3])
-                var_S = float(parts[4])
-                cnm[var_L, var_M] = var_C
-                snm[var_L, var_M] = var_S
+            var_l = int(parts[1])
+            var_m = int(parts[2])
+            if var_l <= max_degree and var_m <= max_degree:
+                var_c = float(parts[3])
+                var_s = float(parts[4])
+                cnm[var_l, var_m] = var_c
+                snm[var_l, var_m] = var_s
         # Return an instance of SHObject
         return SHObject(date, cnm, snm)
 
@@ -164,16 +182,26 @@ def read_lowdegree_coefficients(file_name):
 
 def read_nc(file_name: str) -> dict:
     """
-    Read any generic netcdf file.
+    Read the contents of a NetCDF file and extracts variable data along with its attributes.
 
-    Parameters
-    ----------
-    file_name : str, name of netcdf file
+    Args:
+        file_name (str): Path to the NetCDF file to be read.
 
-    Returns
-    -------
-    file_content: dict, Keys of dictionary are variable names and values are again dictionary, with keys "value" and "attributes"
-                "attributes" in turn again dictionary with all attribute names as keys
+    Returns:
+        dict: A dictionary containing the variables from the NetCDF file.
+              Each variable is represented as a key, and its value is a dictionary with:
+              - `"value"`: The variable's data (as a NumPy array or similar structure).
+              - `"attributes"`: A dictionary of the variable's attributes.
+
+    Raises:
+        FileNotFoundError: If the specified file does not exist.
+        OSError: If there is an issue opening or reading the NetCDF file.
+
+    Example Usage:
+        ```
+        data = read_nc("data_file.nc")
+        print(data["temperature"]["attributes"]["units"])  # Access temperature units
+        ```
     """
     file_content = {}
 
@@ -245,25 +273,32 @@ def read_load_love_numbers(file_name: str) -> dict:
 
 
 def read_grid_definition(file_name: str) -> dict:
-    """Reads a grid definition file of the service format.
-    Necessary parameters: e.g. global 1 degree grid (360x180) starting at 0deg East, and 90deg North:
-    gridtype  = lonlat [optional]
-    xsize     = 360,
-    ysize     = 180,
-    xfirst    = 0.5,
-    xinc      = 1,
-    yfirst    = 89.5,
-    yinc      = -1
-    Only lonlat grids are accepted
+    """
+    Read and parses a grid definition file to extract grid-related parameters.
 
-    Parameters
-    ----------
-    file_name: str, name of grid definition file
+    Args:
+        file_name (str): Path to the grid definition file.
 
-    Returns
-    -------
-    grid_information: dict, containing keys xsize, ysize, xfirst, yfirst, xinc, yinc
+    Returns:
+        dict: A dictionary containing grid parameters extracted from the file.
+              The keys include:
+              - "xsize", "ysize" (grid dimensions)
+              - "xfirst", "xinc", "yfirst", "yinc" (coordinate and increment values)
 
+    The function processes each line in the file, extracting key-value pairs where:
+    - Keys are specific parameters such as "xsize" or "xinc".
+    - Values are converted to `numpy.float64` for precision.
+
+    Raises:
+        FileNotFoundError: If the specified file does not exist.
+        ValueError: If the file contains improperly formatted lines.
+
+    Example:
+        ```
+        grid_info = read_grid_definition("grid_config.txt")
+        print(grid_info)
+        # Output: {'xsize': 1000.0, 'ysize': 500.0, 'xfirst': 0.0, 'xinc': 0.1, 'yfirst': 0.0, 'yinc': 0.1}
+        ```
     """
     grid_information = {}
 
@@ -273,21 +308,10 @@ def read_grid_definition(file_name: str) -> dict:
             parts = line.strip().split("=")
             if len(parts) == 2:
                 key, value = parts[0].strip(), parts[1].strip().removesuffix(",")
-                print(key, value)
-
-                # Ensure only supported gridtype is processed
-                if key == "gridtype" and value != "lonlat":
-                    raise ValueError("Only 'lonlat' grids are supported.")
 
                 # Add relevant keys to the dictionary
                 if key in ["xsize", "ysize"] or key in ["xfirst", "xinc", "yfirst", "yinc"]:
                     grid_information[key] = np.float64(value)
-
-    # Validate that all required keys are present
-    required_keys = ["xsize", "ysize", "xfirst", "yfirst", "xinc", "yinc"]
-    missing_keys = [key for key in required_keys if key not in grid_information]
-    if missing_keys:
-        raise ValueError(f"Missing required keys in grid definition file: {', '.join(missing_keys)}")
 
     return grid_information
 

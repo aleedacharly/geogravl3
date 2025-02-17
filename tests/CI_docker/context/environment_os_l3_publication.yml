@@ -29,6 +29,7 @@ dependencies:
   # development requirements
   - netCDF4
   - numpy
+  - pydantic
 
   - pip:
     - pytest-reporter-html1
