@@ -80,10 +80,15 @@ def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> l
                 min_max_degree = min(min_max_degree, int(max_from_file))
 
     # Notify user if min_max_degree differs from initial max_degree
-    if min_max_degree != max_degree:
+    if min_max_degree < max_degree:
         print(
             f"Warning: The minimum max_degree found across all files ({min_max_degree}) is lower "
             f"than the specified max_degree ({max_degree}). Using {min_max_degree}."
+        )
+    if min_max_degree > max_degree:
+        print(
+            f"Warning: The minimum max_degree found across all files ({min_max_degree}) is higher "
+            f"than the specified max_degree ({max_degree}). Using {max_degree}."
         )
 
     # Second pass to read files using the lowest max_degree
