@@ -10,7 +10,7 @@ from json import JSONDecodeError
 from pathlib import Path
 from typing import Any, ClassVar, List, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, FieldValidationInfo
 
 
 class OptionalSettings(BaseModel, extra="forbid"):
@@ -109,7 +109,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         return v
 
     @field_validator("love_numbers", "lowdegree_coefficients", mode="before")
-    def validate_love_numbers(cls, value: Any) -> str:
+    def validate_love_numbers(cls, value: Any, info: FieldValidationInfo) -> str:
         """
         Validates the `love_numbers` and `lowdegree_coefficients` fields for valid file paths to '.dat' files.
 
@@ -130,23 +130,25 @@ class OptionalSettings(BaseModel, extra="forbid"):
             4. It optionally verifies that the file exists at the given path.
             5. If any of these checks fail, a `ValueError` is raised with an appropriate error message.
         """
+        field_name = info.field_name  # Determine which field is being validated
+
         # Ensure the value is a string.
         if not isinstance(value, str):
-            raise ValueError("love_numbers must be a string representing the file path.")
+            raise ValueError(f"{field_name} must be a string representing the file path.")
 
         # Trim any extra whitespace.
         value = value.strip()
         if not value:
-            raise ValueError("love_numbers cannot be an empty string.")
+            raise ValueError(f"{field_name} cannot be an empty string.")
 
         # Check that the file path ends with '.dat'
         if not value.endswith(".dat"):
-            raise ValueError("love_numbers must point to a file with a '.dat' extension.")
+            raise ValueError(f"{field_name} must point to a file with a '.dat' extension.")
 
         # Optionally, check if the file exists.
         path = Path(value)
         if not path.exists():
-            raise ValueError(f"love_numbers file does not exist at the provided path: {value}")
+            raise ValueError(f"{field_name} file does not exist at the provided path: {value}")
 
         return value
 

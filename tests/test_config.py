@@ -127,8 +127,9 @@ class TestConfig(unittest.TestCase):
         # Test invalid file type
         config['optional_settings']['love_numbers'] = \
             "tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc"
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError) as excinfo:
             Config(**config)
+        assert "love_numbers must point to a file with a '.dat' extension." in str(excinfo.value)
 
     def testLowdegreeCoefficients(self):
         """
@@ -159,8 +160,9 @@ class TestConfig(unittest.TestCase):
         # Test invalid file type
         config['optional_settings']['lowdegree_coefficients'] = \
             "tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc"
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError) as excinfo:
             Config(**config)
+        assert "lowdegree_coefficients must point to a file with a '.dat' extension." in str(excinfo.value)
 
     def testFilter(self):
         """
