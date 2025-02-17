@@ -25,7 +25,9 @@ class OptionalSettings(BaseModel, extra="forbid"):
     lowdegree_coefficients: Optional[str] = Field(title="Path to lowdegree coefficients file.")
 
     filter: Optional[List[str]] = Field(
-        title="Filter. Possible values: DDK1-8, VDK1-8 or a combination.", default="DDK3"
+        title="Filter. Possible values: None, DDK1-8, VDK1-8, GaussXXX or any combination.",
+        description="If None is provided (or list is empty), no filter is used. GaussXXX: XXX = any positive Integer.",
+        default="DDK3"
     )
 
     gia_model: Optional[str] = Field(title="GIA Model: Ice6G or None.", default="Ice6G")
@@ -155,49 +157,72 @@ class OptionalSettings(BaseModel, extra="forbid"):
         return value
 
     @field_validator("filter", mode="before")
-    def validate_filter(cls, v: List[str]):
+    def validate_filter(cls, value: Any) -> Optional[List[str]]:
         """
-        Validates the `filter` field. Make sure each value is either 'DDK' or 'VDK' followed by a digit (1-8).
+        Validates the `filter` field to ensure that:
+
+        - The value is provided as a list of strings.
+        - An empty list results in no filter (i.e., None).
+        - If the list contains only the string "None" (case-insensitive), the filter is considered not applied.
+        - If "None" is present together with other values, an error is raised.
+        - Each filter item must match one of the allowed patterns:
+            * "DDK" followed by a digit between 1 and 8.
+            * "VDK" followed by a digit between 1 and 8.
+            * "Gauss" followed by a positive integer.
 
         Args:
-            v (List[str]): The input value to be validated, which can be a list of strings, a comma-separated
-            string, or `None`.
+            value (Any): The raw input value for the filter field.
 
         Returns:
-            List[str]: A list of valid filter values, where each value matches the pattern "DDK1-8" or "VDK1-8".
-            If the value is `None` or an empty list, defaults to `["DDK3"]`.
+            Optional[List[str]]: A list of validated filter items, or None if no filter is applied.
 
         Raises:
-            ValueError: If the value is neither `None`, a list, nor a valid comma-separated string, or if any
-            value does not match the allowed pattern.
-
-        Validation Steps:
-            1. If the value is `None` or an empty list, it defaults to `["DDK3"]`.
-            2. If the value is a string, it is split into a list by commas, and any extra whitespace is removed.
-            3. If the value is a list, it is used as-is.
-            4. The method checks each value against the pattern `^(DDK|VDK)[1-8]$` to ensure it follows the format
-            (either 'DDK' or 'VDK' followed by a digit 1-8).
-            5. If a value does not match the pattern, a `ValueError` is raised.
+            ValueError: If the input is not a list of strings or if any filter item does not meet the required format.
         """
-        if v is None or v == []:
-            return ["DDK3"]
+        # Ensure the value is a list.
+        if not isinstance(value, list):
+            raise ValueError("filter must be provided as a list of strings.")
 
-        # Define the valid pattern: either DDK or VDK followed by a digit 1-8.
-        pattern = re.compile(r"^(DDK|VDK)[1-8]$")
+        # Trim whitespace for each item and filter out empty strings.
+        items = []
+        for item in value:
+            if not isinstance(item, str):
+                raise ValueError("Each filter item must be a string.")
+            clean_item = item.strip()
+            if clean_item:
+                items.append(clean_item)
 
-        # If the value is a string, assume it is a comma-separated list of years.
-        if isinstance(v, str):
-            tokens = [token.strip() for token in v.split(",") if token.strip()]
-        elif isinstance(v, list):
-            tokens = v
-        else:
-            raise ValueError("filter must be provided as a list, a comma-separated string, or 'None'")
+        # If the resulting list is empty, return None.
+        if not items:
+            return None
 
-        for token in tokens:
-            if not pattern.fullmatch(token):
-                raise ValueError(f"Invalid filter value: {token}")
+        # If "None" is present with other values, raise an error.
+        if any(item.lower() == "none" for item in items) and len(items) > 1:
+            raise ValueError("'None' cannot be combined with other filter selections.")
 
-        return v
+        # If the only item is "None", return None.
+        if len(items) == 1 and items[0].lower() == "none":
+            return None
+
+        # Define regex patterns for allowed filter items.
+        pattern_ddk = re.compile(r'^DDK[1-8]$')
+        pattern_vdk = re.compile(r'^VDK[1-8]$')
+        pattern_gauss = re.compile(r'^Gauss[1-9]\d*$')
+
+        # Validate each filter item.
+        for filter_item in items:
+            if pattern_ddk.fullmatch(filter_item):
+                continue
+            if pattern_vdk.fullmatch(filter_item):
+                continue
+            if pattern_gauss.fullmatch(filter_item):
+                continue
+            raise ValueError(
+                f"Invalid filter value: '{filter_item}'. Expected 'DDK1-8', 'VDK1-8', "
+                f"'GaussXXX' (XXX positive integer) or 'None'."
+            )
+
+        return items
 
     @field_validator("gia_model", mode="before")
     def validate_gia_model(cls, value: Any) -> Optional[str]:
