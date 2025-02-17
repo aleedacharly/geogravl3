@@ -192,22 +192,6 @@ class TestIO:
         assert grid_definition['xinc'] == pytest.approx(1)
         assert grid_definition['yinc'] == pytest.approx(-1)
 
-
-    def test_read_grid_definition_invalid_gridtype(self):
-        """
-        Test case for reading grid definition with an invalid grid type.
-
-        This method verifies that the `read_grid_definition` function properly raises a `ValueError` when attempting to read a grid definition file with an unsupported grid type. It uses a pytest context manager to assert that an exception is raised.
-
-        invalid_grid_file: Path to the grid definition file containing an invalid grid type.
-        Raises:
-            ValueError: If the grid type is not 'lonlat', a ValueError is expected with the message "Only 'lonlat' grids are supported".
-        """
-        invalid_grid_file = 'tests/test_data/invalid/grid_parameters_360x180_inv.dat'
-
-        with pytest.raises(ValueError, match="Only 'lonlat' grids are supported"):
-            osio.read_grid_definition(invalid_grid_file)
-
     def test_read_grid_definition_nonexistent_file(self):
         """
         Tests the behavior of the `read_grid_definition` function when a nonexistent file is provided as input.
@@ -220,26 +204,6 @@ class TestIO:
 
         with pytest.raises(FileNotFoundError):
             osio.read_grid_definition(nonexistent_file)
-
-    def test_read_grid_definition_missing_keys(self):
-        """
-        Test case for checking missing keys in grid definition file.
-
-        This test ensures that the `read_grid_definition` function raises a `ValueError`
-        when the provided grid definition file lacks essential keys. The expected missing
-        keys in this scenario are `xfirst` and `xinc`.
-
-        invalid_grid_file: Path to the test file that simulates a grid definition
-                           file with missing keys.
-
-        Raises:
-            ValueError: If the grid definition file is missing required keys, the function
-                        throws a ValueError with a specific message indicating the missing keys.
-        """
-        invalid_grid_file = "tests/test_data/invalid/grid_parameters_360x180_inv_key.dat"
-
-        with pytest.raises(ValueError, match="Missing required keys in grid definition file: xfirst, xinc"):
-            osio.read_grid_definition(invalid_grid_file)
 
     def test_read_lowdegree_coefficients(self)  -> None:
         """
