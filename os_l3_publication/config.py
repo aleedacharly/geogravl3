@@ -557,7 +557,7 @@ class DefaultSettings(BaseModel, extra="forbid"):
 
 
 class Config(BaseModel):
-    """Template for the Sentinel 2 portal configuration file."""
+    """Template for the configuration file."""
 
     default_settings: DefaultSettings = Field(title="Default settings.", description="")
 
