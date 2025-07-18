@@ -66,6 +66,12 @@ class OptionalSettings(BaseModel, extra="forbid"):
         title="Reference surface.", description="Can be either ellipsoidal or spherical.", default="ellipsoidal"
     )
 
+    logging_level: Optional[str] = Field(
+        title="Logging level.",
+        description="Logging level, it should be one of: DEBUG, INFO, WARN, or ERROR.",
+        default="INFO",
+    )
+
     @field_validator("grid")
     def check_grid(cls, v: str):
         """
@@ -530,6 +536,36 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
         return value
 
+    @field_validator("logging_level")
+    def checkLogLevel(cls, v: str) -> str:  # noqa: N805
+        """
+        Validate that the logging level is correct.
+
+        The logging level must be one of the following:
+        - "DEBUG"
+        - "INFO"
+        - "WARN"
+        - "ERROR"
+
+        Parameters
+        ----------
+        v : str
+            The logging level to validate.
+
+        Returns
+        -------
+        str
+            The validated logging level.
+
+        Raises
+        ------
+        ValueError
+            If the logging level is not one of the allowed values.
+        """
+        if v not in ["DEBUG", "INFO", "WARN", "ERROR"]:
+            raise ValueError("Logging level, it should be one of: DEBUG, INFO, WARN, or ERROR.")
+        return v
+
 
 class DefaultSettings(BaseModel, extra="forbid"):
     """Template for necessary settings in config file."""
@@ -564,7 +600,7 @@ class DefaultSettings(BaseModel, extra="forbid"):
         """
         if v == "":
             raise ValueError("Empty string is not allowed.")
-        if os.path.isabs(v) is False:
+        if not os.path.isabs(v):
             v = os.path.realpath(v)
         if os.path.isdir(v):
             # check files in the directory
@@ -598,7 +634,7 @@ class DefaultSettings(BaseModel, extra="forbid"):
         """
         if v == "":
             raise ValueError("Empty string is not allowed.")
-        if os.path.isabs(v) is False:
+        if not os.path.isabs(v):
             v = os.path.realpath(v)
         return v
 
