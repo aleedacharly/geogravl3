@@ -2,11 +2,13 @@
 # FileType: SOURCE
 # FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
 """Main module."""
+
 import json
 import logging
 import os
 import sys
 from json import JSONDecodeError
+
 from config import Config
 
 

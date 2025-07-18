@@ -177,7 +177,6 @@ class TestConfig(unittest.TestCase):
         6. A list containing only "None" (case-insensitive) results in None.
         7. Combining "None" with any other valid value raises a ValueError.
         8. Wrong inputs lead to ValueErrors
-
         """
         config = deepcopy(self.configuration)
 

@@ -27,7 +27,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     filter: Optional[List[str]] = Field(
         title="Filter. Possible values: None, DDK1-8, VDK1-8, GaussXXX or any combination.",
         description="If None is provided (or list is empty), no filter is used. GaussXXX: XXX = any positive Integer.",
-        default="DDK3"
+        default="DDK3",
     )
 
     gia_model: Optional[str] = Field(title="GIA Model: Ice6G or None.", default="Ice6G")
@@ -41,7 +41,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     time_mean: Optional[str] = Field(
         title="Time mean in format YYYY/MM or YYYY/MM-YYYY-MM.",
         description="Anything between 2002/04 to 2020/03 is possible. Either one month or a time range. If empty or None"
-                    "is provided, the default is used.",
+        "is provided, the default is used.",
         default="2002/04.",
     )
 
@@ -165,7 +165,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     @field_validator("filter", mode="before")
     def validate_filter(cls, value: Any) -> Optional[List[str]]:
         """
-        Validates the `filter` field to ensure that:
+        Validate the `filter` field to ensure the following.
 
         - The value is provided as a list of strings.
         - An empty list results in no filter (i.e., None).
@@ -211,9 +211,9 @@ class OptionalSettings(BaseModel, extra="forbid"):
             return None
 
         # Define regex patterns for allowed filter items.
-        pattern_ddk = re.compile(r'^DDK[1-8]$')
-        pattern_vdk = re.compile(r'^VDK[1-8]$')
-        pattern_gauss = re.compile(r'^Gauss[1-9]\d*$')
+        pattern_ddk = re.compile(r"^DDK[1-8]$")
+        pattern_vdk = re.compile(r"^VDK[1-8]$")
+        pattern_gauss = re.compile(r"^Gauss[1-9]\d*$")
 
         # Validate each filter item.
         for filter_item in items:
@@ -353,9 +353,9 @@ class OptionalSettings(BaseModel, extra="forbid"):
         allowed_end = (2020, 3)
 
         # Pattern for a single month: "YYYY/MM"
-        single_pattern = re.compile(r'^(\d{4})/(\d{2})$')
+        single_pattern = re.compile(r"^(\d{4})/(\d{2})$")
         # Pattern for a range: "YYYY/MM-YYYY/MM"
-        range_pattern = re.compile(r'^(\d{4})/(\d{2})-(\d{4})/(\d{2})$')
+        range_pattern = re.compile(r"^(\d{4})/(\d{2})-(\d{4})/(\d{2})$")
 
         m_single = single_pattern.fullmatch(value)
         if m_single:
@@ -537,7 +537,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         return value
 
     @field_validator("logging_level")
-    def checkLogLevel(cls, v: str) -> str:  # noqa: N805
+    def validate_logging_level(cls, v: str) -> str:  # noqa: N805
         """
         Validate that the logging level is correct.
 
