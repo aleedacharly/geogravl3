@@ -58,13 +58,12 @@ clean-test: ## remove test and coverage artifacts
 	rm -fr .pytest_cache
 
 lint: ## check for style issues
-	@PRE_COMMIT_COLOR=never pre-commit run --all-files | tee tests/linting/pre-commit-output.txt 2>&1; \
-    if [ $$? -eq 0 ]; then \
-        echo "pre-commit passed successfully."; \
-    else \
-        echo "pre-commit failed. Please check tests/linting/pre-commit-output.txt for details."; \
-        exit 1; \
-    fi
+	flake8 --max-line-length=120 os_l3_publication > ./tests/linting/flake8.log || \
+		(cat ./tests/linting/flake8.log && exit 1)
+	pycodestyle os_l3_publication --max-line-length=120 > ./tests/linting/pycodestyle.log || \
+		(cat ./tests/linting/pycodestyle.log && exit 1)
+	pydocstyle os_l3_publication > ./tests/linting/pydocstyle.log || \
+		(cat ./tests/linting/pydocstyle.log && exit 1)
 
 urlcheck: ## check for dead URLs
 	urlchecker check . --file-types .py,.rst,.md,.json

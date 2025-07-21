@@ -64,12 +64,13 @@ test = [
 ]
 
 lint = [
-    "pre-commit",
+    "flake8",
+    "pycodestyle",
+    "pydocstyle"
 ]
 
 dev = [
     "coverage",     # testing
-    "pre-commit",   # linting
     "pytest",       # testing
     "twine",        # deployment
     "build"         # deployment
@@ -81,11 +82,6 @@ dev = [
 "Documentation" = "https://fernlab.git-pages.gfz-potsdam.de/boergens/os_l3_publication/doc/"
 "Change log" = "https://git.gfz-potsdam.de/boergens/os_l3_publication/-/blob/main/HISTORY.rst"
 # "Zenodo" = "https://zenodo.org/record/doi_number"
-[tool.ruff]
-# Top-level settings for Ruff, like exclusion patterns or file line endings, can go here.
-
-[tool.ruff.format]
-docstring-code-format = true
 
 [tool.setuptools]
 zip-safe = false
