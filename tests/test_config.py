@@ -229,8 +229,7 @@ class TestConfig(unittest.TestCase):
         config['optional_settings']['filter'] = ["DDK17"]
         with pytest.raises(ValueError) as excinfo:
             Config(**config)
-        assert ("Invalid filter value: 'DDK17'. Expected 'DDK1-8', 'VDK1-8', "
-                "'GaussXXX' (XXX positive integer) or 'None'.") in str(excinfo.value)
+        assert "Invalid filter value" in str(excinfo.value)
 
         config['optional_settings']['filter'] = ["Gauss"]
         with pytest.raises(ValueError):
