@@ -121,7 +121,7 @@ def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
         date_str = date_line.split(": ", 1)[1].removesuffix(")")
         date = dt.datetime.strptime(date_str, "%Y%m%d")
         data_lines = lines[
-            lines.index("end_of_head ==================================================================\n") + 1 :
+            lines.index("end_of_head ==================================================================\n") + 1:
         ]
         cnm = np.zeros((max_degree + 1, max_degree + 1))
         snm = np.zeros((max_degree + 1, max_degree + 1))
@@ -163,7 +163,7 @@ def read_lowdegree_coefficients(file_name):
     # Skip header lines
     with open(file_name) as f:
         lines = f.readlines()
-        data_lines = lines[lines.index("PRODUCT:\n") + 1 :]
+        data_lines = lines[lines.index("PRODUCT:\n") + 1:]
         for line in data_lines:
             # Extract columns based on the format description
             parts = line.split()
@@ -257,7 +257,7 @@ def read_load_love_numbers(file_name: str) -> dict:
     """
     degree = []
     h = []
-    l = []
+    var_l = []    # noqa
     k = []
     with open(file_name) as f:
         lines = f.readlines()
@@ -266,10 +266,10 @@ def read_load_love_numbers(file_name: str) -> dict:
             parts = line.split()
             degree.append(int(parts[0]))  # (Column 1)
             h.append(np.float64(parts[1].replace("D", "E")))  # (Column 2)
-            l.append(np.float64(parts[2].replace("D", "E")))  # (Column 3)
+            var_l.append(np.float64(parts[2].replace("D", "E")))  # (Column 3)
             k.append(np.float64(parts[3].replace("D", "E")))  # (Column 4)
 
-    return dict(degree=np.array(degree), h=np.array(h), l=np.array(l), k=np.array(k))
+    return dict(degree=np.array(degree), h=np.array(h), l=np.array(var_l), k=np.array(k))
 
 
 def read_grid_definition(file_name: str) -> dict:

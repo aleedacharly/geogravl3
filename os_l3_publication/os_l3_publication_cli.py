@@ -17,7 +17,7 @@ from os_l3_publication.os_l3_publication import run_pipeline
 
 def get_argparser() -> ArgumentParser:
     """
-    Creates and configures an argument parser for the program.
+    Create and configure an argument parser for the program.
 
     Returns:
         ArgumentParser: A parser configured to handle command-line arguments for the program.
@@ -53,7 +53,7 @@ def get_argparser() -> ArgumentParser:
 
 def main(prog_name="os_l3_publication"):
     """
-    Main function to parse arguments, load a configuration file, and start a pipeline.
+    Run Main function to parse arguments, load a configuration file, and start a pipeline.
 
     Args:
         prog_name (str): Name of the program (default is "os_l3_publication").
