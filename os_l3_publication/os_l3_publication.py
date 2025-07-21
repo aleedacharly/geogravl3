@@ -9,7 +9,7 @@ import os
 import sys
 from json import JSONDecodeError
 
-from config import Config
+from os_l3_publication.config import Config
 
 
 def run_pipeline(*, config_dict: dict):
