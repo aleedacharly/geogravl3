@@ -54,7 +54,9 @@ test_styles:
     - make lint
   artifacts:
     paths:
-        - tests/linting/pre-commit-output.txt
+        - tests/linting/flake8.log
+        - tests/linting/pycodestyle.log
+        - tests/linting/pydocstyle.log
     when: always
 
 

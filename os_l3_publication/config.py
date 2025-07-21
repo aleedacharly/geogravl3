@@ -27,7 +27,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     filter: Optional[List[str]] = Field(
         title="Filter. Possible values: None, DDK1-8, VDK1-8, GaussXXX or any combination.",
         description="If None is provided (or list is empty), no filter is used. GaussXXX: XXX = any positive Integer.",
-        default="DDK3",
+        default=["DDK3"],
     )
 
     gia_model: Optional[str] = Field(title="GIA Model: Ice6G or None.", default="Ice6G")
@@ -121,7 +121,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     @field_validator("love_numbers", "lowdegree_coefficients", mode="before")
     def validate_love_numbers(cls, value: Any, info: FieldValidationInfo) -> str:
         """
-        Validates the `love_numbers` and `lowdegree_coefficients` fields for valid file paths to '.dat' files.
+        Validate the `love_numbers` and `lowdegree_coefficients` fields for valid file paths to '.dat' files.
 
         Args:
             value (Any): The input value to be validated, which should be a string representing a file path.
@@ -186,13 +186,12 @@ class OptionalSettings(BaseModel, extra="forbid"):
         Raises:
             ValueError: If the input is not a list of strings or if any filter item does not meet the required format.
         """
+        if value is None:
+            return None
+
         # Ensure the value is a list.
         if not isinstance(value, list):
-            raise ValueError("filter must be provided as a list of strings.")
-
-        # Trim whitespace for each item and filter out empty strings.
-        if not isinstance(value, list):
-            raise ValueError("filter must be provided as a list of strings.")
+            raise ValueError(f"filter must be provided as a list of strings, but is {type(value).__name__}.")
 
         # Clean and filter empty strings
         items = [str(item).strip() for item in value if isinstance(item, str) and item.strip()]
@@ -219,12 +218,13 @@ class OptionalSettings(BaseModel, extra="forbid"):
                 f"Invalid filter value(s): {', '.join(invalid_items)}. "
                 "Expected 'DDK1-8', 'VDK1-8', 'Gauss<positive integer>', or 'None'."
             )
-        return None
+
+        return items
 
     @field_validator("gia_model", mode="before")
     def validate_gia_model(cls, value: Any) -> Optional[str]:
         """
-        Validates the `gia_model` field, ensuring it is either the string 'Ice6G', 'None', or `None`.
+        Validate the `gia_model` field, ensuring it is either the string 'Ice6G', 'None', or `None`.
 
         Args:
             value (Any): The input value to be validated, which can be a string or `None`.
@@ -268,7 +268,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     @field_validator("earthquake")
     def validate_earthquake(cls, v: Any) -> Optional[List[str]]:
         """
-        Validates the `earthquake` field, ensuring it is a list of allowed years.
+        Validate the `earthquake` field, ensuring it is a list of allowed years.
 
         Args:
             v (Any): The input value to be validated, which can be a string (comma-separated list), a list, or `None`.
@@ -311,7 +311,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     @field_validator("time_mean", mode="before")
     def validate_time_mean(cls, value: Optional[str]) -> Optional[str]:
         """
-        Validates the `time_mean` field to ensure it is in a valid format and range.
+        Validate the `time_mean` field to ensure it is in a valid format and range.
 
         Args:
             value (Optional[str]): The input value to be validated, expected to be a string representing a date in
@@ -376,7 +376,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     @field_validator("max_degree", mode="before")
     def validate_max_degree(cls, value: Any) -> int:
         """
-        Validates the `max_degree` field to ensure it is a positive integer, with special handling for default values.
+        Validate the `max_degree` field to ensure it is a positive integer, with special handling for default values.
 
         Args:
             value (Any): The input value to be validated, expected to be a positive
@@ -415,7 +415,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     @field_validator("domain", mode="before")
     def validate_domain(cls, value: Any) -> Optional[List[str]]:
         """
-        Validates the `domain` field to ensure it is a valid list of strings or a single string.
+        Validate the `domain` field to ensure it is a valid list of strings or a single string.
 
         Args:
             value (Any): The input value to be validated, which can be a string or a list of strings.
@@ -458,7 +458,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     @field_validator("reference_surface", mode="before")
     def validate_reference_surface(cls, value: Any) -> str:
         """
-        Validates and normalizes the `reference_surface` field, ensuring it is a valid string.
+        Validate and normalizes the `reference_surface` field, ensuring it is a valid string.
 
         Args:
             value (Any): The input value to be validated, expected to be a string.
@@ -492,7 +492,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     @field_validator("land_ocean_mask", mode="before")
     def validate_land_ocean_mask(cls, value: Any) -> str:
         """
-        Validates the `land_ocean_mask` field to ensure it meets required criteria.
+        Validate the `land_ocean_mask` field to ensure it meets required criteria.
 
         Args:
             value (Any): The input value to be validated, expected to be a file path string.
