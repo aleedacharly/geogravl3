@@ -16,11 +16,6 @@ def response():
     See more at: https://doc.pytest.org/en/latest/explanation/fixtures.html
     """
 
-def test_content(response):
-    """Sample pytest test function which prints the package version."""
-    assert os_l3_publication.__version__ == "0.1.0"
-
-
 class TestOs_l3_publication:
     """Tests for `os_l3_publication` package."""
 
