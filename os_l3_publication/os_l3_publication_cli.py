@@ -12,7 +12,7 @@ from argparse import ArgumentParser
 from json import JSONDecodeError
 
 from os_l3_publication.config import Config
-from os_l3_publication.os_l3_publication import start_pipeline
+from os_l3_publication.os_l3_publication import run_pipeline
 
 
 def get_argparser() -> ArgumentParser:
@@ -97,7 +97,7 @@ def main(prog_name="os_l3_publication"):
     except JSONDecodeError as e:
         raise OSError(f"Failed to load the configuration json file => {e}") from e
 
-    start_pipeline(config_dict=config)
+    run_pipeline(config_dict=config)
     print(f"{prog_name} succeeded.")
 
 

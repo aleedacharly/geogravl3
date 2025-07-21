@@ -34,14 +34,15 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     earthquake: Optional[List[str]] = Field(
         title="List of earthquakes to be considered.",
-        description="Can be 2004, 2010, 2011, any combination, or None. If None is selected, no earthquakes are considered.",
+        description="Can be 2004, 2010, 2011, any combination, or None. If None is selected, "
+        "no earthquakes are considered.",
         default="None",
     )
 
     time_mean: Optional[str] = Field(
         title="Time mean in format YYYY/MM or YYYY/MM-YYYY-MM.",
-        description="Anything between 2002/04 to 2020/03 is possible. Either one month or a time range. If empty or None"
-        "is provided, the default is used.",
+        description="Anything between 2002/04 to 2020/03 is possible. Either one month or a time range. "
+        "If empty or None is provided, the default is used.",
         default="2002/04.",
     )
 
@@ -190,45 +191,35 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError("filter must be provided as a list of strings.")
 
         # Trim whitespace for each item and filter out empty strings.
-        items = []
-        for item in value:
-            if not isinstance(item, str):
-                raise ValueError("Each filter item must be a string.")
-            clean_item = item.strip()
-            if clean_item:
-                items.append(clean_item)
+        if not isinstance(value, list):
+            raise ValueError("filter must be provided as a list of strings.")
 
-        # If the resulting list is empty, return None.
-        if not items:
+        # Clean and filter empty strings
+        items = [str(item).strip() for item in value if isinstance(item, str) and item.strip()]
+
+        if not items or (len(items) == 1 and items[0].lower() == "none"):
             return None
 
-        # If "None" is present with other values, raise an error.
-        if any(item.lower() == "none" for item in items) and len(items) > 1:
+        if any(item.lower() == "none" for item in items):
             raise ValueError("'None' cannot be combined with other filter selections.")
 
-        # If the only item is "None", return None.
-        if len(items) == 1 and items[0].lower() == "none":
-            return None
-
         # Define regex patterns for allowed filter items.
-        pattern_ddk = re.compile(r"^DDK[1-8]$")
-        pattern_vdk = re.compile(r"^VDK[1-8]$")
-        pattern_gauss = re.compile(r"^Gauss[1-9]\d*$")
+        valid_patterns = [
+            re.compile(r"^DDK[1-8]$"),
+            re.compile(r"^VDK[1-8]$"),
+            re.compile(r"^Gauss[1-9]\d*$"),
+        ]
 
-        # Validate each filter item.
-        for filter_item in items:
-            if pattern_ddk.fullmatch(filter_item):
-                continue
-            if pattern_vdk.fullmatch(filter_item):
-                continue
-            if pattern_gauss.fullmatch(filter_item):
-                continue
+        def is_valid(item: str) -> bool:
+            return any(p.fullmatch(item) for p in valid_patterns)
+
+        invalid_items = [item for item in items if not is_valid(item)]
+        if invalid_items:
             raise ValueError(
-                f"Invalid filter value: '{filter_item}'. Expected 'DDK1-8', 'VDK1-8', "
-                f"'GaussXXX' (XXX positive integer) or 'None'."
+                f"Invalid filter value(s): {', '.join(invalid_items)}. "
+                "Expected 'DDK1-8', 'VDK1-8', 'Gauss<positive integer>', or 'None'."
             )
-
-        return items
+        return None
 
     @field_validator("gia_model", mode="before")
     def validate_gia_model(cls, value: Any) -> Optional[str]:
