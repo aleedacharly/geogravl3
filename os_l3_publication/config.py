@@ -240,7 +240,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         Validation Steps:
             1. If the value is `None`, it passes through and returns `None`.
             2. If the value is a string, it is normalized (leading/trailing whitespace
-            removed and converted to lowercase).
+                removed and converted to lowercase).
             3. If the normalized value is `"none"`, it returns `None`.
             4. If the normalized value is `"ice6g"`, it returns the canonical string `"Ice6G"`.
             5. If the value does not match either `"none"` or `"ice6g"`, a `ValueError` is raised.
@@ -394,7 +394,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             1. If the value is `None`, an empty string, or the string "None" (case-insensitive), it defaults to `96`.
             2. If the value is a valid integer string, it is converted to an integer.
             3. If the value is not a valid integer or if the integer is less than or equal to zero,
-            a `ValueError` is raised.
+                a `ValueError` is raised.
         """
         # return the default value of 96.
         if value is None or (isinstance(value, str) and value.strip().lower() in ("", "none")):
