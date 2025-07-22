@@ -14,7 +14,6 @@
         "max_degree": 96,
         "domain": ["all"],
         "land_ocean_mask": "tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc",
-        "greenland_mask": "tests/test_data/greenland_mask.nc",
         "reference_surface": "ellipsoidal",
         "logging_level": "INFO"
     }
