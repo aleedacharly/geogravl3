@@ -7,7 +7,7 @@
 
 import datetime as dt
 import os
-from typing import Union
+from typing import Union, Tuple, List
 
 import numpy as np
 from netCDF4 import Dataset
@@ -138,7 +138,8 @@ def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
         return SHObject(date, cnm, snm)
 
 
-def read_lowdegree_coefficients(file_name):
+def read_lowdegree_coefficients(file_name: str) \
+    -> Tuple[List[dt.date], List[float], List[float], List[float], List[float]] :
     """
     Read low-degree coefficients from a GRACE/GRACE-FO data file.
 
