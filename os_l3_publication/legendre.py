@@ -4,6 +4,7 @@
 """Module to handle Legendre polynomials."""
 
 import numpy as np
+from math import factorial, sqrt
 
 # TODO read constants from file
 SCALE_FACTOR = 1e-280  # matches Fortran's scalef
@@ -50,107 +51,48 @@ def compute_legendre_polynomials(
     return result
 
 
-def compute_plmbar(lmax: int, sin_latitude: float, csphase: int = CS_PHASE_DEFAULT, cnorm: int = 0) -> np.ndarray:
+def compute_plmbar(lmax: int, sin_lat: float) -> np.ndarray:
     """
-    Compute fully normalized associated Legendre functions (PlmBar) up to degree lmax.
+    Computes fully normalized associated Legendre functions P̅_l^m(sin_lat)
+    for degrees l = 0..lmax and orders m = 0..l.
 
-    Parameters
-    ----------
-    lmax : int
-        Maximum degree of spherical harmonics.
-    sin_latitude : float
-        Input value, z = cos(colatitude) = sin(latitude).
-    csphase : int, optional
-        Whether to include the Condon–Shortley phase (-1)^order.
-        Use 1 to exclude (default), -1 to include.
-    cnorm : int, optional
-        If 0, use real normalization (default). If 1, complex normalization.
+    Args:
+        lmax (int): Maximum degree l.
+        sin_lat (float): sin(latitude), where latitude is in radians.
 
-    Returns
-    -------
-    np.ndarray
-        A 1D array of size (lmax+1)*(lmax+2)//2 with normalized associated Legendre functions.
-        Indexing is such that index(degree, order) = degree*(degree+1)//2 + order.
+    Returns:
+        np.ndarray: Flattened array of size (lmax+1)*(lmax+2)//2
+                    containing fully normalized associated Legendre functions.
     """
-    if not (-1.0 <= sin_latitude <= 1.0):
-        raise ValueError("z must be in [-1, 1]")
+    cos_lat = sqrt(1.0 - sin_lat**2)
+    num_elements = (lmax + 1) * (lmax + 2) // 2
+    plm = np.zeros(num_elements, dtype=np.float64)
 
-    size = (lmax + 1) * (lmax + 2) // 2
-    plm_values = np.zeros(size, dtype=np.float64)
+    def idx(l, m):
+        return l * (l + 1) // 2 + m
 
-    # Precompute square roots
-    sqr = np.sqrt(np.arange(1, 2 * lmax + 2, dtype=np.float64))  # 1-based indexing
+    plm[idx(0, 0)] = 1.0  # P̅_0^0
 
-    # Coefficients for recursion
-    f1 = np.zeros(size, dtype=np.float64)
-    f2 = np.zeros(size, dtype=np.float64)
-
-    k = 3
-    for degree in range(2, lmax + 1):
-        k += 1
-        f1[k] = sqr[2*degree - 2] * sqr[2*degree] / degree
-        f2[k] = (degree - 1) * sqr[2*degree] / (sqr[2*degree - 4] * degree)
-        for order in range(1, degree - 1):
-            k += 1
-            f1[k] = sqr[2*degree] * sqr[2*degree - 2] / (sqr[degree + order - 1] * sqr[degree - order - 1])
-            f2[k] = (
-                sqr[2*degree] * sqr[degree - order - 2] * sqr[degree + order - 2]
-                / (sqr[2*degree - 4] * sqr[degree + order - 1] * sqr[degree - order - 1])
-            )
-        k += 2
-
-    # sin(theta) from cos(theta) = z
-    u = np.sqrt(1.0 - sin_latitude * sin_latitude)
-
-    def idx(degree, order):
-        return degree * (degree + 1) // 2 + order
-
-    # P_0^0
-    plm_values[idx(0, 0)] = 1.0
     if lmax == 0:
-        return plm_values
+        return plm
 
-    # P_1^0
-    plm_values[idx(1, 0)] = np.sqrt(3.0) * sin_latitude
+    for l in range(1, lmax + 1):
+        for m in range(0, l + 1):
+            norm_factor = sqrt((2 - (m == 0)) * (2 * l + 1) * factorial(l - m) / factorial(l + m))
 
-    for degree in range(2, lmax + 1):
-        k = idx(degree, 0)
-        plm_values[k] = f1[k] * sin_latitude * plm_values[idx(degree - 1, 0)] - f2[k] * plm_values[idx(degree - 2, 0)]
+            if l == m:
+                # Diagonal term
+                plm[idx(l, m)] = norm_factor * (2 * m - 1) * cos_lat * plm[idx(m - 1, m - 1)]
+            elif l == 1 and m == 0:
+                plm[idx(l, m)] = norm_factor * sin_lat * plm[idx(0, 0)]
+            else:
+                a = sqrt((4 * l**2 - 1) / (l**2 - m**2))
+                b = sqrt(((l - 1)**2 - m**2) / (4 * (l - 1)**2 - 1)) if l > 1 else 0
+                plm[idx(l, m)] = norm_factor * (
+                    a * sin_lat * plm[idx(l - 1, m)] - b * plm[idx(l - 2, m)]
+                )
 
-    # Initial phase and rescaling
-    phase = float(csphase)
-    pmm = (np.sqrt(2.0) if cnorm == 0 else 1.0) * SCALE_FACTOR
-    rescalem = 1.0 / SCALE_FACTOR
-    kstart = 0
-
-    order = 1
-    for order in range(1, lmax):
-        rescalem *= u
-        kstart = kstart + order + 1
-
-        # P_m^order
-        pmm *= phase * np.sqrt(2 * order + 1) / np.sqrt(2 * order)
-        plm_values[kstart] = pmm
-
-        # P_{order+1}^order
-        plm_values[idx(order + 1, order)] = sin_latitude * np.sqrt(2 * order + 3) * pmm
-
-        # P_l^order for degree > order+1
-        for degree in range(order + 2, lmax + 1):
-            k = idx(degree, order)
-            plm_values[k] = (sin_latitude * f1[k] * plm_values[idx(degree - 1, order)] -
-                             f2[k] * plm_values[idx(degree - 2, order)])
-            plm_values[idx(degree - 2, order)] *= rescalem
-        # Rescale
-        plm_values[idx(lmax, order)] *= rescalem
-        plm_values[idx(lmax - 1, order)] *= rescalem
-
-    # Final order = lmax term: P_lmax^lmax
-    rescalem *= u
-    kstart = kstart + order + 1
-    plm_values[kstart] = phase * pmm * np.sqrt(2 * lmax + 1) / np.sqrt(2 * lmax) * rescalem
-
-    return plm_values
+    return plm
 
 
 def get_max_kff_records(max_degree: int) -> int:
@@ -170,16 +112,3 @@ def get_max_kff_records(max_degree: int) -> int:
     if max_degree < 0:
         raise ValueError("max_degree must be >= 0")
     return (max_degree + 1) * (max_degree + 2) // 2
-
-
-# TODO: for testing only, remove before merge!!!
-if __name__ == "__main__":
-    max_degree = 5
-    latitudes_deg = np.linspace(-90, 90, 3)
-    sin_latitudes = np.sin(np.radians(latitudes_deg))
-
-    PNM = compute_legendre_polynomials(max_degree, sin_latitudes)
-
-    print("PNM[2,1,:] =", PNM[2, 1, :])  # Associated Legendre P_2^1 for each latitude
-
-    print(f"max_degree = {96}, required_records = {get_max_kff_records(96)}")
