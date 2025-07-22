@@ -1,10 +1,13 @@
-
-
+# SPDX-License-Identifier: EUPL-1.2
+# FileType: SOURCE
+# FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
 """Utils module."""
 
 from .global_constants import constants
 
+
 def print_constant(name: str):
+    """Print the global constants."""
     if hasattr(constants, name):
         value = getattr(constants, name)
         print(f"{name} = {value}")
