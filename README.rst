@@ -51,16 +51,6 @@ History / Changelog
 You can find the protocol of recent changes in the os_l3_publication package
 `here <https://git.gfz-potsdam.de/boergens/os_l3_publication/-/blob/main/HISTORY.rst>`__.
 
-
-Developed by
-------------
-
-.. image:: ./Fernlab_Logo.svg
-     :target: https://fernlab.gfz-potsdam.de/
-     :width: 10 %
-
-os_l3_publication has been developed by `FERN.Lab <https://fernlab.gfz-potsdam.de/>`_, the Helmholtz Innovation Lab "Remote sensing for sustainable use of resources", located at the `Helmholtz Centre Potsdam, GFZ German Research Centre for Geosciences <https://www.gfz-potsdam.de/en/>`_. FERN.Lab is funded by the `Initiative and Networking Fund of the Helmholtz Association <https://www.helmholtz.de/en/about-us/structure-and-governance/initiating-and-networking/>`_.
-
 Credits
 ------------
 

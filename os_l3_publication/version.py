@@ -6,5 +6,5 @@
 # -*- coding: utf-8 -*-
 """Version module for os_l3_publication."""
 
-__version__ = "0.1.0"
-__versionalias__ = "2024-11-07_01"
+__version__ = "0.1.1"
+__versionalias__ = "2025-07-21_01"
