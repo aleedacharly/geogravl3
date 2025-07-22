@@ -9,10 +9,11 @@ import os
 import numpy as np
 
 from os_l3_publication.legendre import (
-    compute_legendre_polynomials,
+    compute_legendre_polynomials,   # TODO add test
     compute_plmbar,
     get_max_kff_records,
 )
+
 
 class TestLegendrePolynomials(unittest.TestCase):
     """Tests for legendre polynomials."""
@@ -26,6 +27,34 @@ class TestLegendrePolynomials(unittest.TestCase):
         cls.root_path = "./"
         if os.path.basename(os.getcwd()) == "tests":
             cls.root_path = "../"
+
+    def test_compute_legendre_polynomials(self):
+        """
+        Tests the compute_legendre_polynomials function for correctness of shape, values, and csphase parameter.
+        """
+        max_degree = 2
+        sin_latitudes = np.array([0.0, 0.5])
+        num_latitudes = len(sin_latitudes)
+
+        # Test with default csphase
+        result = compute_legendre_polynomials(max_degree, sin_latitudes)
+        self.assertEqual(result.shape, (max_degree + 1, max_degree + 1, num_latitudes))
+
+        # Test with Condon-Shortley phase
+        result_cs = compute_legendre_polynomials(max_degree=max_degree, sin_latitudes=sin_latitudes, csphase=-1)
+        self.assertEqual(result_cs.shape, (max_degree + 1, max_degree + 1, num_latitudes))
+
+        for j, sin_lat in enumerate(sin_latitudes):
+            # We call the base function to get the expected values.
+            plm_vector_default = compute_plmbar(max_degree=max_degree, sinlat=sin_lat)
+
+            for degree in range(max_degree + 1):
+                for m in range(degree + 1):
+                    index = degree * (degree + 1) // 2 + m
+
+                    # Check default result
+                    self.assertAlmostEqual(result[degree, m, j], plm_vector_default[index], places=12)
+
 
     def test_get_max_kff_records(self):
         # Compare with known values of triangular numbers

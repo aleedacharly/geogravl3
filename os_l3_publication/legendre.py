@@ -14,8 +14,8 @@ CS_PHASE_DEFAULT = 1   # default: do NOT include (-1)^m
 def compute_legendre_polynomials(
     max_degree: int,
     sin_latitudes: np.ndarray,
-    csphase: int = 1,
-    cnorm: int = 0
+    csphase: int = CS_PHASE_DEFAULT,
+    cnorm: int = 0,
 ) -> np.ndarray:
     """
     Compute fully normalized associated Legendre functions (PlmBar) for multiple latitudes.
@@ -27,10 +27,10 @@ def compute_legendre_polynomials(
     sin_latitudes : np.ndarray
         1D array of sin(latitude) values.
     csphase : int, optional
-        Whether to apply the Condon–Shortley phase factor (-1)^m.
+        Whether to include the Condon–Shortley phase (-1)^m.
         Use 1 to exclude (default), -1 to include.
     cnorm : int, optional
-        0: real normalization (default), 1: complex normalization.
+        If 0, use real normalization (default). If 1, complex normalization.
 
     Returns
     -------
@@ -42,7 +42,7 @@ def compute_legendre_polynomials(
     result = np.zeros((max_degree + 1, max_degree + 1, num_latitudes), dtype=np.float64)
 
     for j, sin_phi in enumerate(sin_latitudes):
-        plm_vector = compute_plmbar(lmax=max_degree, sin_latitude=sin_phi, csphase=csphase, cnorm=cnorm)
+        plm_vector = compute_plmbar(max_degree=max_degree, sinlat=sin_phi, csphase=csphase, cnorm=cnorm)
         for degree in range(max_degree + 1):
             for m in range(degree + 1):
                 index = degree * (degree + 1) // 2 + m
@@ -51,48 +51,105 @@ def compute_legendre_polynomials(
     return result
 
 
-def compute_plmbar(lmax: int, sin_lat: float) -> np.ndarray:
+def compute_plmbar(max_degree: int, sinlat: float, csphase: int = CS_PHASE_DEFAULT, cnorm: int = 0) -> np.ndarray:
     """
-    Computes fully normalized associated Legendre functions P̅_l^m(sin_lat)
-    for degrees l = 0..lmax and orders m = 0..l.
+    Compute fully normalized associated Legendre functions (PlmBar) up to degree lmax.
 
-    Args:
-        lmax (int): Maximum degree l.
-        sin_lat (float): sin(latitude), where latitude is in radians.
+    Parameters
+    ----------
+    max_degree : int
+        Maximum degree of spherical harmonics.
+    sinlat : float
+        Input value, z = cos(colatitude) = sin(latitude).
+    csphase : int, optional
+        Whether to include the Condon–Shortley phase (-1)^m.
+        Use 1 to exclude (default), -1 to include.
+    cnorm : int, optional
+        If 0, use real normalization (default). If 1, complex normalization.
 
-    Returns:
-        np.ndarray: Flattened array of size (lmax+1)*(lmax+2)//2
-                    containing fully normalized associated Legendre functions.
+    Returns
+    -------
+    np.ndarray
+        A 1D array of size (lmax+1)*(lmax+2)//2 with normalized associated Legendre functions.
+        Indexing is such that index(l, m) = l*(l+1)//2 + m.
     """
-    cos_lat = sqrt(1.0 - sin_lat**2)
-    num_elements = (lmax + 1) * (lmax + 2) // 2
-    plm = np.zeros(num_elements, dtype=np.float64)
+    if not (-1.0 <= sinlat <= 1.0):
+        raise ValueError("z must be in [-1, 1]")
+
+    size = (max_degree + 1) * (max_degree + 2) // 2
+    p = np.zeros(size, dtype=np.float64)
+
+    # Precompute square roots
+    sqr = np.sqrt(np.arange(1, 2 * max_degree + 2, dtype=np.float64))  # 1-based indexing
+
+    # Coefficients for recursion
+    f1 = np.zeros(size, dtype=np.float64)
+    f2 = np.zeros(size, dtype=np.float64)
+
+    k = 3
+    for l in range(2, max_degree + 1):
+        k += 1
+        f1[k] = sqr[2*l - 2] * sqr[2*l] / l
+        f2[k] = (l - 1) * sqr[2*l] / (sqr[2*l - 4] * l)
+        for m in range(1, l - 1):
+            k += 1
+            f1[k] = sqr[2*l] * sqr[2*l - 2] / (sqr[l + m - 1] * sqr[l - m - 1])
+            f2[k] = (
+                sqr[2*l] * sqr[l - m - 2] * sqr[l + m - 2]
+                / (sqr[2*l - 4] * sqr[l + m - 1] * sqr[l - m - 1])
+            )
+        k += 2
+
+    # sin(theta) from cos(theta) = z
+    u = np.sqrt(1.0 - sinlat * sinlat)
 
     def idx(l, m):
         return l * (l + 1) // 2 + m
 
-    plm[idx(0, 0)] = 1.0  # P̅_0^0
+    # P_0^0
+    p[idx(0, 0)] = 1.0
+    if max_degree == 0:
+        return p
 
-    if lmax == 0:
-        return plm
+    # P_1^0
+    p[idx(1, 0)] = np.sqrt(3.0) * sinlat
 
-    for l in range(1, lmax + 1):
-        for m in range(0, l + 1):
-            norm_factor = sqrt((2 - (m == 0)) * (2 * l + 1) * factorial(l - m) / factorial(l + m))
+    for l in range(2, max_degree + 1):
+        k = idx(l, 0)
+        p[k] = f1[k] * sinlat * p[idx(l - 1, 0)] - f2[k] * p[idx(l - 2, 0)]
 
-            if l == m:
-                # Diagonal term
-                plm[idx(l, m)] = norm_factor * (2 * m - 1) * cos_lat * plm[idx(m - 1, m - 1)]
-            elif l == 1 and m == 0:
-                plm[idx(l, m)] = norm_factor * sin_lat * plm[idx(0, 0)]
-            else:
-                a = sqrt((4 * l**2 - 1) / (l**2 - m**2))
-                b = sqrt(((l - 1)**2 - m**2) / (4 * (l - 1)**2 - 1)) if l > 1 else 0
-                plm[idx(l, m)] = norm_factor * (
-                    a * sin_lat * plm[idx(l - 1, m)] - b * plm[idx(l - 2, m)]
-                )
+    # Initial phase and rescaling
+    phase = float(csphase)
+    pmm = (np.sqrt(2.0) if cnorm == 0 else 1.0) * SCALE_FACTOR
+    rescalem = 1.0 / SCALE_FACTOR
+    kstart = 0
 
-    return plm
+    for m in range(1, max_degree):
+        rescalem *= u
+        kstart = kstart + m + 1
+
+        # P_m^m
+        pmm *= phase * np.sqrt(2 * m + 1) / np.sqrt(2 * m)
+        p[kstart] = pmm
+
+        # P_{m+1}^m
+        p[idx(m + 1, m)] = sinlat * np.sqrt(2 * m + 3) * pmm
+
+        # P_l^m for l > m+1
+        for l in range(m + 2, max_degree + 1):
+            k = idx(l, m)
+            p[k] = sinlat * f1[k] * p[idx(l - 1, m)] - f2[k] * p[idx(l - 2, m)]
+            p[idx(l - 2, m)] *= rescalem
+        # Rescale
+        p[idx(max_degree, m)] *= rescalem
+        p[idx(max_degree - 1, m)] *= rescalem
+
+    # Final m = lmax term: P_lmax^lmax
+    rescalem *= u
+    kstart = kstart + m + 1
+    p[kstart] = phase * pmm * np.sqrt(2 * max_degree + 1) / np.sqrt(2 * max_degree) * rescalem
+
+    return p
 
 
 def get_max_kff_records(max_degree: int) -> int:
