@@ -9,7 +9,7 @@ import os
 import numpy as np
 
 from os_l3_publication.legendre import (
-    compute_legendre_polynomials,   # TODO add test
+    compute_legendre_polynomials,
     compute_plmbar,
     get_max_kff_records,
 )

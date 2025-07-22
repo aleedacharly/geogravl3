@@ -71,13 +71,13 @@ def compute_plmbar(max_degree: int, sinlat: float, csphase: int = CS_PHASE_DEFAU
     -------
     np.ndarray
         A 1D array of size (lmax+1)*(lmax+2)//2 with normalized associated Legendre functions.
-        Indexing is such that index(l, m) = l*(l+1)//2 + m.
+        Indexing is such that index(degree, m) = degree*(degree+1)//2 + m.
     """
     if not (-1.0 <= sinlat <= 1.0):
         raise ValueError("z must be in [-1, 1]")
 
     size = (max_degree + 1) * (max_degree + 2) // 2
-    p = np.zeros(size, dtype=np.float64)
+    plm_values = np.zeros(size, dtype=np.float64)
 
     # Precompute square roots
     sqr = np.sqrt(np.arange(1, 2 * max_degree + 2, dtype=np.float64))  # 1-based indexing
@@ -87,16 +87,16 @@ def compute_plmbar(max_degree: int, sinlat: float, csphase: int = CS_PHASE_DEFAU
     f2 = np.zeros(size, dtype=np.float64)
 
     k = 3
-    for l in range(2, max_degree + 1):
+    for degree in range(2, max_degree + 1):
         k += 1
-        f1[k] = sqr[2*l - 2] * sqr[2*l] / l
-        f2[k] = (l - 1) * sqr[2*l] / (sqr[2*l - 4] * l)
-        for m in range(1, l - 1):
+        f1[k] = sqr[2*degree - 2] * sqr[2*degree] / degree
+        f2[k] = (degree - 1) * sqr[2*degree] / (sqr[2*degree - 4] * degree)
+        for m in range(1, degree - 1):
             k += 1
-            f1[k] = sqr[2*l] * sqr[2*l - 2] / (sqr[l + m - 1] * sqr[l - m - 1])
+            f1[k] = sqr[2*degree] * sqr[2*degree - 2] / (sqr[degree + m - 1] * sqr[degree - m - 1])
             f2[k] = (
-                sqr[2*l] * sqr[l - m - 2] * sqr[l + m - 2]
-                / (sqr[2*l - 4] * sqr[l + m - 1] * sqr[l - m - 1])
+                sqr[2*degree] * sqr[degree - m - 2] * sqr[degree + m - 2]
+                / (sqr[2*degree - 4] * sqr[degree + m - 1] * sqr[degree - m - 1])
             )
         k += 2
 
@@ -107,16 +107,16 @@ def compute_plmbar(max_degree: int, sinlat: float, csphase: int = CS_PHASE_DEFAU
         return l * (l + 1) // 2 + m
 
     # P_0^0
-    p[idx(0, 0)] = 1.0
+    plm_values[idx(0, 0)] = 1.0
     if max_degree == 0:
-        return p
+        return plm_values
 
     # P_1^0
-    p[idx(1, 0)] = np.sqrt(3.0) * sinlat
+    plm_values[idx(1, 0)] = np.sqrt(3.0) * sinlat
 
-    for l in range(2, max_degree + 1):
-        k = idx(l, 0)
-        p[k] = f1[k] * sinlat * p[idx(l - 1, 0)] - f2[k] * p[idx(l - 2, 0)]
+    for degree in range(2, max_degree + 1):
+        k = idx(degree, 0)
+        plm_values[k] = f1[k] * sinlat * plm_values[idx(degree - 1, 0)] - f2[k] * plm_values[idx(degree - 2, 0)]
 
     # Initial phase and rescaling
     phase = float(csphase)
@@ -130,26 +130,26 @@ def compute_plmbar(max_degree: int, sinlat: float, csphase: int = CS_PHASE_DEFAU
 
         # P_m^m
         pmm *= phase * np.sqrt(2 * m + 1) / np.sqrt(2 * m)
-        p[kstart] = pmm
+        plm_values[kstart] = pmm
 
         # P_{m+1}^m
-        p[idx(m + 1, m)] = sinlat * np.sqrt(2 * m + 3) * pmm
+        plm_values[idx(m + 1, m)] = sinlat * np.sqrt(2 * m + 3) * pmm
 
-        # P_l^m for l > m+1
-        for l in range(m + 2, max_degree + 1):
-            k = idx(l, m)
-            p[k] = sinlat * f1[k] * p[idx(l - 1, m)] - f2[k] * p[idx(l - 2, m)]
-            p[idx(l - 2, m)] *= rescalem
+        # P_l^m for degree > m+1
+        for degree in range(m + 2, max_degree + 1):
+            k = idx(degree, m)
+            plm_values[k] = sinlat * f1[k] * plm_values[idx(degree - 1, m)] - f2[k] * plm_values[idx(degree - 2, m)]
+            plm_values[idx(degree - 2, m)] *= rescalem
         # Rescale
-        p[idx(max_degree, m)] *= rescalem
-        p[idx(max_degree - 1, m)] *= rescalem
+        plm_values[idx(max_degree, m)] *= rescalem
+        plm_values[idx(max_degree - 1, m)] *= rescalem
 
     # Final m = lmax term: P_lmax^lmax
     rescalem *= u
     kstart = kstart + m + 1
-    p[kstart] = phase * pmm * np.sqrt(2 * max_degree + 1) / np.sqrt(2 * max_degree) * rescalem
+    plm_values[kstart] = phase * pmm * np.sqrt(2 * max_degree + 1) / np.sqrt(2 * max_degree) * rescalem
 
-    return p
+    return plm_values
 
 
 def get_max_kff_records(max_degree: int) -> int:
