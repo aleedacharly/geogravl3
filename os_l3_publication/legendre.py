@@ -4,7 +4,6 @@
 """Module to handle Legendre polynomials."""
 
 import numpy as np
-from math import factorial, sqrt
 
 # TODO read constants from file
 SCALE_FACTOR = 1e-280  # matches Fortran's scalef
