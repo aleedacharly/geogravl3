@@ -170,7 +170,7 @@ class TestLegendrePolynomials(unittest.TestCase):
             If the number of test cases in the file exceeds this limit, it randomly samples
             `max_samples` cases from the set for validation.
         """
-        file = os.path.abspath("test_data/legendre_polynomials_test.txt")
+        file = os.path.abspath("tests/test_data/legendre_polynomials_test.txt")
         test_values = load_test_values(file)
         max_samples = 150
 
