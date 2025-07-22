@@ -1,0 +1,62 @@
+
+# Earth and physical constants based on IERS Conventions 2010
+#---------------------------------------------------------------
+
+"""
+Definition of constants (IERS conventions 2010)
+ originally from ATM3DGRAV
+"""
+
+import numpy as np
+
+# IERS Conventions / Standards (2010)
+# ------------------------
+
+# Earth radius (meters)
+PPAIERS = 6378136.6  # IERS Table 1.1
+# Alternative : PPAIERS = 6378137.0  # (GRS80)
+
+# GM - Gravitational Constant × Earth's Mass (m^3/s^2)
+PPGMIERS = 0.3986004418e+15  # IERS Table 1.1
+# Alternative: PPGMIERS = 0.3986005000e+15  # (GRS80)
+
+# Earth's flattening
+PPFIERS = 1.0 / 298.25642  # IERS Table 1.1
+# Alternative: PPFIERS = 1.0 / 298.25722101  # (GRS80)
+
+# Earth's rotation rate (rad/s)
+PPOMEGAGRS80 = 0.7292115e-4  # IERS Table 1.2 (GRS80)
+
+
+# Nature Constants
+# -----------------
+
+# Mean Earth density (kg/m^3)
+PPROEARTH = 5517.0
+
+# Water density (kg/m^3)
+PPROWATER = 1000.0
+
+# Standard gravity (m/s^2)
+PPGEARTH = 9.80665
+
+# Gravitational constant G (m^3/kg/s^2)
+PPGEARTHCO = 6.67259e-11
+
+
+# Mathematical Constants
+# ----------------------
+
+# pi
+PPPI = np.pi
+
+# Degrees to radians conversion factor
+PPRAD = PPPI / 180.0
+
+
+# Fill values for missing data
+# ----------------------------
+
+# Fill value (single and double precision treated the same here)
+PPRMISS = 1.84467440737096e+19
+PPDMISS = 1.84467440737096e+19
