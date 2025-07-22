@@ -80,7 +80,7 @@ release = os_l3_publication.__version__
 #
 # This is also used if you do content translation via gettext catalogs.
 # Usually you set "language" from the command line for these cases.
-language = None
+#blanguage = None
 
 # There are two options for replacing |today|: either, you set today to
 # some non-false value, then it is used:
@@ -151,7 +151,6 @@ html_theme_options = {
     'canonical_url': '',
     'analytics_id': '',
     'logo_only': False,
-    'display_version': True,
     'prev_next_buttons_location': 'bottom',
     'style_external_links': False,
     # Toc options
@@ -159,8 +158,7 @@ html_theme_options = {
     'sticky_navigation': True,
     'navigation_depth': 4,
     'includehidden': True,
-    'titles_only': False,
-    'set_type_checking_flag': True  # option of sphinx_autodoc_typehints extension
+    'titles_only': False
 }
 
 # Add any paths that contain custom themes here, relative to this directory.
