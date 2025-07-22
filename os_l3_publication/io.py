@@ -235,10 +235,7 @@ def read_mask(file_name: str) -> np.ndarray:
     """
     ncdata = read_nc(file_name)
 
-    # Takes the first variable in the nc file that contains mask in the variable name.
-    # If no variable name contains grid, take the first variable of the nc file
-    mask = next((ncdata[key]["value"] for key in ncdata if 'grid' in key),
-                ncdata[next(iter(ncdata))]["value"])
+    mask = ncdata["land_mask"]["value"]
 
     # Convert the dtype to bool
     bool_masked_array = mask.astype(bool)
