@@ -1,19 +1,20 @@
-
-"""Global constants module"""
-from docutils.parsers.rst.directives.misc import Class
-
-# Earth and physical constants based on IERS Conventions 2010
-#---------------------------------------------------------------
-
-"""
-Definition of constants (IERS conventions 2010)
- originally from ATM3DGRAV
-"""
+# SPDX-License-Identifier: EUPL-1.2
+# FileType: SOURCE
+# FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+"""Global constants module."""
 
 import numpy as np
 
+# Earth and physical constants based on IERS Conventions 2010
+# ---------------------------------------------------------------
+
 
 class constants:
+    """
+    Definition of constants (IERS conventions 2010).
+
+     Originally from ATM3DGRAV.
+    """
 
     # Earth radius (meters)
     PPAIERS = 6378136.6  # IERS Table 1.1
@@ -30,10 +31,10 @@ class constants:
     # Earth's rotation rate (rad/s)
     PPOMEGAGRS80 = 0.7292115e-4  # IERS Table 1.2 (GRS80)
 
-
-    # Nature Constants
-    # -----------------
-
+    """
+    Nature Constants
+    ------------------
+    """
     # Mean Earth density (kg/m^3)
     PPROEARTH = 5517.0
 
@@ -46,21 +47,20 @@ class constants:
     # Gravitational constant G (m^3/kg/s^2)
     PPGEARTHCO = 6.67259e-11
 
-
-    # Mathematical Constants
-    # ----------------------
-
+    """
+    Mathematical Constants
+    -----------------------
+    """
     # pi
     PPPI = np.pi
 
     # Degrees to radians conversion factor
     PPRAD = PPPI / 180.0
 
-
-    # Fill values for missing data
-    # ----------------------------
-
+    """
+    Fill values for missing data
+    --------------------------------
+    """
     # Fill value (single and double precision treated the same here)
     PPRMISS = 1.84467440737096e+19
     PPDMISS = 1.84467440737096e+19
-
