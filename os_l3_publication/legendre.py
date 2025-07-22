@@ -102,8 +102,8 @@ def compute_plmbar(max_degree: int, sinlat: float, csphase: int = CS_PHASE_DEFAU
     # sin(theta) from cos(theta) = z
     u = np.sqrt(1.0 - sinlat * sinlat)
 
-    def idx(l, m):
-        return l * (l + 1) // 2 + m
+    def idx(degree, order):
+        return degree * (degree + 1) // 2 + order
 
     # P_0^0
     plm_values[idx(0, 0)] = 1.0
@@ -118,6 +118,7 @@ def compute_plmbar(max_degree: int, sinlat: float, csphase: int = CS_PHASE_DEFAU
         plm_values[k] = f1[k] * sinlat * plm_values[idx(degree - 1, 0)] - f2[k] * plm_values[idx(degree - 2, 0)]
 
     # Initial phase and rescaling
+    # Calculate P(m, m)
     phase = float(csphase)
     pmm = (np.sqrt(2.0) if cnorm == 0 else 1.0) * SCALE_FACTOR
     rescalem = 1.0 / SCALE_FACTOR
