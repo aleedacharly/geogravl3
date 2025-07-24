@@ -7,7 +7,7 @@
 
 
 import pytest
-from os_l3_publication.utils import get_constants,print_constant
+from os_l3_publication.utils import get_constant,print_constant
 
 class TestUtils:
     """Tests for `utils` module in `os_l3_publication`."""
@@ -28,8 +28,8 @@ class TestUtils:
 
     def test_get_constants_returns_constants_class(self):
         """Test that get_constants returns the constants class."""
-        constants = get_constants()
-        assert isinstance(constants, type(get_constants()))
+        constants = get_constant()
+        assert isinstance(constants, type(get_constant()))
         assert hasattr(constants, "PPGEARTH")
         assert constants.PPGEARTH == 9.80665
 
