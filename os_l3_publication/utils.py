@@ -6,6 +6,11 @@
 from .global_constants import constants
 
 
+def get_constants():
+    """Return the constants class so users don't need to import global_constants directly."""
+    return constants
+
+
 def print_constant(name: str):
     """Print the global constants."""
     if hasattr(constants, name):
