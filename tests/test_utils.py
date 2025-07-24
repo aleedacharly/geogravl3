@@ -26,12 +26,13 @@ class TestUtils:
     def teardown_method(self, method):
         print(f"Tearing down {method.__name__}")
 
-    def test_get_constants_returns_constants_class(self):
-        """Test that get_constants returns the constants class."""
-        constants = get_constant()
-        assert isinstance(constants, type(get_constant()))
-        assert hasattr(constants, "PPGEARTH")
-        assert constants.PPGEARTH == 9.80665
+    def test_get_constant(self):
+        """Test that get_constant returns the correct value or raises AttributeError."""
+        #  Known constant
+        assert get_constant("PPGEARTH") == 9.80665
+        # Unknown constant should raise
+        with pytest.raises(AttributeError, match="Constant 'UNKNOWN_CONSTANT' not found"):
+            get_constant("UNKNOWN_CONSTANT")
 
     def test_print_existing_global_constant(self, capsys):
         """Test that an existing constant prints correctly."""

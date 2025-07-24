@@ -7,12 +7,23 @@
 import logging
 import sys
 from typing import Dict
-from .global_constants import constants
+from os_l3_publication.global_constants import constants
 
 
-def get_constant():
-    """Return the constants class so users don't need to import global_constants directly."""
-    return constants
+def get_constant(name: str):
+    """
+    Return the value of a global constant by name.
+
+    Parameters:
+        name (str): The name of the constant.
+
+    Returns:
+        The value of the constant if it exists, otherwise raises AttributeError.
+    """
+    if hasattr(constants, name):
+        return getattr(constants, name)
+    else:
+        raise AttributeError(f"Constant '{name}' not found.")
 
 
 def print_constant(name: str):
