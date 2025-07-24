@@ -8,7 +8,7 @@ import os
 from json import JSONDecodeError
 
 from os_l3_publication.config import Config
-from .utils import create_logger
+from os_l3_publication.utils import create_logger
 
 
 def run_pipeline(*, config_dict: dict):
