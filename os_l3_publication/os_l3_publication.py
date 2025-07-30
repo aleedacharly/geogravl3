@@ -4,12 +4,11 @@
 """Main module."""
 
 import json
-import logging
 import os
-import sys
 from json import JSONDecodeError
 
 from os_l3_publication.config import Config
+from os_l3_publication.utils import create_logger
 
 
 def run_pipeline(*, config_dict: dict):
@@ -33,20 +32,8 @@ def run_pipeline(*, config_dict: dict):
     try:
         config_dict = Config(**config_dict).model_dump(by_alias=True)
 
-        logging_dir = config_dict["default_settings"]["output_folder"]
-        logging_level = logging.getLevelName(config_dict["optional_settings"]["logging_level"])
-
-        log_formatter = logging.Formatter("[%(levelname)-5.5s]  %(message)s")
-        logger = logging.getLogger(__name__)
-
-        file_handler = logging.FileHandler(f"{logging_dir}/os_l3_logfile.log", mode="w")
-        file_handler.setFormatter(log_formatter)
-        logger.addHandler(file_handler)
-
-        console_handler = logging.StreamHandler(sys.stdout)
-        console_handler.setFormatter(log_formatter)
-        logger.addHandler(console_handler)
-        logger.setLevel(logging_level)
+        # logger function
+        logger = create_logger(config_dict)
 
         logger.info(f"Starting os l3 pipeline with the following configuration: {config_dict}")
     except Exception as e:
