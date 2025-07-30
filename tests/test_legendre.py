@@ -6,12 +6,10 @@
 import random
 import unittest
 import os
-import pytest
-from copy import deepcopy
 
 import numpy as np
 
-from os_l3_publication.legendre import compute_legendre
+from os_l3_publication.legendre import legnorm
 from os_l3_publication.config import load_configuration
 from os_l3_publication.io import read_grid_definition
 
@@ -40,21 +38,8 @@ class TestLegendre(unittest.TestCase):
 
 
     def test_plm_from_file(self):
-        """
-        Test the computation of Legendre polynomials (P_l^m) using test data loaded from a file.
-        The method verifies the results by comparing them against expected values with a specified tolerance.
-        Args:
-            self (object): Represents the instance of the test case class.
-        Raises:
-            AssertionError: If the computed Legendre polynomial value does not match the expected value
-                within the specified relative and absolute tolerances.
-        Notes:
-            The test runs for a maximum of `max_samples` samples from the provided test data set.
-            If the number of test cases in the file exceeds this limit, it randomly samples
-            `max_samples` cases from the set for validation.
-        """
         # Load test data and grid parameters
-        test_values_path = os.path.abspath(f"{self.root_path}tests/test_data/legendre_polynomials_test.txt")
+        test_values_path = os.path.abspath("tests/test_data/legendre_polynomials_test.txt")
         test_values = load_test_values(test_values_path)
 
         grid_params_path = os.path.abspath("tests/test_data/grid_parameters_360x180.dat")
@@ -64,19 +49,22 @@ class TestLegendre(unittest.TestCase):
         num_latitudes = grid['ysize']
         start_latitude = grid['yfirst']
         latitude_increment = grid['yinc']
-        lmax = self.configuration['max_degree']
+        lmax = self.configuration['optional_settings']['max_degree']
 
-        deg_to_rad = np.pi / 180.0
-
-        # Calculate latitudes and their sines using vectorized operations
-        latitudes = start_latitude + np.arange(num_latitudes) * latitude_increment
-        sin_latitudes = np.sin(latitudes * deg_to_rad)
 
         # Compute Legendre polynomials
-        pnm_values = compute_legendre(lmax=lmax, num_lat=num_latitudes, sinj=sin_latitudes)
+        m_vec = np.arange(0, lmax + 1).reshape(-1, 1)
+        l_vec = np.arange(0, lmax + 1)
+        colat = np.arange(0.5, 180)
+        p_func = np.zeros((len(l_vec), len(colat)))
+        for k in range(len(m_vec)):
+            p_func, _ = legnorm(degrees=l_vec[k:], order=m_vec[k, 0], colat=colat)
+
+
 
         # Verify the results against test data
-        assert np.isclose(pnm_values[3], test_values[3], rtol=1e-6, atol=1e-12)
+        #assert np.isclose(p_func[3], test_values[3], rtol=1e-6, atol=1e-12)
+        assert p_func[3] == test_values[3][3]
 
 
 
