@@ -1,32 +1,38 @@
+# filters/gaussian.py
 import numpy as np
 
-from constants import PPPI, PPAIERS
+PPPI = np.pi
+PPAIERS = 6371000.0  # Earth radius in meters
 
-def filt_gaussian(Lmax: int, R: int) -> np.ndarray:
+def filt_gaussian(Lmax, R):
     """
-    Computes Gaussian weights for spherical harmonics up to degree Lmax
-    with a filter radius R (in degrees).
+    Compute Gaussian smoothing weights.
 
-    Parameters:
-    - Lmax: maximum degree of SH coefficients
-    - R: Gaussian radius in degrees
+    Parameters
+    ----------
+    Lmax : int
+        Maximum spherical harmonic degree.
+    R : float
+        Gaussian radius (km).
 
-    Returns:
-    - gW: Gaussian weights array of shape (Lmax+1,)
+    Returns
+    -------
+    gW : np.ndarray
+        Gaussian weights for degrees 0..Lmax.
     """
-    gW = np.zeros(Lmax + 1, dtype=np.float64)
-
+    gW = np.zeros(Lmax + 1)
     if R == 0:
         gW[:] = 1.0 / (2.0 * PPPI)
-    else:
-        gb = 0.693147181 / (1 - np.cos(R * 1000.0 / PPAIERS))
-        gW[0] = 1.0 / (2.0 * PPPI)
-        gW[1] = gW[0] * (((1.0 + np.exp(-2.0 * gb)) / (1.0 - np.exp(-2.0 * gb))) - 1.0 / gb)
+        return gW
 
-        for n in range(1, Lmax):
-            gW[n + 1] = gW[n - 1] - ((2 * n + 1) / gb) * gW[n]
-            if gW[n + 1] < 0:
-                gW[n + 1] = 0.0
-                break
+    gb = 0.693147181 / (1 - np.cos(R * 1000.0 / PPAIERS))  # ln(2)
+    gW[0] = 1.0 / (2.0 * PPPI)
+    gW[1] = (1.0 / (2.0 * PPPI)) * (((1 + np.exp(-2 * gb)) / (1 - np.exp(-2 * gb))) - 1.0 / gb)
+
+    for n in range(1, Lmax):
+        gW[n + 1] = gW[n - 1] - ((2 * n + 1) / gb) * gW[n]
+        if gW[n + 1] < 0:
+            gW[n + 1] = 0.0
+            break
 
     return gW
