@@ -1,23 +1,48 @@
+# filters/ddk.py
 import numpy as np
+from .ddk_loader import load_ddk_weights
 
-from constants import PPPI
-
-def filt_ddk(KFFIN: np.ndarray, IDEGMAX: int, filt_weights: np.ndarray) -> np.ndarray:
+def filt_ddk(KFFin, lmax, wfile, wmax):
     """
-    Applies DDK filter to the Stokes coefficients.
+    Apply DDK filtering to spherical harmonic coefficients.
 
-    Parameters:
-    - KFFIN: input SH coefficients [l, m, 2]
-    - IDEGMAX: maximum degree
-    - filt_weights: filter weight matrix of shape [Lmax+1, Lmax+1]
+    Parameters
+    ----------
+    KFFin : np.ndarray
+        Input coefficients, shape (lmax+1, lmax+1, 2).
+    lmax : int
+        Maximum spherical harmonic degree.
+    wfile : str
+        Path to binary DDK weight file.
+    wmax : int
+        Filtering degree.
 
-    Returns:
-    - KFFOUT: filtered SH coefficients [l, m, 2]
+    Returns
+    -------
+    KFFout : np.ndarray
+        Filtered coefficients.
     """
-    KFFOUT = np.zeros_like(KFFIN)
-    for l in range(IDEGMAX + 1):
-        for m in range(IDEGMAX + 1):
-            for i in range(2):
-                KFFOUT[l, m, i] = np.sum([filt_weights[l, lp] * KFFIN[lp, m, i]
-                                          for lp in range(IDEGMAX + 1)])
-    return KFFOUT
+    Dmax = min(lmax, wmax)
+
+    # Load weights
+    W = load_ddk_weights(wfile, Dmax)
+
+    # Flatten input (packed triangular form)
+    coeffs = []
+    for i in range(Dmax + 1):
+        for j in range(i + 1):
+            coeffs.append(KFFin[i, j, :])
+    coeffs = np.array(coeffs)
+
+    # Apply convolution (matrix multiplication)
+    filtered = W @ coeffs
+
+    # Reshape back
+    KFFout = np.zeros_like(KFFin)
+    nrec = 0
+    for i in range(Dmax + 1):
+        for j in range(i + 1):
+            KFFout[i, j, :] = filtered[nrec]
+            nrec += 1
+
+    return KFFout
