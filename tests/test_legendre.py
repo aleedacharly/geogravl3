@@ -58,7 +58,7 @@ class TestLegendre(unittest.TestCase):
         l_vec = np.arange(0, lmax + 1)
         results = {}
         for k in range(len(l_vec)):
-            p_func, _ = legnorm(l=l_vec[k:], m=k, colat=colat)
+            p_func, _ = legnorm(degrees=l_vec[k:], m=k, colat=colat)
             results[k] = p_func
 
        # print(len(results))   # 97
