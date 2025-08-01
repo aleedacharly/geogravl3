@@ -10,12 +10,12 @@ SCALE_FACTOR = 1e-280  # matches Fortran's scalef
 CS_PHASE_DEFAULT = 1   # default: do NOT include (-1)^m
 
 
-def legnorm(degrees: np.ndarray, order: np.ndarray, colat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """
+def legnorm(l: np.ndarray, m: int, colat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    '''
     LEGNORM: Computes normalized associated Legendre polynomials and their derivatives.
 
     IN:
-        - degrees     : Array of degrees of polynomials.
+        - l     : Array of degrees of polynomials.
         - m     : Order of polynomials.
         - colat : Vector of colatitudes in degrees.
 
@@ -34,39 +34,40 @@ def legnorm(degrees: np.ndarray, order: np.ndarray, colat: np.ndarray) -> tuple[
         - Does not work for len(l) < 3
         - Make sure that single l inputs are possible
         - Input must be numpy array. Make sure it works for lists too
-    """
-    if order < 0:
+    '''
+
+    if m < 0:
         raise ValueError('Order m must be > 0.')
 
-    if degrees.ndim != 1:
+    if l.ndim != 1:
         raise ValueError('Array of degrees l must be of dimension 1.')
 
-    if not np.all(degrees.astype(int) == degrees):
+    if not np.all(l.astype(int) == l):
         raise TypeError('Array of degrees l must contain only integers.')
 
-    if not np.any(degrees >= order):
+    if not np.any(l >= m):
         raise ValueError('All degrees l must be larger than the order m.')
 
     colat = np.asarray(colat) * np.pi / 180
     if colat.ndim == 1:
         colat = colat[:, np.newaxis]
 
-    lmax = np.max(degrees)
+    lmax = np.max(l)
     t = np.cos(colat)
     y = np.sqrt(1 - t ** 2)
     p00 = np.ones(t.shape)
     dp00 = np.zeros(t.shape)
-    p = np.zeros((len(t), lmax - order + 1))
-    dp = np.zeros((len(t), lmax - order + 1))
+    p = np.zeros((len(t), lmax - m + 1))
+    dp = np.zeros((len(t), lmax - m + 1))
 
-    if order == 0:
+    if m == 0:
         plm3 = np.sqrt(3) * t  # P10
         plm2 = np.sqrt(5) * (3 * t ** 2 - 1) / 2  # P20
         p[:, :3] = np.hstack([p00, plm3, plm2])
         dplm3 = -y * wlmfun(1, 0)
         dplm2 = wlmfun(2, 0) * (-y * plm3 + t * dplm3)
         dp[:, :3] = np.hstack([dp00, dplm3, dplm2])
-    elif order == 1:
+    elif m == 1:
         plm3 = np.sqrt(3) * y  # P11
         plm2 = np.sqrt(15) * t * y  # P21
         p[:, :2] = np.hstack([plm3, plm2])
@@ -78,25 +79,25 @@ def legnorm(degrees: np.ndarray, order: np.ndarray, colat: np.ndarray) -> tuple[
         plm2 = np.sqrt(15) * y ** 2 / 2  # P22
         dplm3 = np.zeros(t.shape)
         dplm2 = wlmfun(2, 2) * (np.sqrt(3) * t * y + wlmfun(1, 1) * y * t)
-        for n in range(4, order + 1):
+        for n in range(4, m + 1):
             dplm2 = wlmfun(n - 1, n - 1) * (t * plm2 + y * dplm2)
             plm2 = np.sqrt((2 * n - 1) / (2 * n - 2)) * y * plm2
 
         p[:, 0] = plm2[:, 0]
         dp[:, 0] = dplm2[:, 0]
 
-    if lmax > max(2, order):
-        for n in range(max(2, order) + 2, lmax + 2):
-            plm1 = np.sqrt((2 * n - 1) / (n - order - 1) * (2 * n - 3) / (n + order - 1)) * t * plm2 - \
-                   np.sqrt((2 * n - 1) / (2 * n - 5) * (n + order - 2) / (n + order - 1) * (n - order - 2) / (n - order - 1)) * plm3
-            dplm1 = wlmfun(n - 1, order) * (-y * plm2 + t * dplm2 - dplm3 / wlmfun(n - 2, order))
-            p[:, n - order - 1] = plm1[:, 0]
-            dp[:, n - order - 1] = dplm1[:, 0]
+    if lmax > max(2, m):
+        for n in range(max(2, m) + 2, lmax + 2):
+            plm1 = np.sqrt((2 * n - 1) / (n - m - 1) * (2 * n - 3) / (n + m - 1)) * t * plm2 - \
+                   np.sqrt((2 * n - 1) / (2 * n - 5) * (n + m - 2) / (n + m - 1) * (n - m - 2) / (n - m - 1)) * plm3
+            dplm1 = wlmfun(n - 1, m) * (-y * plm2 + t * dplm2 - dplm3 / wlmfun(n - 2, m))
+            p[:, n - m - 1] = plm1[:, 0]
+            dp[:, n - m - 1] = dplm1[:, 0]
             plm3, plm2 = plm2, plm1
             dplm3, dplm2 = dplm2, dplm1
 
-    p = p[:, degrees - order]
-    dp = dp[:, degrees - order]
+    p = p[:, l - m]
+    dp = dp[:, l - m]
 
     return p, dp
 

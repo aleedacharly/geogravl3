@@ -46,27 +46,26 @@ class TestLegendre(unittest.TestCase):
         grid = read_grid_definition(grid_params_path)
 
         # Set up grid and physics parameters
-        num_latitudes = grid['ysize']
-        start_latitude = grid['yfirst']
-        latitude_increment = grid['yinc']
+        num_latitudes = grid['ysize']  # 180
+        start_latitude = grid['yfirst']  # 89.5
+        latitude_increment = grid['yinc']  # -1
         lmax = self.configuration['optional_settings']['max_degree']
+        colat = np.arange(1, 180, 1)
 
 
         # Compute Legendre polynomials
         m_vec = np.arange(0, lmax + 1).reshape(-1, 1)
         l_vec = np.arange(0, lmax + 1)
-        colat = np.arange(1, 360)
-        p_func = np.zeros((len(l_vec), len(colat)))
-        for k in range(len(m_vec)):
-            p_func, foo = legnorm(degrees=l_vec[k:], order=m_vec[k, 0], colat=colat)
+        results = {}
+        for k in range(len(l_vec)):
+            p_func, _ = legnorm(l=l_vec[k:], m=k, colat=colat)
+            results[k] = p_func
 
+       # print(len(results))   # 97
+       # print(len(results[0]))  # 179
+       # print(len(results[0][0]))  #97
 
-
-        # Verify the results against test data
-        #assert np.isclose(p_func[3], test_values[3], rtol=1e-6, atol=1e-12)
-        #assert p_func[3].al == test_values[3].all
-        print(p_func)
-        print(foo)
+        #result[0][X][0] is 0, 0, X+1, from legendre_polynomials_test.txt (1.00000000000000)
 
 
 
