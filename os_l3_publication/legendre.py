@@ -111,16 +111,16 @@ def wlmfun(degree: int, order: int) -> np.float64:
     involving square roots based on both `l` and `m`.
 
     Parameters:
-    l: int
-        The first integer parameter used in the computation. Represents the degree
-        of the spherical harmonics.
-    m: int
-        The second integer parameter used in the computation. Represents the order
-        of the spherical harmonics.
+        l: int
+            The first integer parameter used in the computation. Represents the degree
+            of the spherical harmonics.
+        m: int
+            The second integer parameter used in the computation. Represents the order
+            of the spherical harmonics.
 
     Returns:
-    np.float64
-        The computed value based on the relationship involving `l` and `m`.
+        np.float64
+            The computed value based on the relationship involving `l` and `m`.
     """
     if degree == order:
         if degree == 0:
@@ -144,12 +144,12 @@ def get_max_kff_rec(max_degree) -> int:
     offset.
 
     Parameters:
-    max_degree: int
-        Maximum degree for which the coefficient record is computed.
+        max_degree: int
+            Maximum degree for which the coefficient record is computed.
 
     Returns:
-    int
-        The maximum size of the coefficient record array.
+        max_size: int
+            The maximum size of the coefficient record array.
     """
     coefficient_records = [0] * (max_degree + 1)
     coefficient_records[0] = 0
