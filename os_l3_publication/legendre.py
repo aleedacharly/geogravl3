@@ -10,12 +10,12 @@ SCALE_FACTOR = 1e-280  # matches Fortran's scalef
 CS_PHASE_DEFAULT = 1   # default: do NOT include (-1)^m
 
 
-def legnorm(l: np.ndarray, m: int, colat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    '''
+def legnorm(degrees: np.ndarray, m: int, colat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """
     LEGNORM: Computes normalized associated Legendre polynomials and their derivatives.
 
     IN:
-        - l     : Array of degrees of polynomials.
+        - degrees     : Array of degrees of polynomials.
         - m     : Order of polynomials.
         - colat : Vector of colatitudes in degrees.
 
@@ -34,25 +34,24 @@ def legnorm(l: np.ndarray, m: int, colat: np.ndarray) -> tuple[np.ndarray, np.nd
         - Does not work for len(l) < 3
         - Make sure that single l inputs are possible
         - Input must be numpy array. Make sure it works for lists too
-    '''
-
+    """
     if m < 0:
         raise ValueError('Order m must be > 0.')
 
-    if l.ndim != 1:
+    if degrees.ndim != 1:
         raise ValueError('Array of degrees l must be of dimension 1.')
 
-    if not np.all(l.astype(int) == l):
+    if not np.all(degrees.astype(int) == degrees):
         raise TypeError('Array of degrees l must contain only integers.')
 
-    if not np.any(l >= m):
+    if not np.any(degrees >= m):
         raise ValueError('All degrees l must be larger than the order m.')
 
     colat = np.asarray(colat) * np.pi / 180
     if colat.ndim == 1:
         colat = colat[:, np.newaxis]
 
-    lmax = np.max(l)
+    lmax = np.max(degrees)
     t = np.cos(colat)
     y = np.sqrt(1 - t ** 2)
     p00 = np.ones(t.shape)
@@ -96,8 +95,8 @@ def legnorm(l: np.ndarray, m: int, colat: np.ndarray) -> tuple[np.ndarray, np.nd
             plm3, plm2 = plm2, plm1
             dplm3, dplm2 = dplm2, dplm1
 
-    p = p[:, l - m]
-    dp = dp[:, l - m]
+    p = p[:, degrees - m]
+    dp = dp[:, degrees - m]
 
     return p, dp
 
