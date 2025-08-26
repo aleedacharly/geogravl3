@@ -70,7 +70,7 @@ def create_logger(config_dict: Dict) -> logging.Logger:
 
 def datetime_to_date_float(date_input):
     """
-    Convert a date or datetime object (or list/array of them) to a float representing the decimal year format).
+    Convert a date or datetime object (or list/array of them) to a float representing the decimal year format.
 
     Parameters:
     ----------
