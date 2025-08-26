@@ -117,7 +117,7 @@ class TestConfig(unittest.TestCase):
         config = deepcopy(self.configuration)
 
         # Test default value
-        assert config['optional_settings']['love_numbers'] == "tests/test_data/Load_Love2_CM.dat"
+        assert config['optional_settings']['love_numbers'] == "tests/test_data/Load_Love2_CF.dat"
 
         # Test invalid value
         config['optional_settings']['love_numbers'] = ""
