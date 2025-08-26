@@ -5,7 +5,7 @@
     },
     "optional_settings": {
         "grid": "tests/test_data/grid_parameters_360x180.dat",
-        "love_numbers": "tests/test_data/Load_Love2_CM.dat",
+        "love_numbers": "tests/test_data/Load_Love2_CF.dat",
         "lowdegree_coefficients": "tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat",
         "filter": ["DDK3"],
         "gia_model": "Ice6G",
