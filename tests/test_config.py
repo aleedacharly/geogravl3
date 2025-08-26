@@ -103,7 +103,7 @@ class TestConfig(unittest.TestCase):
 
         This test ensures that:
         1. The default value of 'love_numbers' is correctly set to
-           `"tests/test_data/Load_Love2_CM.dat"`.
+           `"tests/test_data/Load_Love2_CF.dat"`.
         2. An empty value for 'love_numbers' raises a `ValueError`.
         3. A file path with an incorrect extension (not `.dat`) raises a `ValueError`.
 
