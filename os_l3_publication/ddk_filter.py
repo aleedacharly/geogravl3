@@ -1,4 +1,4 @@
-# filters/ddk.py
+
 import numpy as np
 from .ddk_loader import load_ddk_weights
 

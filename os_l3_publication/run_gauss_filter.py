@@ -1,7 +1,7 @@
 # run_gauss_filter.py
 import numpy as np
 import argparse
-from filters.gaussian import filt_gaussian
+from os_l3_publication.gaussian_filter import filt_gaussian
 
 def read_bin_coeffs(filename, lmax):
     """Read binary spherical harmonic coefficients into a 2D array (degree x order)."""
