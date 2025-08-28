@@ -289,9 +289,9 @@ class TestIO:
         - The length of 'degree', 'h', 'k', and 'l' lists should be 1025.
         - Specific values in 'h', 'k', and 'l' lists match expected approximate values.
 
-        The file 'test_data/Load_Love2_CM.dat' is used as input for the test.
+        The file 'test_data/Load_Love2_CF.dat' is used as input for the test.
         """
-        file_name = 'tests/test_data/Load_Love2_CM.dat'
+        file_name = 'tests/test_data/Load_Love2_CF.dat'
 
         lln = osio.read_load_love_numbers(file_name=file_name)
         assert isinstance(lln, dict) == True
