@@ -7,6 +7,9 @@
 import logging
 import sys
 from typing import Dict
+
+import numpy as np
+
 from os_l3_publication.global_constants import constants
 
 
@@ -63,3 +66,28 @@ def create_logger(config_dict: Dict) -> logging.Logger:
     logger.setLevel(logging_level)
 
     return logger
+
+
+def ellipsoid_radius(lat: float) -> float:
+    """
+    Compute distance to the center of the ellipsoid for a given geocentric latitude.
+
+    Parameters
+    ----------
+    lat : float
+        Geocentric latitude [radians].
+
+    Returns
+    -------
+    r : float
+        Distance from ellipsoid center [m]
+    """
+    a = get_constant("PPAIERS")        # semi-major axis
+    f = get_constant("PPFIERS")        # flattening
+    b = a * (1 - f)                 # semi-minor axis
+
+    cos_lat = np.cos(lat)
+    sin_lat = np.sin(lat)
+
+    r = (a * b) / np.sqrt((b * cos_lat) ** 2 + (a * sin_lat) ** 2)
+    return r
