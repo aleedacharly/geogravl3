@@ -17,50 +17,44 @@ class constants:
     """
 
     # Earth radius (meters)
-    PPAIERS = 6378136.6  # IERS Table 1.1
+    earths_radius_iers = 6378136.6  # IERS Table 1.1
     # Alternative : PPAIERS = 6378137.0  # (GRS80)
 
     # GM - Gravitational Constant × Earth's Mass (m^3/s^2)
-    PPGMIERS = 0.3986004418e+15  # IERS Table 1.1
+    geocentric_gravitational_constant_iers = 0.3986004418e+15  # IERS Table 1.1
     # Alternative: PPGMIERS = 0.3986005000e+15  # (GRS80)
 
     # Earth's flattening
-    PPFIERS = 1.0 / 298.25642  # IERS Table 1.1
+    earth_flattening_iers = 1.0 / 298.25642  # IERS Table 1.1
     # Alternative: PPFIERS = 1.0 / 298.25722101  # (GRS80)
 
     # Earth's rotation rate (rad/s)
-    PPOMEGAGRS80 = 0.7292115e-4  # IERS Table 1.2 (GRS80)
+    earths_rotation_rate_grs80 = 0.7292115e-4  # IERS Table 1.2 (GRS80)
 
     """
     Nature Constants
     ------------------
     """
     # Mean Earth density (kg/m^3)
-    PPROEARTH = 5517.0
+    earths_denisity = 5517.0
 
     # Water density (kg/m^3)
-    PPROWATER = 1000.0
+    water_density = 1000.0
 
     # Standard gravity (m/s^2)
-    PPGEARTH = 9.80665
+    standard_gravity_acceleration = 9.80665
 
     # Gravitational constant G (m^3/kg/s^2)
-    PPGEARTHCO = 6.67259e-11
+    gravitational_constant_iers = 6.67259e-11  # IERS Table 1.2 (GRS80)
 
     """
     Mathematical Constants
     -----------------------
     """
-    # pi
-    PPPI = np.pi
-
     # Degrees to radians conversion factor
-    PPRAD = PPPI / 180.0
+    deg_2_rad = np.pi / 180.0
 
-    """
-    Fill values for missing data
-    --------------------------------
-    """
-    # Fill value (single and double precision treated the same here)
-    PPRMISS = 1.84467440737096e+19
-    PPDMISS = 1.84467440737096e+19
+    # Radians to degrees  conversion factor
+    rad_2_deg = 180.0 / np.pi
+
+
