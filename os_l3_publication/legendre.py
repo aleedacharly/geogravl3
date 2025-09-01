@@ -5,158 +5,86 @@
 
 import numpy as np
 
-# TODO read constants from file
-SCALE_FACTOR = 1e-280  # matches Fortran's scalef
-CS_PHASE_DEFAULT = 1   # default: do NOT include (-1)^m
 
-
-def legnorm(degrees: np.ndarray, m: int, colat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+def legendre(lmax: int, lat_rows: int, sin_lat: np.ndarray) -> np.ndarray:
     """
-    LEGNORM: Computes normalized associated Legendre polynomials and their derivatives.
+    Compute fully normalized associated Legendre polynomials.
 
-    IN:
-        - degrees     : Array of degrees of polynomials.
-        - m     : Order of polynomials.
-        - colat : Vector of colatitudes in degrees.
+    Parameters
+    ----------
+    lmax : int
+        Maximum spherical harmonic degree.
+    lat_rows : int
+        Number of nodal rows in latitude.
+    sin_lat : np.ndarray
+        Array of sin(latitude) values, shape (lat_rows,).
 
-    OUT:
-        - p : Array of normalised associated Legendre polynomials
-        - dp: Array of the derivatives of the normalised associated Legendre polynomials
-
-    USAGE EXAMPLE:
-        p, dp = legnorm(l, m, col)
-
-    HISTORY:
-        - 31/10/2011, Michael Murboeck, Muenchen
-        - 11/07/2024, Linus Shihora, GFZ, Potsdam
-            porting to python
-    TODO:
-        - Does not work for len(l) < 3
-        - Make sure that single l inputs are possible
-        - Input must be numpy array. Make sure it works for lists too
+    Returns
+    -------
+    np.ndarray
+        Fully normalized associated Legendre functions with shape
+        (lmax+1, lmax+1, lat_rows), where result[l, m, j] = P̄_l^m(sin_lat[j]).
     """
-    if m < 0:
-        raise ValueError('Order m must be > 0.')
 
-    if degrees.ndim != 1:
-        raise ValueError('Array of degrees l must be of dimension 1.')
+    polynomials = np.zeros((lmax + 1, lmax + 1, lat_rows), dtype=np.float64)
 
-    if not np.all(degrees.astype(int) == degrees):
-        raise TypeError('Array of degrees l must contain only integers.')
+    for j in range(lat_rows):
+        z = float(sin_lat[j-1])
+        pp = legendre_normalized(lmax=lmax, z=z)
+        for l in range(lmax + 1):
+            for m in range(l + 1):
+                index_plm = l * (l + 1) // 2 + m
+                polynomials[l, m, j] = pp[index_plm]
 
-    if not np.any(degrees >= m):
-        raise ValueError('All degrees l must be larger than the order m.')
+    return polynomials
 
-    colat = np.asarray(colat) * np.pi / 180
-    if colat.ndim == 1:
-        colat = colat[:, np.newaxis]
-
-    lmax = np.max(degrees)
-    t = np.cos(colat)
-    y = np.sqrt(1 - t ** 2)
-    p00 = np.ones(t.shape)
-    dp00 = np.zeros(t.shape)
-    p = np.zeros((len(t), lmax - m + 1))
-    dp = np.zeros((len(t), lmax - m + 1))
-
-    if m == 0:
-        plm3 = np.sqrt(3) * t  # P10
-        plm2 = np.sqrt(5) * (3 * t ** 2 - 1) / 2  # P20
-        p[:, :3] = np.hstack([p00, plm3, plm2])
-        dplm3 = -y * wlmfun(1, 0)
-        dplm2 = wlmfun(2, 0) * (-y * plm3 + t * dplm3)
-        dp[:, :3] = np.hstack([dp00, dplm3, dplm2])
-    elif m == 1:
-        plm3 = np.sqrt(3) * y  # P11
-        plm2 = np.sqrt(15) * t * y  # P21
-        p[:, :2] = np.hstack([plm3, plm2])
-        dplm3 = wlmfun(1, 1) * t
-        dplm2 = wlmfun(2, 1) * (-y * plm3 + t * dplm3)
-        dp[:, :2] = np.hstack([dplm3, dplm2])
-    else:
-        plm3 = np.zeros(t.shape)  # Pm-1,m
-        plm2 = np.sqrt(15) * y ** 2 / 2  # P22
-        dplm3 = np.zeros(t.shape)
-        dplm2 = wlmfun(2, 2) * (np.sqrt(3) * t * y + wlmfun(1, 1) * y * t)
-        for n in range(4, m + 1):
-            dplm2 = wlmfun(n - 1, n - 1) * (t * plm2 + y * dplm2)
-            plm2 = np.sqrt((2 * n - 1) / (2 * n - 2)) * y * plm2
-
-        p[:, 0] = plm2[:, 0]
-        dp[:, 0] = dplm2[:, 0]
-
-    if lmax > max(2, m):
-        for n in range(max(2, m) + 2, lmax + 2):
-            plm1 = np.sqrt((2 * n - 1) / (n - m - 1) * (2 * n - 3) / (n + m - 1)) * t * plm2 - \
-                   np.sqrt((2 * n - 1) / (2 * n - 5) * (n + m - 2) / (n + m - 1) * (n - m - 2) / (n - m - 1)) * plm3
-            dplm1 = wlmfun(n - 1, m) * (-y * plm2 + t * dplm2 - dplm3 / wlmfun(n - 2, m))
-            p[:, n - m - 1] = plm1[:, 0]
-            dp[:, n - m - 1] = dplm1[:, 0]
-            plm3, plm2 = plm2, plm1
-            dplm3, dplm2 = dplm2, dplm1
-
-    p = p[:, degrees - m]
-    dp = dp[:, degrees - m]
-
-    return p, dp
-
-
-def wlmfun(degree: int, order: int) -> np.float64:
+def legendre_normalized(lmax: int, z: float) -> np.ndarray:
     """
-    Compute normalizing coefficients for Legendre functions.
+    Fully normalized associated Legendre functions P̄_l^m(z)
+    up to degree lmax (geophysical convention, no rescaling).
 
-    This function calculates values based on relationships involving spherical
-    harmonics weight functions. If `l` equals `m`, the function computes direct
-    values determined by specific cases. Otherwise, it calculates a formula
-    involving square roots based on both `l` and `m`.
+    Parameters
+    ----------
+    lmax : int
+        Maximum degree.
+    z : float
+        Argument, cos(colatitude) or sin(latitude), must be in [-1, 1].
 
-    Parameters:
-        l: int
-            The first integer parameter used in the computation. Represents the degree
-            of the spherical harmonics.
-        m: int
-            The second integer parameter used in the computation. Represents the order
-            of the spherical harmonics.
-
-    Returns:
-        np.float64
-            The computed value based on the relationship involving `l` and `m`.
+    Returns
+    -------
+    np.ndarray
+        Shape (lmax+1, lmax+1), where result[l, m] = P̄_l^m(z).
+        Entries with m > l are zero.
     """
-    if degree == order:
-        if degree == 0:
-            return 1
-        elif degree == 1:
-            return np.sqrt(3)
-        else:
-            return np.sqrt((2 * degree + 1) / (2 * degree))
-    else:
-        return np.sqrt((2 * degree + 1) / (degree + order) * (2 * degree - 1) / (degree - order))
+    if abs(z) > 1.0:
+        raise ValueError("z must be in [-1, 1]")
 
+    p = np.zeros((lmax+1, lmax+1), dtype=np.float64)
+    u = np.sqrt(max(0.0, 1.0 - z*z))
 
-def get_max_kff_rec(max_degree) -> int:
-    """
-    Calculate the maximum size of a coefficient record array based on the maximum degree.
+    # m = 0 base cases
+    p[0, 0] = 1.0
+    if lmax == 0:
+        return p
+    p[1, 0] = np.sqrt(3.0) * z
 
-    This function computes the maximum size of an array required to store coefficient
-    records up to the given `max_degree`. Each element in the coefficient record is
-    calculated by adding the current degree to the cumulative sum of the previous degree's
-    coefficient. The maximum size is then derived by summing the elements and adding an
-    offset.
+    # recursion for m = 0
+    for l in range(2, lmax+1):
+        p[l, 0] = ((2*l-1)/l) * z * p[l-1, 0] - ((l-1)/l) * p[l-2, 0]
 
-    Parameters:
-        max_degree: int
-            Maximum degree for which the coefficient record is computed.
+    # recursion for m >= 1
+    for m in range(1, lmax+1):
+        # P(m,m)
+        p[m, m] = (2*m-1)/np.sqrt(2*m) * u * p[m-1, m-1]
 
-    Returns:
-        max_size: int
-            The maximum size of the coefficient record array.
-    """
-    coefficient_records = [0] * (max_degree + 1)
-    coefficient_records[0] = 0
+        # P(m+1,m)
+        if m < lmax:
+            p[m+1, m] = z * np.sqrt(2*m+3) * p[m, m]
 
-    for degree in range(1, max_degree + 1):
-        coefficient_records[degree] = coefficient_records[degree - 1] + degree
+        # P(l,m), l > m+1
+        for l in range(m+2, lmax+1):
+            p[l, m] = ((2*l-1)/np.sqrt((l+m)*(l-m))) * z * p[l-1, m] \
+                      - np.sqrt(((l+m-1)*(l-m-1))/((l+m)*(l-m)*(2*l-3))) * p[l-2, m]
 
-    max_size = coefficient_records[max_degree] + max_degree + 1
+    return p
 
-    return max_size
