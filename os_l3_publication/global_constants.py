@@ -25,7 +25,7 @@ class constants:
     # Alternative: PPGMIERS = 0.3986005000e+15  # (GRS80)
 
     # Earth's flattening
-    earth_flattening_iers = 1.0 / 298.25642  # IERS Table 1.1
+    earths_flattening_iers = 1.0 / 298.25642  # IERS Table 1.1
     # Alternative: PPFIERS = 1.0 / 298.25722101  # (GRS80)
 
     # Earth's rotation rate (rad/s)
