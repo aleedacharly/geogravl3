@@ -29,12 +29,9 @@ def legendre(lmax: int, lat_rows: int, sin_lat: np.ndarray) -> np.ndarray:
     polynomials = np.zeros((lmax + 1, lmax + 1, lat_rows), dtype=np.float64)
 
     for j in range(lat_rows):
-        z = float(sin_lat[j-1])
+        z = float(sin_lat[j])
         pp = legendre_normalized(lmax=lmax, z=z)
-        for l in range(lmax + 1):
-            for m in range(l + 1):
-                index_plm = l * (l + 1) // 2 + m
-                polynomials[l, m, j] = pp[index_plm]
+        polynomials[:, :, j] = pp
 
     return polynomials
 
