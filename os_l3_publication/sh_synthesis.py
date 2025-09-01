@@ -15,8 +15,30 @@ def sh_synthesis(
         love_numbers: dict,
         l_max: int = 96,
         ref_surface="spherical") -> np.ndarray:
-    """Translation of sh synthese function."""
+    """
+    Perform Spherical Harmonic (SH) synthesis.
 
+    Compute a global grid of values based on the
+    provided SH coefficients, grid information, and additional parameters.
+
+    This function calculates the geographical distribution of a spherical harmonic field using
+    the SH coefficients for sine and cosine terms, grid configuration, and Love numbers. It
+    supports spherical or ellipsoidal reference surfaces for the final computations.
+
+    Parameters:
+        sin_coeff (np.ndarray): Sine coefficients for spherical harmonics, a 2D array.
+        cos_coeff (np.ndarray): Cosine coefficients for spherical harmonics, a 2D array.
+        gridinfo (dict): Information regarding the geographical grid, containing keys like
+            'xfirst', 'xsize', 'xinc', 'yfirst', 'ysize', 'yinc'.
+        love_numbers (dict): Dictionary of Love number series, where 'k' corresponds to the
+            relevant series of Love numbers up to degree l_max.
+        l_max (int): Maximum spherical harmonic degree to consider. Defaults to 96.
+        ref_surface (str): Reference surface for computations, either "spherical" or
+            "ellipsoidal". Defaults to "spherical".
+
+    Returns:
+        np.ndarray: A 2D array (global grid) containing the synthesized geographical values.
+    """
     # get constants
     mean_earth_density = get_constant("PPROEARTH")
     water_density = get_constant("PPROWATER")
@@ -41,18 +63,18 @@ def sh_synthesis(
     mat_cosm = np.zeros((l_max + 1, ie))
     mat_sinm = np.zeros((l_max + 1, ie))
     for i in range(ie):
-        for l in range(l_max + 1):
-            mat_cosm[l, i] = np.cos(l * lami[i])
-            mat_sinm[l, i] = np.sin(l * lami[i])
+        for l_var in range(l_max + 1):
+            mat_cosm[l_var, i] = np.cos(l_var * lami[i])
+            mat_sinm[l_var, i] = np.sin(l_var * lami[i])
 
     # 2. Legendre functions
     polynomials = legendre(lmax=l_max, lat_rows=je, sin_lat=sinj)
 
     # 4. matrix factor
     mat_fact = np.zeros(l_max + 1)
-    for l in range(l_max + 1):
-        mat_fact[l] = (2 * l + 1) / (1.0 + love_numbers["k"][l])
-        mat_fact[l] *= earth_radius * mean_earth_density / 3.0 / water_density
+    for l_var in range(l_max + 1):
+        mat_fact[l_var] = (2 * l_var + 1) / (1.0 + love_numbers["k"][l_var])
+        mat_fact[l_var] *= earth_radius * mean_earth_density / 3.0 / water_density
 
     # 5. approximation
     mat_appr = np.ones((l_max + 1, je))
@@ -62,8 +84,8 @@ def sh_synthesis(
         for j in range(je):
             lat_rad = int(lat[j] * rad)
             ellip = ellipsoid_radius(lat_rad)
-            for l in range(l_max + 1):
-                mat_appr[l, j] = (earth_radius / ellip) ** (l + 2)
+            for l_var in range(l_max + 1):
+                mat_appr[l_var, j] = (earth_radius / ellip) ** (l_var + 2)
 
     # 6. geographical loop
     global_grid = np.zeros((ie, je))
@@ -78,6 +100,5 @@ def sh_synthesis(
         b = mat_term1 + mat_term2
 
         global_grid[:, j] = a @ b
-
 
     return global_grid

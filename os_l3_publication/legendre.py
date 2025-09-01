@@ -25,7 +25,6 @@ def legendre(lmax: int, lat_rows: int, sin_lat: np.ndarray) -> np.ndarray:
         Fully normalized associated Legendre functions with shape
         (lmax+1, lmax+1, lat_rows), where result[l, m, j] = P̄_l^m(sin_lat[j]).
     """
-
     polynomials = np.zeros((lmax + 1, lmax + 1, lat_rows), dtype=np.float64)
 
     for j in range(lat_rows):
@@ -35,8 +34,11 @@ def legendre(lmax: int, lat_rows: int, sin_lat: np.ndarray) -> np.ndarray:
 
     return polynomials
 
+
 def legendre_normalized(lmax: int, z: float) -> np.ndarray:
     """
+    Calculate legendre polynomials.
+
     Fully normalized associated Legendre functions P̄_l^m(z)
     up to degree lmax (geophysical convention, no rescaling).
 
@@ -50,8 +52,8 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
     Returns
     -------
     np.ndarray
-        Shape (lmax+1, lmax+1), where result[l, m] = P̄_l^m(z).
-        Entries with m > l are zero.
+        Shape (lmax+1, lmax+1), where result[l_var, m] = P̄_l^m(z).
+        Entries with m > l_var are zero.
     """
     if abs(z) > 1.0:
         raise ValueError("z must be in [-1, 1]")
@@ -66,8 +68,8 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
     p[1, 0] = np.sqrt(3.0) * z
 
     # recursion for m = 0
-    for l in range(2, lmax+1):
-        p[l, 0] = ((2*l-1)/l) * z * p[l-1, 0] - ((l-1)/l) * p[l-2, 0]
+    for l_var in range(2, lmax+1):
+        p[l_var, 0] = ((2*l_var-1)/l_var) * z * p[l_var-1, 0] - ((l_var-1)/l_var) * p[l_var-2, 0]
 
     # recursion for m >= 1
     for m in range(1, lmax+1):
@@ -78,10 +80,9 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
         if m < lmax:
             p[m+1, m] = z * np.sqrt(2*m+3) * p[m, m]
 
-        # P(l,m), l > m+1
-        for l in range(m+2, lmax+1):
-            p[l, m] = ((2*l-1)/np.sqrt((l+m)*(l-m))) * z * p[l-1, m] \
-                      - np.sqrt(((l+m-1)*(l-m-1))/((l+m)*(l-m)*(2*l-3))) * p[l-2, m]
+        # P(l_var,m), l_var > m+1
+        for l_var in range(m+2, lmax+1):
+            p[l_var, m] = ((2*l_var-1)/np.sqrt((l_var+m)*(l_var-m))) * z * p[l_var-1, m] \
+                      - np.sqrt(((l_var+m-1)*(l_var-m-1))/((l_var+m)*(l_var-m)*(2*l_var-3))) * p[l_var-2, m]
 
     return p
-
