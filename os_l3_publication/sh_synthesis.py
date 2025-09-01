@@ -29,12 +29,12 @@ def sh_synthesis(
         sin_coeff (np.ndarray): Sine coefficients for spherical harmonics, a 2D array.
         cos_coeff (np.ndarray): Cosine coefficients for spherical harmonics, a 2D array.
         gridinfo (dict): Information regarding the geographical grid, containing keys like
-            'xfirst', 'xsize', 'xinc', 'yfirst', 'ysize', 'yinc'.
+        'xfirst', 'xsize', 'xinc', 'yfirst', 'ysize', 'yinc'.
         love_numbers (dict): Dictionary of Love number series, where 'k' corresponds to the
-            relevant series of Love numbers up to degree l_max.
+        relevant series of Love numbers up to degree l_max.
         l_max (int): Maximum spherical harmonic degree to consider. Defaults to 96.
         ref_surface (str): Reference surface for computations, either "spherical" or
-            "ellipsoidal". Defaults to "spherical".
+        "ellipsoidal". Defaults to "spherical".
 
     Returns:
         np.ndarray: A 2D array (global grid) containing the synthesized geographical values.
