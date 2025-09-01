@@ -21,7 +21,6 @@ def sh_synthesis(
     mean_earth_density = get_constant("PPROEARTH")
     water_density = get_constant("PPROWATER")
     earth_radius = get_constant('PPAIERS')
-    gravity = get_constant('PPGEARTH')
 
     lon = gridinfo["xfirst"] + np.arange(gridinfo["xsize"]) * gridinfo["xinc"]
     lat = gridinfo["yfirst"] + np.arange(gridinfo["ysize"]) * gridinfo["yinc"]
@@ -52,7 +51,7 @@ def sh_synthesis(
     # 4. matrix factor
     mat_fact = np.zeros(l_max + 1)
     for l in range(l_max + 1):
-        mat_fact[l] = (2 * l + 1) / (1.0 + love_numbers["k"])
+        mat_fact[l] = (2 * l + 1) / (1.0 + love_numbers["k"][l])
         mat_fact[l] *= earth_radius * mean_earth_density / 3.0 / water_density
 
     # 5. approximation
@@ -67,7 +66,7 @@ def sh_synthesis(
                 mat_appr[l, j] = (earth_radius / ellip) ** (l + 2)
 
     # 6. geographical loop
-    global_grid = np.zeros((l_max + 1, je))
+    global_grid = np.zeros((ie, je))
     for j in range(je):
         mat_PNMdC = cos_coeff[:l_max + 1, :l_max + 1] * polynomials[:, :, j]
         mat_PNMdS = sin_coeff[:l_max + 1, :l_max + 1] * polynomials[:, :, j]
@@ -75,6 +74,10 @@ def sh_synthesis(
         mat_term1 = mat_PNMdC @ mat_cosm
         mat_term2 = mat_PNMdS @ mat_sinm
 
-        global_grid[:, j] = (mat_fact * mat_appr[:, j]) @ (mat_term1 + mat_term2)
+        a = mat_fact * mat_appr[:, j]
+        b = mat_term1 + mat_term2
+
+        global_grid[:, j] = a @ b
+
 
     return global_grid
