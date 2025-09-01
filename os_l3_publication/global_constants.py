@@ -36,7 +36,7 @@ class constants:
     ------------------
     """
     # Mean Earth density (kg/m^3)
-    earths_denisity = 5517.0
+    earths_density = 5517.0
 
     # Water density (kg/m^3)
     water_density = 1000.0
