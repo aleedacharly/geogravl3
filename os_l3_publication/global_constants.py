@@ -56,5 +56,3 @@ class constants:
 
     # Radians to degrees  conversion factor
     rad_2_deg = 180.0 / np.pi
-
-
