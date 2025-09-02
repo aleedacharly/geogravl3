@@ -40,7 +40,13 @@ class SHObject:
             date (dt.date): The date of the data.
             cnm (np.ndarray): The cosine terms of the spherical harmonic coefficients.
             snm (np.ndarray): The sine terms of the spherical harmonic coefficients.
+
+        Raises:
+            IndexError: If the dimensions are not fitting together
         """
+        if cnm.shape != snm.shape:
+            raise IndexError("cnm and snm do not have the same dimensions")
+
         self.date = date
         self.cnm = cnm
         self.snm = snm
@@ -73,7 +79,13 @@ class Grid2DObject:
             grid (np.ndarray): The grid.
             lon (np.ndarray): The longitude coordiantes of the grid
             lat (np.ndarray): the latitude coordinates of the grid
+
+        Raises:
+            IndexError: If the dimensions are not fitting together
         """
+        if grid.shape[0] != lat.shape[0] or grid.shape[1] != lon.shape[0]:
+            raise IndexError("The dimensions of the grid are not matching the dimensions of lon and lat")
+
         self.grid = grid
         self.lon = lon
         self.lat = lat
@@ -109,7 +121,16 @@ class Grid3DObject:
             grid (np.ndarray): The grid.
             lon (np.ndarray): The longitude coordinates of the grid
             lat (np.ndarray): the latitude coordinates of the grid
+
+        Raises:
+            IndexError: If the dimensions are not fitting together
         """
+        if grid.shape[1] != lat.shape[0] or grid.shape[2] != lon.shape[0]:
+            raise IndexError("The dimensions of the grid are not matching the dimensions of lon and lat")
+
+        if grid.shape[0] != dates.shape[0]:
+            raise IndexError("The time dimensions of the grid are not matching the dimension of the date vector")
+
         self.grid = grid
         self.dates = dates
         self.lon = lon
