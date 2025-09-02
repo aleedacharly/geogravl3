@@ -40,10 +40,101 @@ class SHObject:
             date (dt.date): The date of the data.
             cnm (np.ndarray): The cosine terms of the spherical harmonic coefficients.
             snm (np.ndarray): The sine terms of the spherical harmonic coefficients.
+
+        Raises:
+            IndexError: If the dimensions are not fitting together
         """
+        if cnm.shape != snm.shape:
+            raise IndexError("cnm and snm do not have the same dimensions")
+
         self.date = date
         self.cnm = cnm
         self.snm = snm
+
+
+class Grid2DObject:
+    """
+    Represents 2D grids and associated coordinates.
+
+    Attributes
+    ----------
+    grid : np.ndarray
+        A 2D array containing the grid [n x m].
+    lon : np.ndarray
+        A 1D array containing the longitude coordinates [m].
+    lat : np.ndarray
+        A 1D array containing the latitude coordinates [n].
+    """
+
+    def __init__(self, grid: np.ndarray, lon: np.ndarray, lat: np.ndarray):
+        """
+        Initialize an SHObject instance with spherical harmonic coefficients and metadata.
+
+        Args:
+            grid (np.ndarray): A 2D array containing the grid [n x m].
+            lon (np.ndarray): A 1D array containing the longitude coordinates [m].
+            lat (np.ndarray): A 1D array containing the latitude coordinates [n].
+
+        Attributes:
+            grid (np.ndarray): The grid.
+            lon (np.ndarray): The longitude coordiantes of the grid
+            lat (np.ndarray): the latitude coordinates of the grid
+
+        Raises:
+            IndexError: If the dimensions are not fitting together
+        """
+        if grid.shape[0] != lat.shape[0] or grid.shape[1] != lon.shape[0]:
+            raise IndexError("The dimensions of the grid are not matching the dimensions of lon and lat")
+
+        self.grid = grid
+        self.lon = lon
+        self.lat = lat
+
+
+class Grid3DObject:
+    """
+    Represents 3D grids and associated coordinates.
+
+    Attributes
+    ----------
+    grid : np.ndarray
+        A 2D array containing the grid [t x n x m].
+    dates : np.ndarray
+        A 1D array containing the dates, as datetime.date objects, corresponding to the data [t].
+    lon : np.ndarray
+        A 1D array containing the longitude coordinates [m].
+    lat : np.ndarray
+        A 1D array containing the latitude coordinates [n].
+    """
+
+    def __init__(self, grid: np.ndarray, dates: np.ndarray, lon: np.ndarray, lat: np.ndarray):
+        """
+        Initialize an SHObject instance with spherical harmonic coefficients and metadata.
+
+        Args:
+            grid (dt.date): A 2D array containing the grid [t x n x m].
+            dates (np.ndarray): A 1D array containing the dates of the grid [t].
+            lon (np.ndarray): A 1D array containing the longitude coordinates [m].
+            lat (np.ndarray): A 1D array containing the latitude coordinates [n].
+
+        Attributes:
+            grid (np.ndarray): The grid.
+            lon (np.ndarray): The longitude coordinates of the grid
+            lat (np.ndarray): the latitude coordinates of the grid
+
+        Raises:
+            IndexError: If the dimensions are not fitting together
+        """
+        if grid.shape[1] != lat.shape[0] or grid.shape[2] != lon.shape[0]:
+            raise IndexError("The dimensions of the grid are not matching the dimensions of lon and lat")
+
+        if grid.shape[0] != dates.shape[0]:
+            raise IndexError("The time dimensions of the grid are not matching the dimension of the date vector")
+
+        self.grid = grid
+        self.dates = dates
+        self.lon = lon
+        self.lat = lat
 
 
 def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> list[SHObject]:
@@ -221,7 +312,7 @@ def read_nc(file_name: str) -> dict:
     return file_content
 
 
-def read_mask(file_name: str) -> np.ndarray:
+def read_mask(file_name: str) -> Grid2DObject:
     """
     Read a netcdf file containing a mask.
 
@@ -231,16 +322,42 @@ def read_mask(file_name: str) -> np.ndarray:
 
     Returns
     -------
-    mask: np.ndarray containing the mask
+    mask: Grid2DObject: an instance of the Grid2DObject class containing the mask, lon, and lat.
+
+    Raises
+    -------
+        ValueError: If there is an issue opening or reading the NetCDF file.
     """
     ncdata = read_nc(file_name)
 
-    mask = ncdata["land_mask"]["value"]
-
+    # Takes the first variable in the nc file that contains mask in the variable name.
+    # If no variable name contains grid, take the first variable of the nc file but not lon, lat, or time
+    mask = next(
+        (ncdata[key]["value"] for key in ncdata if "mask" in key),
+        next(
+            (ncdata[key]["value"] for key in ncdata if key not in {"lon", "lat", "time"}),
+            None))
+    if mask is None:
+        raise ValueError("No mask or variable that could be understood as mask found in NetCDF file {}"
+                         .format(file_name))
     # Convert the dtype to bool
     bool_masked_array = mask.astype(bool)
 
-    return bool_masked_array
+    lon = next(
+        (ncdata[key]["value"] for key in ncdata if key in {"lon", "longitude"}),
+        None)
+    if lon is None:
+        raise ValueError("No lon or longitude definition found in NetCDF file {}"
+                         .format(file_name))
+
+    lat = next(
+        (ncdata[key]["value"] for key in ncdata if key in {"lat", "latitude"}),
+        None)
+    if lat is None:
+        raise ValueError("No lat or latitude definition found in NetCDF file {}"
+                         .format(file_name))
+
+    return Grid2DObject(bool_masked_array, lon, lat)
 
 
 def read_load_love_numbers(file_name: str) -> dict:
