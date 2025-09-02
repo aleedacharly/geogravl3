@@ -82,8 +82,8 @@ def ellipsoid_radius(lat: float) -> float:
     r : float
         Distance from ellipsoid center [m]
     """
-    a = get_constant("PPAIERS")        # semi-major axis
-    f = get_constant("PPFIERS")        # flattening
+    a = get_constant("earths_radius_iers")        # semi-major axis
+    f = get_constant("earths_flattening_iers")        # flattening
     b = a * (1 - f)                 # semi-minor axis
 
     cos_lat = np.cos(lat)
