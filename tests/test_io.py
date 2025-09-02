@@ -271,11 +271,13 @@ class TestIO:
         file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc'
         mask = osio.read_mask(file_name)
 
-        assert mask.shape == (180, 360)
-        assert mask.dtype == bool
+        assert mask.grid.shape == (180, 360)
+        assert mask.grid.dtype == bool
+        assert mask.lon.shape == (360,)
+        assert mask.lat.shape == (180,)
 
-        assert mask[90, 200] == True
-        assert mask[90, 0] == False
+        assert mask.grid[90, 200] == True
+        assert mask.grid[90, 0] == False
 
     def test_read_load_love_numbers(self) -> None:
         """
