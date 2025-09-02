@@ -9,8 +9,7 @@ from os_l3_publication.utils import get_constant, ellipsoid_radius
 
 
 def sh_synthesis(
-        sin_coeff: np.ndarray,
-        cos_coeff: np.ndarray,
+        shc: np.ndarray,
         gridinfo: dict,
         love_numbers: dict,
         l_max: int = 96,
@@ -26,8 +25,7 @@ def sh_synthesis(
     supports spherical or ellipsoidal reference surfaces for the final computations.
 
     Parameters:
-        sin_coeff (np.ndarray): Sine coefficients for spherical harmonics, a 2D array.
-        cos_coeff (np.ndarray): Cosine coefficients for spherical harmonics, a 2D array.
+        shc : spheric harmonic coefficients
         gridinfo (dict): Information regarding the geographical grid, containing keys like
         'xfirst', 'xsize', 'xinc', 'yfirst', 'ysize', 'yinc'.
         love_numbers (dict): Dictionary of Love number series, where 'k' corresponds to the
@@ -40,9 +38,9 @@ def sh_synthesis(
         np.ndarray: A 2D array (global grid) containing the synthesized geographical values.
     """
     # get constants
-    mean_earth_density = get_constant("PPROEARTH")
-    water_density = get_constant("PPROWATER")
-    earth_radius = get_constant('PPAIERS')
+    mean_earth_density = get_constant("earths_density")
+    water_density = get_constant("water_density")
+    earth_radius = get_constant("earths_radius_iers")
 
     lon = gridinfo["xfirst"] + np.arange(gridinfo["xsize"]) * gridinfo["xinc"]
     lat = gridinfo["yfirst"] + np.arange(gridinfo["ysize"]) * gridinfo["yinc"]
@@ -90,8 +88,8 @@ def sh_synthesis(
     # 6. geographical loop
     global_grid = np.zeros((ie, je))
     for j in range(je):
-        mat_PNMdC = cos_coeff[:l_max + 1, :l_max + 1] * polynomials[:, :, j]
-        mat_PNMdS = sin_coeff[:l_max + 1, :l_max + 1] * polynomials[:, :, j]
+        mat_PNMdC = shc[:l_max + 1, :l_max + 1, 0] * polynomials[:, :, j]
+        mat_PNMdS = shc[:l_max + 1, :l_max + 1, 1] * polynomials[:, :, j]
 
         mat_term1 = mat_PNMdC @ mat_cosm
         mat_term2 = mat_PNMdS @ mat_sinm
