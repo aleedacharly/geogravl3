@@ -302,30 +302,6 @@ def read_mask(file_name: str) -> Grid2DObject:
     Returns
     -------
     mask: Grid2DObject: an instance of the Grid2DObject class containing the mask, lon, and lat.
-    """
-    ncdata = read_nc(file_name)
-
-    mask = ncdata["land_mask"]["value"]
-
-    # Convert the dtype to bool
-    bool_masked_array = mask.astype(bool)
-
-    if "lon" in ncdata:
-        lon = ncdata["lon"]["value"]
-
-    return Grid2DObject(bool_masked_array, lon , ncdata["lat"]["value"])
-
-def read_mask(file_name: str) -> Grid2DObject:
-    """
-    Read a netcdf file containing a mask.
-
-    Parameters
-    ----------
-    file_name: str, name of netcdf file
-
-    Returns
-    -------
-    mask: Grid2DObject: an instance of the Grid2DObject class containing the mask, lon, and lat.
 
     Raises
     -------
@@ -360,7 +336,7 @@ def read_mask(file_name: str) -> Grid2DObject:
         raise ValueError("No lat or latitude definition found in NetCDF file {}"
                          .format(file_name))
 
-    return Grid2DObject(bool_masked_array, lon , lat)
+    return Grid2DObject(bool_masked_array, lon, lat)
 
 
 def read_load_love_numbers(file_name: str) -> dict:
