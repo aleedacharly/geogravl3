@@ -29,16 +29,16 @@ class TestUtils:
     def test_get_constant(self):
         """Test that get_constant returns the correct value or raises AttributeError."""
         #  Known constant
-        assert get_constant("PPGEARTH") == 9.80665
+        assert get_constant("standard_gravity_acceleration") == 9.80665
         # Unknown constant should raise
         with pytest.raises(AttributeError, match="Constant 'UNKNOWN_CONSTANT' not found"):
             get_constant("UNKNOWN_CONSTANT")
 
     def test_print_existing_global_constant(self, capsys):
         """Test that an existing constant prints correctly."""
-        print_constant("PPAIERS")
+        print_constant("earths_radius_iers")
         captured = capsys.readouterr()
-        assert "PPAIERS = 6378136.6" in captured.out
+        assert "earths_radius_iers = 6378136.6" in captured.out
 
     def test_print_nonexistent_global_constant(self, capsys):
         """Test that a nonexistent constant is handled gracefully."""
