@@ -8,6 +8,12 @@
 History
 =======
 
+0.1.2 (2025-09-02)
+------------------
+* added ice mask to config
+* grid Objects Grid2DObject and Grid3DObject
+* Improved test files
+
 0.1.1 (2025-07-21)
 ------------------
 
