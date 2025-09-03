@@ -6,6 +6,7 @@
 import json
 import os
 import re
+import datetime as dt
 from json import JSONDecodeError
 from pathlib import Path
 from typing import Any, ClassVar, List, Optional
@@ -18,11 +19,19 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     GRID_KEYS: ClassVar[list[str]] = ["xsize", "ysize", "xfirst", "yfirst", "xinc", "yinc"]
 
-    grid: Optional[str] = Field(title="Grid. Must contain parameters: xsize, ysize, xfirst, yfirst, xinc und yinc.")
+    grid: str = Field(title="Grid definition.",
+                      description="Must contain parameters: xsize, ysize, xfirst, yfirst, xinc "
+                                "und yinc. E.g. grid description provided by CDO griddes of an"
+                                "existing netcdf file.",
+                      default="def/grid/grid_parameters_360x180.dat")
 
-    love_numbers: Optional[str] = Field(title="File path for love numbers file.")
+    love_numbers: str = Field(title="File path for love numbers file.",
+                              default="def/love/Load_Love2_CF.dat")
 
-    lowdegree_coefficients: Optional[str] = Field(title="Path to lowdegree coefficients file.")
+    lowdegree_coefficients: Optional[str] = Field(title="Path to lowdegree coefficients file." ,
+                                                  description="If None is provided or setting is omitted, "
+                                                              "no lowdegree coefficients are replaced.",
+                                                  default="None")
 
     filter: Optional[List[str]] = Field(
         title="Filter. Possible values: None, DDK1-8, VDK1-8, GaussXXX or any combination.",
@@ -39,20 +48,20 @@ class OptionalSettings(BaseModel, extra="forbid"):
         default="None",
     )
 
-    time_mean: Optional[str] = Field(
+    time_mean: str = Field(
         title="Time mean in format YYYY/MM or YYYY/MM-YYYY-MM.",
         description="Anything between 2002/04 to 2020/03 is possible. Either one month or a time range. "
         "If empty or None is provided, the default is used.",
         default="2002/04.",
     )
 
-    max_degree: Optional[int] = Field(
+    max_degree: int = Field(
         title="Max degree.",
         description="Positive Integer. If files with lower max_degree exists, the minimum will be used.",
         default=96,
     )
 
-    domain: Optional[List[str]] = Field(
+    domain: List[str] = Field(
         title="Domain.",
         description="Can be either all, or any selection of: land, ocean, greenland, antarctica.",
         default="all",
@@ -68,7 +77,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         default="tests/test_data/ice_mask.nc",
     )
 
-    reference_surface: Optional[str] = Field(
+    reference_surface: str = Field(
         title="Reference surface.", description="Can be either ellipsoidal or spherical.", default="ellipsoidal"
     )
 
@@ -98,7 +107,8 @@ class OptionalSettings(BaseModel, extra="forbid"):
             2. It reads the file line by line, expecting key-value pairs in the format 'key = value'.
             3. If any required keys are missing, a `ValueError` is raised, indicating which keys are absent.
             4. The method ensures that the gridtype is "lonlat". If it is not, a `ValueError` is raised.
-            5. The validated file path is returned if all checks pass.
+            5. If no gridtype is provided, "lonlat" is assumed and a Warning issued to the user.
+            6. The validated file path is returned if all checks pass.
         """
         grid_information = {}
         # check that the file exists and read key-value pairs
@@ -113,20 +123,22 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError(f"Grid definition file '{v}' not found.") from FileNotFoundError
 
         # Ensure only supported gridtype is processed
-        if "gridtype" not in grid_information or grid_information["gridtype"] != "lonlat":
+        if grid_information["gridtype"] != "lonlat":
             raise ValueError("Only 'lonlat' grids are supported.")
+
+        if "gridtype" not in grid_information:
+            print("Warning: No explicit gridtype provided, assuming 'lonlat'.")
 
         # Validate that all required keys are present
         missing_keys = [key for key in cls.GRID_KEYS if key not in grid_information]
         if missing_keys:
             raise ValueError(f"Missing required keys in grid definition file: {', '.join(missing_keys)}")
-
         return v
 
-    @field_validator("love_numbers", "lowdegree_coefficients", mode="before")
+    @field_validator("love_numbers", mode="before")
     def validate_love_numbers(cls, value: Any, info: FieldValidationInfo) -> str:
         """
-        Validate the `love_numbers` and `lowdegree_coefficients` fields for valid file paths to '.dat' files.
+        Validate the `love_numbers` field for valid file paths to '.dat' files.
 
         Args:
             value (Any): The input value to be validated, which should be a string representing a file path.
@@ -146,25 +158,77 @@ class OptionalSettings(BaseModel, extra="forbid"):
             4. It optionally verifies that the file exists at the given path.
             5. If any of these checks fail, a `ValueError` is raised with an appropriate error message.
         """
-        field_name = info.field_name  # Determine which field is being validated
 
         # Ensure the value is a string.
         if not isinstance(value, str):
-            raise ValueError(f"{field_name} must be a string representing the file path.")
+            raise ValueError("love_numbers must be a string representing the file path.")
 
         # Trim any extra whitespace.
         value = value.strip()
         if not value:
-            raise ValueError(f"{field_name} cannot be an empty string.")
+            raise ValueError("love_numbers cannot be an empty string.")
 
         # Check that the file path ends with '.dat'
         if not value.endswith(".dat"):
-            raise ValueError(f"{field_name} must point to a file with a '.dat' extension.")
+            raise ValueError("love_numbers must point to a file with a '.dat' extension.")
 
         # Optionally, check if the file exists.
         path = Path(value)
         if not path.exists():
-            raise ValueError(f"{field_name} file does not exist at the provided path: {value}")
+            raise ValueError(f"love_numbers file does not exist at the provided path: {value}")
+
+        return value
+
+    @field_validator("lowdegree_coefficients", mode="before")
+    def validate_lowdegree_coefficients(cls, value: Any, info: FieldValidationInfo) -> Optional[str]:
+        """
+        Validate the `lowdegree_coefficients` field for valid file paths to '.dat' files.
+
+        Args:
+            value (Any): The input value to be validated, which should be a string representing a file path.
+            info  (FieldValidationInfo): The field that is currently checked.
+
+        Returns:
+            str: The validated file path, which must be a non-empty string pointing to a `.dat` file.
+
+        Raises:
+            ValueError: If the value is not a string, if it is empty, if the file path does not end with '.dat',
+                        or if the file does not exist at the specified location.
+
+        Validation Steps:
+            1. The method checks that the value is a string.
+            2. It trims any leading or trailing whitespace from the string.
+            3. It checks that the file path ends with the `.dat` extension.
+            4. It optionally verifies that the file exists at the given path.
+            5. If any of these checks fail, a `ValueError` is raised with an appropriate error message.
+        """
+        if value is None:
+            return None
+
+        # Normalize the input.
+        normalized = value.strip().lower()
+
+        if normalized == "none":
+            # Return actual None if the input is "None"
+            return None
+
+        # Ensure the value is a string.
+        if not isinstance(value, str):
+            raise ValueError("lowdegree_coefficients must be a string representing the file path.")
+
+        # Trim any extra whitespace.
+        value = value.strip()
+        if not value:
+            raise ValueError("lowdegree_coefficients cannot be an empty string.")
+
+        # Check that the file path ends with '.dat'
+        if not value.endswith(".dat"):
+            raise ValueError("lowdegree_coefficients must point to a file with a '.dat' extension.")
+
+        # Optionally, check if the file exists.
+        path = Path(value)
+        if not path.exists():
+            raise ValueError("lowdegree_coefficients file does not exist at the provided path: {value}")
 
         return value
 
@@ -328,13 +392,13 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
         Raises:
             ValueError: If the value is not in the valid `YYYY-MM` or `YYYY/MM-YYYY/MM` format, the month is not
-            between `01` and `12`, or the date(range) is not within the allowed range of `2002/04` to `2020/03`.
+            between `01` and `12`
 
         Validation Steps:
             1. If the value is `None`, empty, or the default string `"2002/04"`, it defaults to `"2002/04"`.
             2. The value is checked against the `YYYY-MM` or `YYYY/MM-YYYY/MM` format using a regular expression.
             3. The month is validated to be between `01` and `12`.
-            4. The year-month is checked to fall within the range of `2002/04` and `2020/03`.
+            4. The year-month is checked to fall within the range of `2002/04` and today. If not set to this range
             5. If valid, the string is returned in the normalized `YYYY-MM` or `YYYY/MM-YYYY/MM`
                format with a two-digit month.
         """
@@ -346,7 +410,8 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
         # Define allowed period as tuples (year, month).
         allowed_start = (2002, 4)
-        allowed_end = (2020, 3)
+        today = dt.date.today()
+        allowed_end = (today.year, today.month)
 
         # Pattern for a single month: "YYYY/MM"
         single_pattern = re.compile(r"^(\d{4})/(\d{2})$")
@@ -358,9 +423,12 @@ class OptionalSettings(BaseModel, extra="forbid"):
             year = int(m_single.group(1))
             month = int(m_single.group(2))
             if not (allowed_start <= (year, month) <= allowed_end):
-                raise ValueError("time_mean must be between 2002/04 and 2020/03.")
-            # Return a normalized value.
-            return f"{year:04d}/{month:02d}"
+                print("Warning: time_mean must be between 2002/04 and today. Set to 2002/04")
+                return("2002/04")
+            else:
+                # Return a normalized value.
+                return f"{year:04d}/{month:02d}"
+
         m_range = range_pattern.fullmatch(value)
         if m_range:
             year1 = int(m_range.group(1))
@@ -368,9 +436,17 @@ class OptionalSettings(BaseModel, extra="forbid"):
             year2 = int(m_range.group(3))
             month2 = int(m_range.group(4))
             if not (allowed_start <= (year1, month1) <= allowed_end):
-                raise ValueError("The start of the time range must be between 2002/04 and 2020/03.")
+                print("Warning: The start of the time range must be between 2002/04 and today.")
+                print("The start of the time range is set to 2002/04")
+                year1 = 2002
+                month1 = 4
+
             if not (allowed_start <= (year2, month2) <= allowed_end):
-                raise ValueError("The end of the time range must be between 2002/04 and 2020/03.")
+                print("Warning: The end of the time range must be between 2002/04 and today.")
+                print("The end of the time range is set to today / latest available time step in the data")
+                year2 = today.year
+                month2 = today.month
+
             if (year1, month1) > (year2, month2):
                 raise ValueError("The start of the time range must be earlier than or equal to the end.")
             return f"{year1:04d}/{month1:02d}-{year2:04d}/{month2:02d}"
@@ -535,7 +611,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     @field_validator("ice_mask", mode="before")
     def validate_ice_mask(cls, value: Any) -> str:
         """
-        Validate the `icen_mask` field to ensure it meets required criteria.
+        Validate the `ice_mask` field to ensure it meets required criteria.
 
         Args:
             value (Any): The input value to be validated, expected to be a file path string.
