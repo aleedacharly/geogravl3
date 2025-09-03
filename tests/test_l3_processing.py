@@ -1,0 +1,87 @@
+#!/usr/bin/env python
+
+# SPDX-License-Identifier: EUPL-1.2
+# FileType: SOURCE
+# FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+"""Tests for `l3_processing` package."""
+
+import os
+import datetime as dt
+import numpy as np
+import netCDF4
+import pytest
+import os_l3_publication.l3_processing as l3
+import os_l3_publication.grid_objects as grids
+import os_l3_publication.io as osio
+
+
+class TestL3Processing:
+    """Tests for `l3 processing` part of the package."""
+
+    root_path = None
+
+    @classmethod
+    def setup_class(cls):
+        """Run once for the entire class to set up any state."""
+        print("Setting up TestL3Processing class")
+        cls.root_path = "./"
+        if os.path.basename(os.getcwd()) == "tests":
+            cls.root_path = "../"
+
+    @classmethod
+    def teardown_class(cls):
+        """Run once after all tests in the class have run."""
+        print("Tearing down TestL3Processing class")
+
+    def setup_method(self, method):
+        """Run before each test method to set up clean state."""
+        print(f"Setting up for {method.__name__}")
+
+    def teardown_method(self, method):
+        """Run after each test method to clean up."""
+        print(f"Tearing down {method.__name__}")
+
+    def test_prepare_land_ocean_masks(self) -> None:
+        """
+        Test the function prepare_land_ocean_masks by .....
+
+        file_name_lo_mask:
+            Path and name to the land-ocean mask
+
+        file_name_ice_mask:
+            Path and name to the ice mask
+
+        The function tests:
+        1: without ice masking
+        - Correct shape of the land-ocean mask
+        - Known land grids are true, known ocean cells are false
+        2: with ice masking
+        - Correct shape of the land-ocean mask
+        - Correct shape of the no-ice mask
+        - land-ocean mask: Known land grids are true, known ocean cells are false, known ice cells are true
+        - no-ice mask: Known land grids are true, known ocean cells are false, known ice cells are false
+
+        """
+        file_name_lo_mask = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc'
+        file_name_ice_mask = 'tests/test_data/ice_mask.nc'
+
+        lo_mask = l3.prepare_land_ocean_masks(file_name_lo_mask)
+        assert lo_mask.shape == (180,360)
+        assert lo_mask.grid[50,90] == True # land
+        assert lo_mask.grid[90,180] == False # ocean
+        assert lo_mask.grid[175,10] == True # Antarctica
+
+        lo_mask, lo_mask_wo_ice = l3.prepare_land_ocean_masks(file_name_lo_mask, file_name_ice_mask)
+        assert lo_mask.shape == (180,360)
+        assert lo_mask.grid[50, 90] == True  # land
+        assert lo_mask.grid[90, 180] == False  # ocean
+        assert lo_mask.grid[175, 10] == True  # Antarctica
+
+        assert lo_mask_wo_ice.shape == (180,360)
+        assert lo_mask_wo_ice.grid[50, 90] == True  # land
+        assert lo_mask_wo_ice.grid[90, 180] == False  # ocean
+        assert lo_mask_wo_ice.grid[175, 10] == False  # Antarctica
+
+
+    # def test_tws_processing(self):
+    #     assert False
