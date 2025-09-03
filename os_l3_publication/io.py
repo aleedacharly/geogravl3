@@ -11,6 +11,7 @@ from typing import Union, Tuple, List
 
 import numpy as np
 from netCDF4 import Dataset
+from .grid_objects import Grid2DObject
 
 
 class SHObject:
@@ -50,91 +51,6 @@ class SHObject:
         self.date = date
         self.cnm = cnm
         self.snm = snm
-
-
-class Grid2DObject:
-    """
-    Represents 2D grids and associated coordinates.
-
-    Attributes
-    ----------
-    grid : np.ndarray
-        A 2D array containing the grid [n x m].
-    lon : np.ndarray
-        A 1D array containing the longitude coordinates [m].
-    lat : np.ndarray
-        A 1D array containing the latitude coordinates [n].
-    """
-
-    def __init__(self, grid: np.ndarray, lon: np.ndarray, lat: np.ndarray):
-        """
-        Initialize an SHObject instance with spherical harmonic coefficients and metadata.
-
-        Args:
-            grid (np.ndarray): A 2D array containing the grid [n x m].
-            lon (np.ndarray): A 1D array containing the longitude coordinates [m].
-            lat (np.ndarray): A 1D array containing the latitude coordinates [n].
-
-        Attributes:
-            grid (np.ndarray): The grid.
-            lon (np.ndarray): The longitude coordiantes of the grid
-            lat (np.ndarray): the latitude coordinates of the grid
-
-        Raises:
-            IndexError: If the dimensions are not fitting together
-        """
-        if grid.shape[0] != lat.shape[0] or grid.shape[1] != lon.shape[0]:
-            raise IndexError("The dimensions of the grid are not matching the dimensions of lon and lat")
-
-        self.grid = grid
-        self.lon = lon
-        self.lat = lat
-
-
-class Grid3DObject:
-    """
-    Represents 3D grids and associated coordinates.
-
-    Attributes
-    ----------
-    grid : np.ndarray
-        A 2D array containing the grid [t x n x m].
-    dates : np.ndarray
-        A 1D array containing the dates, as datetime.date objects, corresponding to the data [t].
-    lon : np.ndarray
-        A 1D array containing the longitude coordinates [m].
-    lat : np.ndarray
-        A 1D array containing the latitude coordinates [n].
-    """
-
-    def __init__(self, grid: np.ndarray, dates: np.ndarray, lon: np.ndarray, lat: np.ndarray):
-        """
-        Initialize an SHObject instance with spherical harmonic coefficients and metadata.
-
-        Args:
-            grid (dt.date): A 2D array containing the grid [t x n x m].
-            dates (np.ndarray): A 1D array containing the dates of the grid [t].
-            lon (np.ndarray): A 1D array containing the longitude coordinates [m].
-            lat (np.ndarray): A 1D array containing the latitude coordinates [n].
-
-        Attributes:
-            grid (np.ndarray): The grid.
-            lon (np.ndarray): The longitude coordinates of the grid
-            lat (np.ndarray): the latitude coordinates of the grid
-
-        Raises:
-            IndexError: If the dimensions are not fitting together
-        """
-        if grid.shape[1] != lat.shape[0] or grid.shape[2] != lon.shape[0]:
-            raise IndexError("The dimensions of the grid are not matching the dimensions of lon and lat")
-
-        if grid.shape[0] != dates.shape[0]:
-            raise IndexError("The time dimensions of the grid are not matching the dimension of the date vector")
-
-        self.grid = grid
-        self.dates = dates
-        self.lon = lon
-        self.lat = lat
 
 
 def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> list[SHObject]:
