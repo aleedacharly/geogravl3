@@ -466,6 +466,32 @@ class TestConfig(unittest.TestCase):
         with pytest.raises(ValueError):
             Config(**config)
 
+    def testIceMask(self):
+        """
+        Test the validation and default handling of the 'ice_mask' field in the configuration settings.
+
+        This test ensures that:
+        1. The default value of 'ice_mask' is correctly set to the expected file path.
+        2. An invalid file type (e.g., a non-NC file) for 'ice_mask' raises a ValueError.
+
+        Test Cases:
+            - **Default value check**: Ensures that the default 'ice_mask' is set to the expected
+              file path pointing to a '.nc' file.
+            - **Invalid file type check**: Verifies that if an invalid file type (e.g., a '.dat' file) is provided
+              for 'ice_mask', a `ValueError` is raised.
+        """
+        config = deepcopy(self.configuration)
+
+        # Test default value
+        assert (config['optional_settings']['ice_mask'] ==
+                "tests/test_data/ice_mask.nc")
+
+        # Test invalid value: wrong file type
+        config['optional_settings']['ice_mask'] = "tests/test_data/GRAVIS-2B_GFZOP_GEOCENTER_0003.dat"
+        with pytest.raises(ValueError):
+            Config(**config)
+
+
     def testReferenceSurface(self):
         """
         Test the validation and default handling of the 'reference_surface' field in the configuration settings.
