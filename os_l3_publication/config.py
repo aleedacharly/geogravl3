@@ -63,6 +63,11 @@ class OptionalSettings(BaseModel, extra="forbid"):
         default="tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc",
     )
 
+    ice_mask: Optional[str] = Field(
+        title="Path to ice_mask file.",
+        default="tests/test_data/ice_mask.nc",
+    )
+
     reference_surface: Optional[str] = Field(
         title="Reference surface.", description="Can be either ellipsoidal or spherical.", default="ellipsoidal"
     )
@@ -524,6 +529,44 @@ class OptionalSettings(BaseModel, extra="forbid"):
         path = Path(value)
         if not path.exists():
             raise ValueError(f"land_ocean_mask file does not exist at the provided path: {value}")
+
+        return value
+
+    @field_validator("ice_mask", mode="before")
+    def validate_ice_mask(cls, value: Any) -> str:
+        """
+        Validate the `icen_mask` field to ensure it meets required criteria.
+
+        Args:
+            value (Any): The input value to be validated, expected to be a file path string.
+
+        Returns:
+            str: The validated and cleaned file path.
+
+        Raises:
+            ValueError: If any of the following conditions are not met:
+                - The value is not a string.
+                - The string is empty or contains only whitespace.
+                - The file path does not have a `.nc` extension.
+                - The file path does not point to an existing file.
+        """
+        # Ensure the value is a string.
+        if not isinstance(value, str):
+            raise ValueError("ice_mask must be a string representing the file path.")
+
+        # Trim any extra whitespace.
+        value = value.strip()
+        if not value:
+            raise ValueError("ice_mask cannot be an empty string.")
+
+        # Check that the file path ends with '.nc'
+        if not value.endswith(".nc"):
+            raise ValueError("ice_mask must point to a file with a '.nc' extension.")
+
+        # Optionally, check if the file exists.
+        path = Path(value)
+        if not path.exists():
+            raise ValueError(f"ice_mask file does not exist at the provided path: {value}")
 
         return value
 
