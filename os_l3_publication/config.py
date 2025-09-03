@@ -21,14 +21,14 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     grid: str = Field(title="Grid definition.",
                       description="Must contain parameters: xsize, ysize, xfirst, yfirst, xinc "
-                                "und yinc. E.g. grid description provided by CDO griddes of an"
-                                "existing netcdf file.",
+                                  "and yinc. E.g. grid description provided by CDO griddes of an"
+                                  "existing netcdf file.",
                       default="def/grid/grid_parameters_360x180.dat")
 
     love_numbers: str = Field(title="File path for love numbers file.",
                               default="def/love/Load_Love2_CF.dat")
 
-    lowdegree_coefficients: Optional[str] = Field(title="Path to lowdegree coefficients file." ,
+    lowdegree_coefficients: Optional[str] = Field(title="Path to lowdegree coefficients file.",
                                                   description="If None is provided or setting is omitted, "
                                                               "no lowdegree coefficients are replaced.",
                                                   default="None")
@@ -158,7 +158,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
             4. It optionally verifies that the file exists at the given path.
             5. If any of these checks fail, a `ValueError` is raised with an appropriate error message.
         """
-
         # Ensure the value is a string.
         if not isinstance(value, str):
             raise ValueError("love_numbers must be a string representing the file path.")
@@ -424,7 +423,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             month = int(m_single.group(2))
             if not (allowed_start <= (year, month) <= allowed_end):
                 print("Warning: time_mean must be between 2002/04 and today. Set to 2002/04")
-                return("2002/04")
+                return "2002/04"
             else:
                 # Return a normalized value.
                 return f"{year:04d}/{month:02d}"
