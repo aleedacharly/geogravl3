@@ -82,6 +82,7 @@ class TestConfig(unittest.TestCase):
             - **Empty value check**: Ensures that an empty string for 'grid' raises a `ValueError`.
             - **Invalid grid type check**: Ensures that a grid file with an incorrect grid type raises a `ValueError`.
             - **Missing key check**: Ensures that a grid file missing required keys raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
@@ -124,6 +125,8 @@ class TestConfig(unittest.TestCase):
             - **Empty value check**: Ensures that an empty string for 'love_numbers' raises a `ValueError`.
             - **Invalid file type check**: Ensures that a file path with an invalid extension (e.g., `.nc`)
             raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
+
         """
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
@@ -161,6 +164,7 @@ class TestConfig(unittest.TestCase):
             - **Default value check**: Verifies that the default value of 'lowdegree_coefficients' is the correct file path.
             - **Empty value check**: Ensures that an empty string for 'lowdegree_coefficients' raises a `ValueError`.
             - **Invalid file type check**: Verifies that a file path with an incorrect extension (e.g., `.nc`) raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
@@ -198,6 +202,17 @@ class TestConfig(unittest.TestCase):
         7. Combining "None" with any other valid value raises a ValueError.
         8. Wrong inputs lead to ValueErrors
         9. 'filter' missing in minimum_config, default set to `None`.
+
+        Test Cases:
+            - **Default value check**: Verifies that the default value of 'filter' is correct
+            - **Shape check**: Verifies that a list of values is accepted
+            - **Value check 1**: Verifies that only valid values for DDK and VDK are accepted
+            - **Value check 2**: Verifies that only valid values for Gaussian filter are accepted
+            - **Empty value check 1**: Ensures that an empty list for 'filter' results in None.
+            - **Empty value check 2**: Ensures that a list of 'None's for 'filter' results in None.
+            - **Invalid value check1**: Verifies that a list of valid entries and None raises a `ValueError`.
+            - **Invalid value check2**: Verifies that an invalid entry raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
@@ -272,6 +287,7 @@ class TestConfig(unittest.TestCase):
         Test Cases:
             - **Default value check**: Verifies that the default value of 'gia_model' is set to `"Ice6G"`.
             - **Valid value check**: Ensures that when 'gia_model' is set to `None`, it correctly results in `None`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
@@ -307,6 +323,7 @@ class TestConfig(unittest.TestCase):
             `["2011", "2010", "2004"]`, are accepted.
             - **Empty list check**: Verifies that an empty list for 'earthquake' sets the value to `None`.
             - **Invalid value check**: Ensures that an invalid earthquake year, like `"2017"`, raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
@@ -358,6 +375,7 @@ class TestConfig(unittest.TestCase):
             like `"2024/12"`, raises a `ValueError`.
             - **Out-of-range month check**: Ensures that a 'time_mean' value with an invalid month, such as
             `"2002/03"`, raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
@@ -421,6 +439,7 @@ class TestConfig(unittest.TestCase):
               is accepted and correctly set.
             - **Invalid value check**: Ensures that setting 'max_degree' to a negative integer triggers a `ValueError`.
             - **Empty value check**: Verifies that an empty string (or "None") for 'max_degree' defaults back to `96`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
 
         config = deepcopy(self.configuration)
@@ -469,6 +488,7 @@ class TestConfig(unittest.TestCase):
             - **Empty domain check**: Verifies that an empty domain list defaults to `["all"]`.
             - **Invalid domain check**: Ensures that if an invalid domain (e.g., "forest") is provided,
               a `ValueError` is raised.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
@@ -518,6 +538,7 @@ class TestConfig(unittest.TestCase):
               file path pointing to a '.nc' file.
             - **Invalid file type check**: Verifies that if an invalid file type (e.g., a '.dat' file) is provided
               for 'land_ocean_mask', a `ValueError` is raised.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
@@ -549,6 +570,7 @@ class TestConfig(unittest.TestCase):
               file path pointing to a '.nc' file.
             - **Invalid file type check**: Verifies that if an invalid file type (e.g., a '.dat' file) is provided
               for 'land_ice_mask', a `ValueError` is raised.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
@@ -582,6 +604,7 @@ class TestConfig(unittest.TestCase):
             - **Valid value assignment**: Tests that 'reference_surface' can be set to 'spherical'.
             - **Empty string check**: Verifies that an empty string for 'reference_surface' defaults to 'ellipsoidal'.
             - **Invalid value check**: Ensures that assigning an invalid value (e.g., 'cubic') raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
@@ -624,6 +647,7 @@ class TestConfig(unittest.TestCase):
             - **Valid value assignment**: Tests that 'reference_surface' can be set to 'spherical'.
             - **Empty string check**: Verifies that an empty string for 'reference_surface' defaults to 'ellipsoidal'.
             - **Invalid value check**: Ensures that assigning an invalid value (e.g., 'cubic') raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
