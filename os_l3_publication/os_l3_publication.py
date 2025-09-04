@@ -7,11 +7,58 @@ import json
 import os
 from json import JSONDecodeError
 import re
-from typing import Dict
+from typing import Dict, Optional, Union
 
 from os_l3_publication.config import Config
+from os_l3_publication.grid_objects import Grid3DObject
 from os_l3_publication.utils import create_logger
-from os_l3_publication.io import read_folder_gfc, read_grid_definition, read_mask
+from os_l3_publication.io import read_folder_gfc, read_grid_definition, read_mask, SHObject
+
+
+class PipelineResults:
+    """
+    Define a dictionary to store all intermediate results.
+
+    Dictionary is divided into results in the spherical harmonic domain 'shc' and in the spatial domain 'grid'.
+    This handles non-mandatory processing steps
+    """
+    def __init__(self):
+        self.data = {
+            "shc": {},
+            "grid": {},
+        }
+        self.current_key = {
+            "shc": None,
+            "grid": None,
+        }
+
+    def add(self, category: str, key: str, value: Union[list[SHObject], Grid3DObject]):
+        """
+        Adds results to the result dictionary
+
+        Parameters
+        ----------
+        category (str): Category in which the results fall, either 'shc' or 'grid'
+        key (str): Specific key related to the processing step, should be self-explanatory
+        value (list[SHObject], Grid3DObject): Result to be stored, for 'shc' list of SHObjects, for 'grid' Grid3DObject
+        """
+        if category not in self.data:
+            raise ValueError(f"Unknown category '{category}', must be 'shc' or 'grid'")
+        self.data[category][key] = value
+        self.current_key[category] = key  # update pointer
+
+    def current(self, category: str):
+        """
+        Returning the latest processing result in a given category
+
+        Parameters
+        ----------
+        category (str): Either 'shc' or 'grid'
+        """
+        key = self.current_key[category]
+        if key is None:
+            raise RuntimeError(f"No results yet for {category}")
+        return self.data[category][key]
 
 
 def run_pipeline(*, config_dict: dict):
@@ -42,14 +89,19 @@ def run_pipeline(*, config_dict: dict):
     except Exception as e:
         raise Exception(f"Failed to start os l3 pipeline => {e}") from e
 
-    # Defina a dictionary to store all intermediate results, devided into results in the spherical harmonic domain 'shc'
-    # and in the spatial domain 'grid'
-    result_dict = {'shc': {}, 'grid': {}}
+    # Check the config for its consistency
+    check_configuration(config_dict)
+
+    # Define a dictionary to store all intermediate results, divided into results in the spherical harmonic domain 'shc'
+    # and in the spatial domain 'grid'.
+    result_dict = PipelineResults()
+
+    latest_step = None
 
     # read input files into a list of SH coefficient Objects
     input_shc = read_folder_gfc(config_dict["default_settings"]["input_folder"],
                                 config_dict["optional_settings"]["max_degree"])
-    result_dict['shc']['unfiltered'] = input_shc
+    result_dict.add('shc', 'input_data', input_shc)
 
     # Reduce mean field, tbd Issue #22
 
