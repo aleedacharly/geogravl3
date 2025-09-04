@@ -43,10 +43,10 @@ class SHObject:
             snm (np.ndarray): The sine terms of the spherical harmonic coefficients.
 
         Raises:
-            IndexError: If the dimensions are not fitting together
+            ValueError: If the dimensions are not fitting together
         """
         if cnm.shape != snm.shape:
-            raise IndexError("cnm and snm do not have the same dimensions")
+            raise ValueError("cnm and snm do not have the same dimensions")
 
         self.date = date
         self.cnm = cnm
