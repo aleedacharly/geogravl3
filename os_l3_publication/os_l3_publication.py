@@ -6,9 +6,12 @@
 import json
 import os
 from json import JSONDecodeError
+import re
+from typing import Dict
 
 from os_l3_publication.config import Config
 from os_l3_publication.utils import create_logger
+from os_l3_publication.io import read_folder_gfc, read_grid_definition, read_mask
 
 
 def run_pipeline(*, config_dict: dict):
@@ -38,6 +41,89 @@ def run_pipeline(*, config_dict: dict):
         logger.info(f"Starting os l3 pipeline with the following configuration: {config_dict}")
     except Exception as e:
         raise Exception(f"Failed to start os l3 pipeline => {e}") from e
+
+    # Defina a dictionary to store all intermediate results, devided into results in the spherical harmonic domain 'shc'
+    # and in the spatial domain 'grid'
+    result_dict = {'shc': {}, 'grid': {}}
+
+    # read input files into a list of SH coefficient Objects
+    input_shc = read_folder_gfc(config_dict["default_settings"]["input_folder"],
+                                config_dict["optional_settings"]["max_degree"])
+    result_dict['shc']['unfiltered'] = input_shc
+
+    # Reduce mean field, tbd Issue #22
+
+    # filtering with all filters provided in the config file
+    if config_dict["optional_settings"]["filter"] is not None:
+        for filter in config_dict["optional_settings"]["filter"]:
+            if 'DDK' in filter:
+                print(f"Apply the {filter} filter")
+                # filtered_shc = apply_ddk_filter(result_dict['shc']['unfiltered'], filter)
+                # result_dict['shc'][filter] = filtered_shc
+            elif 'Gauss' in filter:
+                filter_width = int(re.fullmatch(r"(Gauss)(\d+)", filter).groups()[1])
+                print(f"Apply the Gaussian filter with filter width of {filter_width} km")
+                # filtered_shc = apply_gauss_filter(result_dict['shc']['unfiltered'], filter_width)
+                # result_dict['shc'][filter] = filtered_shc
+            elif 'VDK' in filter:
+                print(f"Apply the {filter} filter")
+
+    # replacement of c20
+    # tbd
+
+    # substract GIA model
+    # tbd
+
+    # insert coefficients of geocentre motion
+
+    # substract aliasing signal 161d period
+
+    # SH synthesis
+
+    # Prepare TWS
+
+    # Save TWS
+
+    # Prepare OBP
+
+    # Save OBP
+
+    # Prepare IM
+
+    # Save IM
+
+
+def check_configuration(config_dict: Dict):
+    """
+    Check consistency of the config definition prior to further processing.
+
+    Parameters
+    ----------
+    config_dict (dict): dictionary storing the configuration provided by the config file
+
+    """
+    # Check if land_ocean_mask is required, depending on domain
+    # if yes, if its is matching the grid definition in grid
+    if any(domain in config_dict["optional_settings"]['domain'] for domain in ['land', 'ocean']):
+        land_ocean_mask = read_mask(config_dict["optional_settings"]['land_ocean_mask'])
+        grid_definition = read_grid_definition(config_dict["optional_settings"]["grid"])
+        if land_ocean_mask.shape != (grid_definition['xsize'], grid_definition['xsize']):
+            raise ValueError(f"The grid size of the required land-ocean mask"
+                             f" {config_dict["optional_settings"]['land_ocean_mask']} does not match the grid "
+                             f"dimensions for the output provided in {config_dict["optional_settings"]["grid"]}")
+
+    # check if the shape of the optional land-ice mask matches the shape of the land-ocean-mask
+    if config_dict["optional_settings"]['land_ice_mask'] is not None:
+        land_ocean_mask = read_mask(config_dict["optional_settings"]['land_ocean_mask'])
+        land_ice_mask = read_mask(config_dict["optional_settings"]['land_ice_mask'])
+        if land_ocean_mask.shape != land_ice_mask.shape:
+            raise ValueError(f"The grid size of the land-ice mask "
+                             f"{config_dict["optional_settings"]['land_ice_mask']} does not match the grid "
+                             f"size of the land-ocean mask {config_dict["optional_settings"]["land_ocean_mask"]}")
+
+    # Check maxDegree of GIA model against maxDegree, tbd when GIA model input has been clarified
+
+    return
 
 
 def main(prog_name="GRACE_L3") -> int:
