@@ -31,50 +31,62 @@ class OptionalSettings(BaseModel, extra="forbid"):
     lowdegree_coefficients: Optional[str] = Field(title="Path to lowdegree coefficients file.",
                                                   description="If None is provided or setting is omitted, "
                                                               "no lowdegree coefficients are replaced.",
-                                                  default="None")
+                                                  default=None)
 
     filter: Optional[List[str]] = Field(
         title="Filter. Possible values: None, DDK1-8, VDK1-8, GaussXXX or any combination.",
-        description="If None is provided (or list is empty), no filter is used. GaussXXX: XXX = any positive Integer.",
-        default=["DDK3"],
+        description="If None is provided (or list is empty or setting is omitted), no filter is used. "
+                    "GaussXXX: XXX = any positive Integer.",
+        default=None,
     )
 
-    gia_model: Optional[str] = Field(title="GIA Model: Ice6G or None.", default="Ice6G")
+    gia_model: Optional[str] = Field(title="Path to GIA Model",
+                                     description="If None is provided or setting is omitted, no GIA model is corrected",
+                                     default=None)
 
     earthquake: Optional[List[str]] = Field(
         title="List of earthquakes to be considered.",
         description="Can be 2004, 2010, 2011, any combination, or None. If None is selected, "
         "no earthquakes are considered.",
-        default="None",
+        default=None,
     )
 
     time_mean: str = Field(
         title="Time mean in format YYYY/MM or YYYY/MM-YYYY-MM.",
-        description="Anything between 2002/04 to 2020/03 is possible. Either one month or a time range. "
-        "If empty or None is provided, the default is used.",
-        default="2002/04.",
+        description="Anything between 2002/04 to today is possible. Either one month or a time range. "
+                    "If empty, None, or setting is omitted, the default (2002/04-2020/03) is used."
+                    "If single date or date range are outside the range 2002/04 - today, default is used.",
+        default="2002/04-2020/03",
     )
 
     max_degree: int = Field(
         title="Max degree.",
-        description="Positive Integer. If files with lower max_degree exists, the minimum will be used.",
+        description="Positive Integer. If files with lower max_degree exists, the minimum will be used. If setting is"
+                    "omitted, set to 96.",
         default=96,
     )
 
     domain: List[str] = Field(
-        title="Domain.",
-        description="Can be either all, or any selection of: land, ocean, greenland, antarctica.",
+        title="Domain",
+        description="Can be either all, or any selection of: land, ocean, ice, greenland, antarctica. 'ice' equals to "
+                    "greenland and antarctica together. In the case all, the land processing is applied globally "
+                    "without any ocean and ice masking. If setting is omitted, set to default 'all'",
         default="all",
     )
 
     land_ocean_mask: Optional[str] = Field(
         title="Path to land_ocean_mask file.",
-        default="tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc",
+        description="Land-ocean mask for the differentiation between the domains land and ocean. If setting is omitted "
+                    "land-ocean mask is set to default "
+                    "def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc",
+        default="def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc",
     )
 
-    ice_mask: Optional[str] = Field(
-        title="Path to ice_mask file.",
-        default="tests/test_data/ice_mask.nc",
+    land_ice_mask: Optional[str] = Field(
+        title="Path to land_ice_mask file.",
+        description="Only needed for land domain, to mask out the ice covered land regions in Greenland and Antarctica."
+                    "If set to None or setting is omitted, these regions are not masked out",
+        default=None,
     )
 
     reference_surface: str = Field(
@@ -123,7 +135,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError(f"Grid definition file '{v}' not found.") from FileNotFoundError
 
         # Ensure only supported gridtype is processed
-        if grid_information["gridtype"] != "lonlat":
+        if "gridtype" in grid_information and grid_information["gridtype"] != "lonlat":
             raise ValueError("Only 'lonlat' grids are supported.")
 
         if "gridtype" not in grid_information:
@@ -292,18 +304,17 @@ class OptionalSettings(BaseModel, extra="forbid"):
     @field_validator("gia_model", mode="before")
     def validate_gia_model(cls, value: Any) -> Optional[str]:
         """
-        Validate the `gia_model` field, ensuring it is either the string 'Ice6G', 'None', or `None`.
+        Validate the `gia_model` field, ensuring it is either a valid file path, or `None`.
 
         Args:
             value (Any): The input value to be validated, which can be a string or `None`.
 
         Returns:
-            Optional[str]: The normalized `gia_model` value. Returns `None` if the input is `"None"`, otherwise returns
-                           the canonical string `"Ice6G"` if the input is `"ice6g"` or a valid form of it.
+            Optional[str]: The file path to `gia_model`. Returns `None` if the input is `"None"`
                            Returns `None` if no value is provided.
 
         Raises:
-            ValueError: If the value is not a string or is not one of the allowed values ('Ice6G', 'None').
+            ValueError: If the value is neither a string nor 'None'.
 
         Validation Steps:
             1. If the value is `None`, it passes through and returns `None`.
@@ -327,11 +338,22 @@ class OptionalSettings(BaseModel, extra="forbid"):
         if normalized == "none":
             # Return actual None if the input is "None"
             return None
-        if normalized == "ice6g":
-            # Return the canonical string.
-            return "Ice6G"
-        # Otherwise, raise an error.
-        raise ValueError("gia_model must be either 'Ice6G' or 'None'.")
+
+        # Trim any extra whitespace.
+        value = value.strip()
+        if not value:
+            raise ValueError("gia_model cannot be an empty string.")
+
+        # Check that the file path ends with '.nc'
+        if not value.endswith(".nc"):
+            raise ValueError("gia_model must point to a file with a '.nc' extension.")
+
+        # Optionally, check if the file exists.
+        path = Path(value)
+        if not path.exists():
+            raise ValueError(f"gia_model file does not exist at the provided path: {value}")
+
+        return value
 
     @field_validator("earthquake")
     def validate_earthquake(cls, v: Any) -> Optional[List[str]]:
@@ -386,24 +408,24 @@ class OptionalSettings(BaseModel, extra="forbid"):
             the `YYYY/MM` or `YYYY/MM-YYYY/MM` format.
 
         Returns:
-            Optional[str]: A normalized date string in the `YYYY/MM` or `YYYY/MM-YYYY/MM` format, or the default
-            value `"2002/04"` if the input is `None`, empty, or equals `"2002/04"`.
+            str: A normalized date string in the `YYYY/MM` or `YYYY/MM-YYYY/MM` format, or the default
+            value `"2002/04-2020/03"` if the input is `None`, empty, or equals `"2002/04-2020/0"`.
 
         Raises:
             ValueError: If the value is not in the valid `YYYY-MM` or `YYYY/MM-YYYY/MM` format, the month is not
-            between `01` and `12`
+            between `01` and `12`, values outside range 2002/04 and today
 
         Validation Steps:
-            1. If the value is `None`, empty, or the default string `"2002/04"`, it defaults to `"2002/04"`.
+            1. If the value is `None`, empty, or the default string `"2002/04-2020/03"`, set to `"2002/04-2020/03"`.
             2. The value is checked against the `YYYY-MM` or `YYYY/MM-YYYY/MM` format using a regular expression.
             3. The month is validated to be between `01` and `12`.
-            4. The year-month is checked to fall within the range of `2002/04` and today. If not set to this range
+            4. The year-month is checked to fall within the range of `2002/04` and today.
             5. If valid, the string is returned in the normalized `YYYY-MM` or `YYYY/MM-YYYY/MM`
                format with a two-digit month.
         """
         # If value is None, empty, or the default descriptive string, set it to the default valid value "2002-04".
-        if value is None or value.strip() == "" or value == "2002/04":
-            return "2002/04"
+        if value is None or value.strip() == "" or value == "2002/04-2020/03":
+            return "2002/04-2020/03"
 
         value = value.strip()
 
@@ -422,8 +444,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             year = int(m_single.group(1))
             month = int(m_single.group(2))
             if not (allowed_start <= (year, month) <= allowed_end):
-                print("Warning: time_mean must be between 2002/04 and today. Set to 2002/04")
-                return "2002/04"
+                raise ValueError("The date of time_mean must be between 2002/04 and today.")
             else:
                 # Return a normalized value.
                 return f"{year:04d}/{month:02d}"
@@ -434,17 +455,9 @@ class OptionalSettings(BaseModel, extra="forbid"):
             month1 = int(m_range.group(2))
             year2 = int(m_range.group(3))
             month2 = int(m_range.group(4))
-            if not (allowed_start <= (year1, month1) <= allowed_end):
-                print("Warning: The start of the time range must be between 2002/04 and today.")
-                print("The start of the time range is set to 2002/04")
-                year1 = 2002
-                month1 = 4
-
-            if not (allowed_start <= (year2, month2) <= allowed_end):
-                print("Warning: The end of the time range must be between 2002/04 and today.")
-                print("The end of the time range is set to today / latest available time step in the data")
-                year2 = today.year
-                month2 = today.month
+            if not (allowed_start <= (year1, month1) <= allowed_end and
+                    allowed_start <= (year2, month2) <= allowed_end):
+                raise ValueError("The start and end of the time range must be between 2002/04 and today.")
 
             if (year1, month1) > (year2, month2):
                 raise ValueError("The start of the time range must be earlier than or equal to the end.")
@@ -510,13 +523,13 @@ class OptionalSettings(BaseModel, extra="forbid"):
         Validation Steps:
             1. If the value is a list:
                 - Each item must be a string.
-                - If any item is not `"all"` or an allowed domain (`"land"`, `"ocean"`, `"greenland"`, `"antarctica"`),
-                  a `ValueError` is raised.
+                - If any item is not `"all"` or an allowed domain (`"land"`, `"ocean"`, `"ice"`, `"greenland"`,
+                `"antarctica"`), a `ValueError` is raised.
                 - If `"all"` is present with other values, the list is replaced with `["all"]`.
             2. If the value is empty, defaults to `["all"]`.
             3. If the value is a string (not a list), a `ValueError` is raised.
         """
-        allowed = {"land", "ocean", "greenland", "antarctica"}
+        allowed = {"land", "ocean", "ice", "greenland", "antarctica"}
 
         if isinstance(value, list):
             if not value:
@@ -607,7 +620,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
         return value
 
-    @field_validator("ice_mask", mode="before")
+    @field_validator("land_ice_mask", mode="before")
     def validate_ice_mask(cls, value: Any) -> str:
         """
         Validate the `ice_mask` field to ensure it meets required criteria.
@@ -620,14 +633,31 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
         Raises:
             ValueError: If any of the following conditions are not met:
-                - The value is not a string.
+                - The value is neither a string nor None.
                 - The string is empty or contains only whitespace.
                 - The file path does not have a `.nc` extension.
                 - The file path does not point to an existing file.
+
+        Validation Steps:
+            1. If the value is `None` or an empty string, it returns `None`.
+            2. If the value is a string, it is split into a list by commas, and any extra whitespace is removed.
+            3. If the value is a list, it is used as-is.
+            4. The method checks that each year in the list is one of the allowed years: `"2004"`, `"2010"`, `"2011"`.
+            5. If an invalid year is found, a `ValueError` is raised.
         """
+        # If the value is the string "None", convert it to a Python None.
+        if value is None:
+            return None
+
+        # Normalize the input.
+        normalized = value.strip().lower()
+        if normalized == "none":
+            # Return actual None if the input is "None"
+            return None
+
         # Ensure the value is a string.
         if not isinstance(value, str):
-            raise ValueError("ice_mask must be a string representing the file path.")
+            raise ValueError("ice_mask must be a string representing the file path or None.")
 
         # Trim any extra whitespace.
         value = value.strip()
