@@ -11,6 +11,7 @@ import numpy as np
 import netCDF4
 import pytest
 import os_l3_publication.io as osio
+from os_l3_publication.io import SHObject
 
 
 class TestIO:
@@ -313,3 +314,20 @@ class TestIO:
         assert lln['h'][1] == pytest.approx(-1.285877758)
         assert lln['l'][1] == pytest.approx(-0.8960817937)
         assert lln['k'][2] == pytest.approx(-0.3054020195)
+
+    def test_SHObject(self):
+        """
+        Tests the class `SHObject` from the `osio` module
+
+        The test checks the following conditions:
+        - The date is stored correctly.
+        - cnm and snm are stored correctly
+        - Non-matching shapes of cnm and snm raises a `ValueError`.
+        """
+        shc = SHObject(dt.date(2020,1,1), np.ones((3,3)), np.ones((3,3)))
+        assert shc.date == dt.date(2020,1,1)
+        np.testing.assert_array_equal(shc.cnm, np.ones((3,3)))
+        np.testing.assert_array_equal(shc.snm, np.ones((3,3)))
+
+        with pytest.raises(ValueError):
+            SHObject(dt.date(2020,1,1), np.ones((2,2)), np.ones((3,3)))
