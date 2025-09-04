@@ -7,7 +7,7 @@ import json
 import os
 from json import JSONDecodeError
 import re
-from typing import Dict, Optional, Union
+from typing import Dict, Union
 
 from os_l3_publication.config import Config
 from os_l3_publication.grid_objects import Grid3DObject
@@ -22,7 +22,15 @@ class PipelineResults:
     Dictionary is divided into results in the spherical harmonic domain 'shc' and in the spatial domain 'grid'.
     This handles non-mandatory processing steps
     """
+
     def __init__(self):
+        """
+        Initialize a PipelineResults instance.
+
+        Attributes:
+            data (dict): with two nested dicts, "shc" and "grid"
+            current_key (dict): storing for each category ('shc' and 'grid') the latest added results
+        """
         self.data = {
             "shc": {},
             "grid": {},
@@ -34,7 +42,7 @@ class PipelineResults:
 
     def add(self, category: str, key: str, value: Union[list[SHObject], Grid3DObject]):
         """
-        Adds results to the result dictionary
+        Add results to the result dictionary.
 
         Parameters
         ----------
@@ -49,7 +57,7 @@ class PipelineResults:
 
     def current(self, category: str):
         """
-        Returning the latest processing result in a given category
+        Return the latest processing result in a given category.
 
         Parameters
         ----------
@@ -95,8 +103,6 @@ def run_pipeline(*, config_dict: dict):
     # Define a dictionary to store all intermediate results, divided into results in the spherical harmonic domain 'shc'
     # and in the spatial domain 'grid'.
     result_dict = PipelineResults()
-
-    latest_step = None
 
     # read input files into a list of SH coefficient Objects
     input_shc = read_folder_gfc(config_dict["default_settings"]["input_folder"],
