@@ -216,16 +216,16 @@ class OptionalSettings(BaseModel, extra="forbid"):
         if value is None:
             return None
 
+        # Ensure the value is a string.
+        if not isinstance(value, str):
+            raise ValueError("lowdegree_coefficients must be a string representing the file path.")
+
         # Normalize the input.
         normalized = value.strip().lower()
 
         if normalized == "none":
             # Return actual None if the input is "None"
             return None
-
-        # Ensure the value is a string.
-        if not isinstance(value, str):
-            raise ValueError("lowdegree_coefficients must be a string representing the file path.")
 
         # Trim any extra whitespace.
         value = value.strip()
@@ -239,7 +239,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Optionally, check if the file exists.
         path = Path(value)
         if not path.exists():
-            raise ValueError("lowdegree_coefficients file does not exist at the provided path: {value}")
+            raise ValueError(f"lowdegree_coefficients file does not exist at the provided path: {value}")
 
         return value
 
