@@ -247,19 +247,6 @@ def read_mask(file_name: str) -> Grid2DObject:
     """
     ncdata = read_nc(file_name)
 
-    # Takes the first variable in the nc file that contains mask in the variable name.
-    # If no variable name contains grid, take the first variable of the nc file but not lon, lat, or time
-    mask = next(
-        (ncdata[key]["value"] for key in ncdata if "mask" in key),
-        next(
-            (ncdata[key]["value"] for key in ncdata if key not in {"lon", "lat", "time"}),
-            None))
-    if mask is None:
-        raise ValueError("No mask or variable that could be understood as mask found in NetCDF file {}"
-                         .format(file_name))
-    # Convert the dtype to bool
-    bool_masked_array = mask.astype(bool)
-
     lon = next(
         (ncdata[key]["value"] for key in ncdata if key in {"lon", "longitude"}),
         None)
@@ -273,6 +260,19 @@ def read_mask(file_name: str) -> Grid2DObject:
     if lat is None:
         raise ValueError("No lat or latitude definition found in NetCDF file {}"
                          .format(file_name))
+
+    # Takes the first variable in the nc file that contains mask in the variable name.
+    # If no variable name contains grid, take the first variable of the nc file but not lon, lat, or time
+    mask = next(
+        (ncdata[key]["value"] for key in ncdata if "mask" in key),
+        next(
+            (ncdata[key]["value"] for key in ncdata if key not in {"lon", "lat", "time"}),
+            None))
+    if mask is None:
+        raise ValueError("No mask or variable that could be understood as mask found in NetCDF file {}"
+                         .format(file_name))
+    # Convert the dtype to bool
+    bool_masked_array = mask.astype(bool)
 
     return Grid2DObject(bool_masked_array, lon, lat)
 

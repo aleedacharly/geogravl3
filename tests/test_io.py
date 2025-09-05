@@ -264,10 +264,17 @@ class TestIO:
         """
         Tests the functionality of the `read_mask` method from the `osio` module.
 
-        This method is designed to verify if a land-ocean mask file is read correctly from the provided file name. The test ensures:
-        - The shape of the mask is as expected for a dataset with global coverage at 1-degree resolution (180 latitudes, 360 longitudes).
+        This method is designed to verify if a land-ocean mask file is read correctly from the provided file name.
+        The test ensures:
+        - The shape of the mask is as expected for a dataset with global coverage at 1-degree resolution
+            (180 latitudes, 360 longitudes).
         - The data type of the mask is boolean, indicating binary land-ocean distinction.
-        - Specific locations in the mask are correctly identified as land or ocean. For instance, checks if the location at latitude index 90, longitude index 200 is land, and the location at latitude index 90, longitude index 0 is ocean.
+        - Specific locations in the mask are correctly identified as land or ocean. For instance, checks if the location
+            at latitude index 90, longitude index 200 is land, and the location at latitude index 90, longitude index 0 is ocean.
+        - The provided mask does not contain a field which can be understood as mask raises a 'ValueError'
+        - The provided mask does not contain dimension lat raises a 'ValueError'
+        - The provided mask does not contain dimension lon raises a 'ValueError'
+        - The provided mask does not contain a field labeled with mask, the next variable is read as valid mask
         """
         file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc'
         mask = osio.read_mask(file_name)
@@ -279,6 +286,31 @@ class TestIO:
 
         assert mask.grid[90, 200] == True
         assert mask.grid[90, 0] == False
+
+        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid.nc'
+        with pytest.raises(ValueError):
+            osio.read_mask(file_name)
+
+        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid3.nc'
+        with pytest.raises(ValueError):
+            osio.read_mask(file_name)
+
+        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid4.nc'
+        with pytest.raises(ValueError):
+            osio.read_mask(file_name)
+
+        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid2.nc'
+        mask = osio.read_mask(file_name)
+        assert mask.grid.shape == (180, 360)
+        assert mask.grid.dtype == bool
+        assert mask.lon.shape == (360,)
+        assert mask.lat.shape == (180,)
+
+        assert mask.grid[90, 200] == True
+        assert mask.grid[90, 0] == False
+        assert mask.grid[159, 98] == True
+
+
 
     def test_read_load_love_numbers(self) -> None:
         """
