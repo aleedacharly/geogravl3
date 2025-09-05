@@ -93,7 +93,7 @@ pytest: clean-test ## Runs pytest with coverage and creates coverage and test re
 		--cov-report html:htmlcov \
 		--cov-report term-missing \
 		--cov-report xml:coverage.xml \
-		--html=report.html --self-contained-html \
+		--template=html1/index.html --report=report.html \
 		--junitxml report.xml
 
 docs: ## generate Sphinx HTML documentation, including API docs
