@@ -7,6 +7,7 @@
 
 import datetime as dt
 import os
+import re
 from typing import Union, Tuple, List
 
 import numpy as np
@@ -83,7 +84,12 @@ def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> l
         if filepath.endswith(".gfc"):
             with open(filepath) as file:
                 lines = file.readlines()
-                max_from_file = lines[28].split("  ", 1)[1].strip()
+                for line in lines:
+                    if "max_degree" in line:
+                        max_degree_line = line.split()
+                        max_from_file = int(max_degree_line[1])
+                    if "end_of head" in line:
+                        break
                 min_max_degree = min(min_max_degree, int(max_from_file))
 
     # Notify user if min_max_degree differs from initial max_degree
@@ -117,6 +123,7 @@ def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
     ----------
     file_name: str, name of gfc file
     max_degree: int, optional Maximum degree for the spherical harmonic coefficients (default is 96).
+        If None read from file
 
     Returns
     -------
@@ -124,12 +131,25 @@ def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
     """
     with open(file_name) as file:
         lines = file.readlines()
-        date_line = lines[20].strip()
-        date_str = date_line.split(": ", 1)[1].removesuffix(")")
-        date = dt.datetime.strptime(date_str, "%Y%m%d")
-        data_lines = lines[
-            lines.index("end_of_head ==================================================================\n") + 1:
-            ]
+        date = dt.datetime(2010, 1, 1, 0, 0)  # dummy date, if no date is found in file
+        data_line_index = 0
+        for i, line in enumerate(lines):
+            if "time_period" in line:  # this only handles gfc files of the SDS and COST-G
+                date_line = re.findall(r"\d{8}", line)
+                date_start = dt.datetime.strptime(date_line[0], "%Y%m%d")
+                date_end = dt.datetime.strptime(date_line[1], "%Y%m%d")
+                date = date_start + (date_end - date_start) / 2
+            if "max_degree" in line:
+                max_degree_line = line.split()
+                max_degree_file = int(max_degree_line[1])
+            if "end_of_head" in line:
+                data_line_index = i
+                break
+
+        if max_degree is None:
+            max_degree = max_degree_file
+
+        data_lines = lines[data_line_index + 1:]
         cnm = np.zeros((max_degree + 1, max_degree + 1))
         snm = np.zeros((max_degree + 1, max_degree + 1))
         for line in data_lines:
