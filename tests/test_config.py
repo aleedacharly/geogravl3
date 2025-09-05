@@ -116,15 +116,19 @@ class TestConfig(unittest.TestCase):
         1. The default value of 'love_numbers' is correctly set to
            `"tests/test_data/Load_Love2_CF.dat"`.
         2. An empty value for 'love_numbers' raises a `ValueError`.
-        3. A file path with an incorrect extension (not `.dat`) raises a `ValueError`.
-        4. 'love_numbers' missing in minimum_config, default set to `"tests/test_data/Load_Love2_CF.dat"`.
+        3. None string value for 'love_numbers' raises a `ValueError`.
+        4. A file path with an incorrect extension (not `.dat`) raises a `ValueError`.
+        5. File does not exist at the path raises  a `ValueError`.
+        6. 'love_numbers' missing in minimum_config, default set to `"tests/test_data/Load_Love2_CF.dat"`.
 
         Test Cases:
             - **Default value check**: Verifies that the default value of 'love_numbers'
             points to the correct file path.
             - **Empty value check**: Ensures that an empty string for 'love_numbers' raises a `ValueError`.
+            - **Invalid value check**: Ensures that a non string for 'love_numbers' raises a `ValueError`.
             - **Invalid file type check**: Ensures that a file path with an invalid extension (e.g., `.nc`)
             raises a `ValueError`.
+            - **Invalid file path**: Ensures that a non-existing file raises a 'ValueError'
             - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
 
         """
@@ -139,12 +143,24 @@ class TestConfig(unittest.TestCase):
         with pytest.raises(ValueError):
             Config(**config)
 
+        # Test invalid value
+        config['optional_settings']['love_numbers'] = 1235
+        with pytest.raises(ValueError):
+            Config(**config)
+
         # Test invalid file type
         config['optional_settings']['love_numbers'] = \
             "tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc"
         with pytest.raises(ValueError) as excinfo:
             Config(**config)
         assert "love_numbers must point to a file with a '.dat' extension." in str(excinfo.value)
+
+        # File does not exist at given location
+        config['optional_settings']['love_numbers'] = \
+            "def/Load_Love2_CF.dat"
+        with pytest.raises(ValueError) as excinfo:
+            Config(**config)
+        assert "love_numbers file does not exist at the provided path:" in str(excinfo.value)
 
         # Test default setting
         assert config_minimum['optional_settings']['love_numbers'] == "def/love/Load_Love2_CF.dat"
@@ -156,9 +172,12 @@ class TestConfig(unittest.TestCase):
         This test ensures that:
         1. The default value of 'lowdegree_coefficients' is correctly set to
            `"tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat"`.
+        2. None returns none
         2. An empty value for 'lowdegree_coefficients' raises a `ValueError`.
-        3. A file path with an incorrect extension (not `.dat`) raises a `ValueError`.
-        4. 'lowdegree_coefficients' missing in minimum_config, default set to `None`.
+        3. A non string for 'lowdegree_coefficients' raises a `ValueError`.
+        4. A file path with an incorrect extension (not `.dat`) raises a `ValueError`.
+        5. File does not exist at the path raises  a `ValueError`.
+        6. 'lowdegree_coefficients' missing in minimum_config, default set to `None`.
 
         Test Cases:
             - **Default value check**: Verifies that the default value of 'lowdegree_coefficients' is the correct file path.
@@ -173,8 +192,27 @@ class TestConfig(unittest.TestCase):
         assert (config['optional_settings']['lowdegree_coefficients'] ==
                 "tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat")
 
+        # Test Nones
+        config['optional_settings']['lowdegree_coefficients'] = None
+        instance = Config(**config)
+        assert instance.optional_settings.lowdegree_coefficients == None
+
+        config['optional_settings']['lowdegree_coefficients'] = "none"
+        instance = Config(**config)
+        assert instance.optional_settings.lowdegree_coefficients == None
+
         # Test invalid value
         config['optional_settings']['lowdegree_coefficients'] = ""
+        with pytest.raises(ValueError):
+            Config(**config)
+
+        # Test type
+        config['optional_settings']['lowdegree_coefficients'] = 1234
+        with pytest.raises(ValueError):
+            Config(**config)
+
+        # File does not exist at given location
+        config['optional_settings']['lowdegree_coefficients'] = "tests/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat"
         with pytest.raises(ValueError):
             Config(**config)
 
@@ -194,14 +232,15 @@ class TestConfig(unittest.TestCase):
 
         This test ensures that:
         1. The default value of 'filter' is correctly set to `["DDK3"]`.
-        2. A valid list of filter values such as ["DDK2", "VDK7"] is accepted.
-        3. A list with all valid DDK and VDK values (1-8) is accepted.
-        4. A list with a valid GaussXXX value (e.g. ["Gauss15"]) is accepted.
-        5. An empty list results in None.
-        6. A list containing only "None" (case-insensitive) results in None.
-        7. Combining "None" with any other valid value raises a ValueError.
-        8. Wrong inputs lead to ValueErrors
-        9. 'filter' missing in minimum_config, default set to `None`.
+        2. None returns none
+        3. A valid list of filter values such as ["DDK2", "VDK7"] is accepted.
+        4. A list with all valid DDK and VDK values (1-8) is accepted.
+        5. A list with a valid GaussXXX value (e.g. ["Gauss15"]) is accepted.
+        6. An empty list results in None.
+        7. A list containing only "None" (case-insensitive) results in None.
+        8. Combining "None" with any other valid value raises a ValueError.
+        9. Wrong inputs lead to ValueErrors
+        10. 'filter' missing in minimum_config, default set to `None`.
 
         Test Cases:
             - **Default value check**: Verifies that the default value of 'filter' is correct
@@ -219,6 +258,11 @@ class TestConfig(unittest.TestCase):
 
         # Test default value
         assert config['optional_settings']['filter'] == ["DDK3"]
+
+        # Test Nones
+        config['optional_settings']['filter'] = None
+        instance = Config(**config)
+        assert instance.optional_settings.filter == None
 
         # Test valid values list
         config['optional_settings']['filter'] = ["DDK2", "VDK7"]
