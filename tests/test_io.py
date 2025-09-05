@@ -368,6 +368,7 @@ class TestIO:
         - The date is stored correctly.
         - cnm and snm are stored correctly
         - Non-matching shapes of cnm and snm raises a `ValueError`.
+        - class function get_max_degree returns correct value
         """
         shc = SHObject(dt.date(2020,1,1), np.ones((3,3)), np.ones((3,3)))
         assert shc.date == dt.date(2020,1,1)
@@ -376,3 +377,5 @@ class TestIO:
 
         with pytest.raises(ValueError):
             SHObject(dt.date(2020,1,1), np.ones((2,2)), np.ones((3,3)))
+
+        assert shc.get_max_degree() == 2

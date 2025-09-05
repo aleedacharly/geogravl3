@@ -53,6 +53,16 @@ class SHObject:
         self.cnm = cnm
         self.snm = snm
 
+    def get_max_degree(self) -> int:
+        """
+        Return the maximum degree and order of the stored cnm/snm.
+
+        Returns
+        -------
+        max_degree (int): taken from shape of cnm
+        """
+        return int(self.cnm.shape[0] - 1)
+
 
 def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> list[SHObject]:
     """
