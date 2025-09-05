@@ -56,7 +56,7 @@ class TestIO:
 
         sh_objects = osio.read_folder_gfc(folder_name)
         assert len(sh_objects) == 70
-        assert sh_objects[0].date == dt.datetime(2018, 6, 16)
+        assert sh_objects[0].date == dt.datetime(2018, 6, 15, 12, 0)
         assert sh_objects[0].cnm.shape == (97, 97)
         assert sh_objects[0].snm.shape == (97, 97)
 
@@ -69,6 +69,8 @@ class TestIO:
         1. Ensuring that the coefficients cnm and snm are correctly retrieved
            as zero matrices of size 96x96.
         2. Confirming that the date information is correctly retrieved and parsed.
+        3. Reading the same file with max_degree set to 60 has to result in cnm, snm shape of (61,61)
+        3. Ensures the correct reading of a gfc file without date and with max_degree to be read from file
 
         In this test:
         - The .gfc file is located in the specified folder path 'test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered'.
@@ -80,10 +82,21 @@ class TestIO:
 
         sh_object = osio.read_gfc(file_name)
         assert isinstance(sh_object, osio.SHObject)
-        assert sh_object.date == dt.datetime(2018, 6, 16)
+        assert sh_object.date == dt.datetime(2018, 6, 15, 12, 0)
         assert sh_object.cnm.shape == (97, 97)
         assert sh_object.snm.shape == (97, 97)
         assert sh_object.cnm[1,0] == sh_object.snm[1,0]
+
+        sh_object = osio.read_gfc(file_name, max_degree = 60)
+        assert sh_object.cnm.shape == (61, 61)
+        assert sh_object.snm.shape == (61, 61)
+
+        file_name = 'def/gia/ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc'
+        sh_object = osio.read_gfc(file_name, max_degree = None)
+        assert isinstance(sh_object, osio.SHObject)
+        assert sh_object.date == dt.datetime(2010, 1, 1, 0, 0)
+        assert sh_object.cnm.shape == (257, 257)
+        assert sh_object.snm.shape == (257, 257)
 
     def test_write_nc_ok(self):
         """
