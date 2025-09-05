@@ -6,17 +6,65 @@
 """IO functions for os_l3_publication package."""
 
 import datetime as dt
-import os
-from typing import Union, Tuple, List
 
 import numpy as np
 from .io import read_gfc, SHObject
+from .utils import datetime_to_date_float
 
 
-def get_gia_model(filename: str, max_degree: int, dates: list[dt.datetime]) -> SHObject:
+def get_gia_model(filename: str, max_degree: int, dates: list[dt.datetime]) -> list[SHObject]:
+    """
+    Load GIA model given in trends [m/year] and expand to accumulated GIA rates.
 
+    Parameters
+    ----------
+    filename (str): Filename to the gfc file storing the gia rates
+    max_degree (int): Maximum degree and order needed of the GIA model
+    dates (list[dt.datetime]): List of the dates to which the GIA should be expanded
+
+    Returns
+    -------
+    accumulated_gia_rates_shc (list[SHObject]): list of accumulated GIA rates ([m])
+    """
     gia_model_shc = read_gfc(filename, max_degree)
+    gia_rate_cnm = gia_model_shc.cnm
+    gia_rate_snm = gia_model_shc.snm
 
-    dates_float = datetime_to_date_float(date_input)
+    # compute elapsed time for the data
+    dates_float = datetime_to_date_float(dates)
+    elapsed_years = dates_float - dates_float[0]
 
-    return gia_model_shc
+    # Multiply rate (m/yr) × elapsed time (yr)
+    trend_cnm = np.multiply.outer(elapsed_years, gia_rate_cnm)
+    trend_snm = np.multiply.outer(elapsed_years, gia_rate_snm)
+
+    accumulated_gia_rates_shc = [SHObject(dates[i], trend_cnm[i, :, :], trend_snm[i, :, :]) for i in range(len(dates))]
+
+    return accumulated_gia_rates_shc
+
+
+def reduce_gia_model(filename_gia_model: str, shc: list[SHObject]) -> list[SHObject]:
+    """
+    Reduce the GIA effect from the SH coefficients.
+
+    Parameters
+    ----------
+    filename_gia_model (str): Filename to the gfc file storing the gia rates
+    shc (list[SHObjects]): list SHObjects to be corrected
+
+    Returns
+    -------
+    shc_gia_reduced (list[SHObjects]): list SHObjects to with GIA correction applied
+
+    """
+    # get GIA signal
+    dates_shc = [s.date for s in shc]
+    accumulated_gia_rates_shc = get_gia_model(filename_gia_model, shc[1].get_max_degree(), dates_shc)
+
+    # reduce GIA from the shc
+    shc_gia_reduced = [SHObject(dates_shc[i],
+                                shc[i].cnm - accumulated_gia_rates_shc[i].cnm,
+                                shc[i].snm - accumulated_gia_rates_shc[i].snm)
+                       for i in range(len(dates_shc))]
+
+    return shc_gia_reduced
