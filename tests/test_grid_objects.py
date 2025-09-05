@@ -170,15 +170,15 @@ class TestGridObject:
 
         """
         with pytest.raises(ValueError):
-            grid2D = grids.Grid2DObject(np.ones((2, 4)), np.arange(1, 4), np.arange(1, 3))
+            grids.Grid2DObject(np.ones((2, 4)), np.arange(1, 4), np.arange(1, 3))
 
         with pytest.raises(ValueError):
-            grid2D = grids.Grid2DObject(np.ones((4, 2, 3)), np.arange(1, 4), np.arange(1, 3))
+            grids.Grid2DObject(np.ones((4, 2, 3)), np.arange(1, 4), np.arange(1, 3))
 
         with pytest.raises(ValueError):
-            grid3D = grids.Grid3DObject(2 * np.ones((2, 3)),
+            grids.Grid3DObject(2 * np.ones((2, 3)),
                                     np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
 
         with pytest.raises(ValueError):
-            grid3D = grids.Grid3DObject(2 * np.ones((7, 2, 3)),
+            grids.Grid3DObject(2 * np.ones((7, 2, 3)),
                                     np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
