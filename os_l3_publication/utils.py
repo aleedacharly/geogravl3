@@ -4,7 +4,10 @@
 """Utils module."""
 
 
+import calendar
+import datetime
 import logging
+import numpy as np
 import sys
 from typing import Dict
 from os_l3_publication.global_constants import constants
@@ -63,3 +66,121 @@ def create_logger(config_dict: Dict) -> logging.Logger:
     logger.setLevel(logging_level)
 
     return logger
+
+
+def datetime_to_date_float(date_input):
+    """
+    Convert a date or datetime object (or list/array of them) to a float representing the decimal year format.
+
+    Parameters:
+    ----------
+    date_input : datetime.date, datetime.datetime, list, or numpy.ndarray
+        A single datetime object or a list/array of datetime.date or datetime.datetime objects.
+
+    Returns:
+    -------
+    float or numpy.ndarray
+        A float or NumPy array of floats representing the date(s) in decimal year format.
+        Example: 2025-07-01 → 2025.4986
+    """
+    def to_float(d):
+        year = d.year
+        day_of_year = d.timetuple().tm_yday
+        days_in_year = 366 if calendar.isleap(year) else 365
+        return year + (day_of_year - 1) / days_in_year
+
+    if isinstance(date_input, (list, np.ndarray)):
+        return np.array([to_float(d) for d in date_input])
+    else:
+        return to_float(date_input)
+
+
+def date_float_to_datetime(float_input):
+    """
+    Convert a float or list/array of floats in decimal year format back to a datetime.date object.
+
+    Parameters:
+    ----------
+    float_input : float, list, or numpy.ndarray
+        A single float or a list/array of floats representing the fractional year.
+        Example: 2025.4986 → ~2025-07-01
+
+    Returns:
+    -------
+    datetime.date or numpy.ndarray
+        A datetime.date object (or NumPy array of them) corresponding to the float input.
+        The result is rounded to the nearest calendar day.
+    """
+    def from_float(f):
+        year = int(f)
+        fraction = f - year
+        days_in_year = 366 if calendar.isleap(year) else 365
+        day_of_year = int(round(fraction * days_in_year)) + 1
+        return datetime.date(year, 1, 1) + datetime.timedelta(days=day_of_year - 1)
+
+    if isinstance(float_input, (list, np.ndarray)):
+        return np.array([from_float(f) for f in float_input])
+    else:
+        return from_float(float_input)
+
+
+def standardize_lat_lon_grid(longitudes=None, latitudes=None,
+                             target_lon_format="[-180, 180]",
+                             target_lat_order="ascending"):
+    """
+    Check and reformat longitude and latitude grids to a common format.
+
+    Parameters:
+    ----------
+    longitudes : array-like
+        1D or 2D array of longitude values (can be in 0–360 or -180–180 format).
+    latitudes : array-like
+        1D or 2D array of latitude values (can be in 90 to -90 or -90 to 90 format).
+
+    target_lon_format : str, optional
+        Desired longitude format:
+        - "[-180, 180]" (default)
+        - "[0, 360]"
+
+    target_lat_order : str, optional
+        Desired latitude order:
+        - "ascending"  → from -90 to 90 (default)
+        - "descending" → from 90 to -90
+
+    Returns:
+    -------
+    tuple of np.ndarray
+        (longitudes_fixed, latitudes_fixed)
+
+    Notes:
+    ------
+    - The function converts all input arrays to numpy arrays.
+    - Longitude values are wrapped if needed to match the target format.
+    - Latitude arrays are flipped if their order does not match the target.
+    - Either longitude, latitude, or both can be provided.
+    """
+    longitudes = np.array(longitudes)
+    latitudes = np.array(latitudes)
+
+    # Fix longitude range
+    if target_lon_format == "[0, 360]":
+        longitudes_fixed = np.mod(longitudes, 360)
+    elif target_lon_format == "[-180, 180]":
+        longitudes_fixed = ((longitudes + 180) % 360) - 180
+    else:
+        raise ValueError("Invalid target_lon_format. Use '[0, 360]' or '[-180, 180]'.")
+
+    # Fix latitude order
+    if latitudes.ndim == 1:
+        lat_is_descending = latitudes[0] > latitudes[-1]
+    else:
+        lat_is_descending = latitudes[0, 0] > latitudes[-1, 0]
+
+    if target_lat_order == "ascending" and lat_is_descending:
+        latitudes_fixed = np.flip(latitudes, axis=0)
+    elif target_lat_order == "descending" and not lat_is_descending:
+        latitudes_fixed = np.flip(latitudes, axis=0)
+    else:
+        latitudes_fixed = latitudes
+
+    return longitudes_fixed, latitudes_fixed
