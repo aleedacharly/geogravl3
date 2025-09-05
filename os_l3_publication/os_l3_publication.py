@@ -9,6 +9,9 @@ from json import JSONDecodeError
 import re
 from typing import Dict, Union
 
+import numpy as np
+import datetime as dt
+
 from os_l3_publication.config import Config
 from os_l3_publication.grid_objects import Grid3DObject
 from os_l3_publication.utils import create_logger
@@ -40,7 +43,7 @@ class PipelineResults:
             "grid": None,
         }
 
-    def add(self, category: str, key: str, value: Union[list[SHObject], Grid3DObject]):
+    def add(self, category: str, key: str, value: Union[list[SHObject], Grid3DObject, dict]):
         """
         Add results to the result dictionary.
 
@@ -48,7 +51,8 @@ class PipelineResults:
         ----------
         category (str): Category in which the results fall, either 'shc' or 'grid'
         key (str): Specific key related to the processing step, should be self-explanatory
-        value (list[SHObject], Grid3DObject): Result to be stored, for 'shc' list of SHObjects, for 'grid' Grid3DObject
+        value (list[SHObject], Grid3DObject): Result to be stored, for 'shc' list of SHObjects or dictionary storing
+        different filter results, again as a list of SHObjects, for 'grid' Grid3DObject
         """
         if category not in self.data:
             raise ValueError(f"Unknown category '{category}', must be 'shc' or 'grid'")
@@ -113,18 +117,21 @@ def run_pipeline(*, config_dict: dict):
 
     # filtering with all filters provided in the config file
     if config_dict["optional_settings"]["filter"] is not None:
+        result_filter = {}
         for filter in config_dict["optional_settings"]["filter"]:
             if 'DDK' in filter:
                 print(f"Apply the {filter} filter")
+                filtered_shc = [SHObject(dt.date(2020,1,1), np.ones(3), np.ones(3))] # dummy result
                 # filtered_shc = apply_ddk_filter(result_dict['shc']['unfiltered'], filter)
-                # result_dict['shc'][filter] = filtered_shc
             elif 'Gauss' in filter:
                 filter_width = int(re.fullmatch(r"(Gauss)(\d+)", filter).groups()[1])
                 print(f"Apply the Gaussian filter with filter width of {filter_width} km")
+                filtered_shc = [SHObject(dt.date(2020, 1, 1), np.ones(3), np.ones(3))]  # dummy result
                 # filtered_shc = apply_gauss_filter(result_dict['shc']['unfiltered'], filter_width)
-                # result_dict['shc'][filter] = filtered_shc
             elif 'VDK' in filter:
                 print(f"Apply the {filter} filter")
+                filtered_shc = [SHObject(dt.date(2020, 1, 1), np.ones(3), np.ones(3))]  # dummy result
+            result_filter[filter] = filtered_shc
 
     # replacement of c20
     # tbd
