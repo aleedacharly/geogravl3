@@ -121,7 +121,7 @@ def run_pipeline(*, config_dict: dict):
         for filter in config_dict["optional_settings"]["filter"]:
             if 'DDK' in filter:
                 print(f"Apply the {filter} filter")
-                filtered_shc = [SHObject(dt.date(2020,1,1), np.ones(3), np.ones(3))] # dummy result
+                filtered_shc = [SHObject(dt.date(2020, 1, 1), np.ones(3), np.ones(3))]  # dummy result
                 # filtered_shc = apply_ddk_filter(result_dict['shc']['unfiltered'], filter)
             elif 'Gauss' in filter:
                 filter_width = int(re.fullmatch(r"(Gauss)(\d+)", filter).groups()[1])
