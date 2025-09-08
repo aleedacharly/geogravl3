@@ -429,6 +429,18 @@ def write_nc(
 
 
 def read_shnc_coeff_2_SHObject(filename: str, variable_name: str) -> list[SHObject]:
+    """
+    Read sh coefficients stored in netcdf in the SHNC tool format.
+
+    Parameters
+    ----------
+    filename (str): path to file to be read
+    variable_name (str): Variable name in netcdf file
+
+    Returns
+    -------
+    list_SHObjects (list[SHObjects]): List of the SHObjects read from file. One object per time slice
+    """
     data_nc = read_nc(filename)
     coefficients_shnc = data_nc[variable_name]['value']
     degrees = data_nc['Degree']['value']
