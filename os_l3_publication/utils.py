@@ -125,10 +125,23 @@ def date_float_to_datetime(float_input):
         return from_float(float_input)
 
 
-def datetime_from_nc_time(time_values: Union[np.ndarray, float], time_attributes: Dict) -> Union[np.ndarray, dt.date]:
+def datetime_from_nc_time(time_values: Union[np.ndarray, list, float], time_attributes: Dict) \
+                            -> Union[np.ndarray, dt.date]:
+    """
+    Return the time variable read from a netcdf file in common datetime format.
 
-    def transform(time_value:float, time_attributes: Dict) -> dt.date:
-        if 'days since' in  time_attributes['units']:
+    Parameters
+    ----------
+    time_values(Union[np.ndarray, list, float]): Either array, list, or float of the time value(s)
+    time_attributes (Dict): Attribute list returned by read_nc function of the time variable
+
+    Returns
+    -------
+    array of or single datetime object
+
+    """
+    def transform(time_value: float, time_attributes: Dict) -> dt.date:
+        if 'days since' in time_attributes['units']:
             time_units_split = re.split(r' |-|T', time_attributes['units'])
             start_date = dt.date(int(time_units_split[2]), int(time_units_split[3]), int(time_units_split[4]))
             date = start_date + dt.timedelta(int(time_value))
@@ -146,6 +159,7 @@ def datetime_from_nc_time(time_values: Union[np.ndarray, float], time_attributes
         return np.array([transform(f, time_attributes) for f in time_values])
     else:
         return transform(time_values, time_attributes)
+
 
 def standardize_lat_lon_grid(longitudes=None, latitudes=None,
                              target_lon_format="[-180, 180]",
