@@ -6,13 +6,16 @@
 """IO functions for os_l3_publication package."""
 
 import datetime as dt
+from typing import Union
 
 import numpy as np
 from .io import read_gfc, SHObject
 from .utils import datetime_to_date_float
 
 
-def get_gia_model(filename: str, max_degree: int, dates: list[dt.datetime]) -> list[SHObject]:
+def get_gia_model(filename: str, max_degree: int,
+                  dates: Union[np.ndarray[dt.datetime], list[dt.datetime],
+                               np.ndarray[dt.date], list[dt.date]]) -> list[SHObject]:
     """
     Load GIA model given in trends [m/year] and expand to accumulated GIA rates.
 
