@@ -58,7 +58,7 @@ class TestUtils:
 
     def test_datetime_to_date_float_list(self):
         """Test that a list of datetime.date objects is converted to a NumPy array of floats."""
-        dates = [dt.date(2025, 1, 1), datetime.date(2025, 12, 31)]
+        dates = [dt.date(2025, 1, 1), dt.date(2025, 12, 31)]
         result = datetime_to_date_float(dates)
         assert isinstance(result, np.ndarray)
         assert result.shape == (2,)
