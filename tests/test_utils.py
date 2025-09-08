@@ -5,11 +5,12 @@
 # FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
 """Tests for utils module."""
 
-
-import datetime
+import datetime as dt
 import numpy as np
 import pytest
-from os_l3_publication.utils import get_constant,print_constant,datetime_to_date_float,date_float_to_datetime,standardize_lat_lon_grid
+from os_l3_publication.utils import get_constant, print_constant, datetime_to_date_float, date_float_to_datetime, \
+    standardize_lat_lon_grid, datetime_from_nc_time
+
 
 class TestUtils:
     """Tests for `utils` module in `os_l3_publication`."""
@@ -51,13 +52,13 @@ class TestUtils:
     # ---------- datetime_to_date_float ----------
     def test_datetime_to_date_float_single(self):
         """Test that a single datetime.date is converted to the correct decimal year float."""
-        d = datetime.date(2025, 7, 1)
+        d = dt.date(2025, 7, 1)
         result = datetime_to_date_float(d)
         assert abs(result - 2025.5) < 0.01
 
     def test_datetime_to_date_float_list(self):
         """Test that a list of datetime.date objects is converted to a NumPy array of floats."""
-        dates = [datetime.date(2025, 1, 1), datetime.date(2025, 12, 31)]
+        dates = [dt.date(2025, 1, 1), datetime.date(2025, 12, 31)]
         result = datetime_to_date_float(dates)
         assert isinstance(result, np.ndarray)
         assert result.shape == (2,)
@@ -69,7 +70,7 @@ class TestUtils:
         """Test that a single float in decimal year format converts back to a datetime.date."""
         f = 2025.5
         result = date_float_to_datetime(f)
-        assert isinstance(result, datetime.date)
+        assert isinstance(result, dt.date)
         assert result.year == 2025
 
     def test_date_float_to_datetime_list(self):
@@ -77,12 +78,12 @@ class TestUtils:
         floats = [2025.0, 2025.997]
         result = date_float_to_datetime(floats)
         assert isinstance(result, np.ndarray)
-        assert all(isinstance(d, datetime.date) for d in result)
-        assert result[0] == datetime.date(2025, 1, 1)
+        assert all(isinstance(d, dt.date) for d in result)
+        assert result[0] == dt.date(2025, 1, 1)
 
     def test_date_float_to_datetime_roundtrip(self):
         """Test round-trip conversion: date → float → date returns the original date (including leap years)."""
-        d = datetime.date(2024, 2, 29)  # leap year case
+        d = dt.date(2024, 2, 29)  # leap year case
         f = datetime_to_date_float(d)
         d2 = date_float_to_datetime(f)
         assert d2 == d
@@ -123,4 +124,37 @@ class TestUtils:
         lats = np.array([-90, 0, 90])
         with pytest.raises(ValueError):
             standardize_lat_lon_grid(lons, lats, target_lon_format="[100,200]")
+
+
+    def test_datetime_from_nc_time(self):
+        """ Test the function to transform the time in nc file to datetime """
+
+        # Test 'days since'
+        time_value = 0
+        time_attributes = {'units': 'days since 2000-1-1 00:00:00'}
+        date = (datetime_from_nc_time(time_value, time_attributes))
+        assert date == dt.date(2000,1,1)
+
+        time_value = [10, 20]
+        date = (datetime_from_nc_time(time_value, time_attributes))
+        assert date[0] == dt.date(2000,1,11)
+        assert date[1] == dt.date(2000, 1, 21)
+
+        # Test 'day as '
+        time_value = 20000101
+        time_attributes = {'units': 'day as %Y%m%d.%f'}
+        date = (datetime_from_nc_time(time_value, time_attributes))
+        assert date == dt.date(2000, 1, 1)
+
+        time_value = np.array([20000131, 20100503])
+        date = (datetime_from_nc_time(time_value, time_attributes))
+        assert date[0] == dt.date(2000, 1, 31)
+        assert date[1] == dt.date(2010, 5, 3)
+
+        # Test ValueError
+        time_attributes = {'units': 'seconds since 2000-1-1 00:00:00'}
+        time_value = 100
+        with pytest.raises(ValueError):
+            date = (datetime_from_nc_time(time_value, time_attributes))
+
 

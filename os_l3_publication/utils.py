@@ -5,11 +5,12 @@
 
 
 import calendar
-import datetime
+import datetime as dt
 import logging
 import numpy as np
 import sys
-from typing import Dict
+from typing import Dict, Union
+import re
 from os_l3_publication.global_constants import constants
 
 
@@ -107,8 +108,8 @@ def date_float_to_datetime(float_input):
 
     Returns:
     -------
-    datetime.date or numpy.ndarray
-        A datetime.date object (or NumPy array of them) corresponding to the float input.
+    dat.date or numpy.ndarray
+        A dt.date object (or NumPy array of them) corresponding to the float input.
         The result is rounded to the nearest calendar day.
     """
     def from_float(f):
@@ -116,13 +117,35 @@ def date_float_to_datetime(float_input):
         fraction = f - year
         days_in_year = 366 if calendar.isleap(year) else 365
         day_of_year = int(round(fraction * days_in_year)) + 1
-        return datetime.date(year, 1, 1) + datetime.timedelta(days=day_of_year - 1)
+        return dt.date(year, 1, 1) + dt.timedelta(days=day_of_year - 1)
 
     if isinstance(float_input, (list, np.ndarray)):
         return np.array([from_float(f) for f in float_input])
     else:
         return from_float(float_input)
 
+
+def datetime_from_nc_time(time_values: Union[np.ndarray, float], time_attributes: Dict) -> Union[np.ndarray, dt.date]:
+
+    def transform(time_value:float, time_attributes: Dict) -> dt.date:
+        if 'days since' in  time_attributes['units']:
+            time_units_split = re.split(r' |-|T', time_attributes['units'])
+            start_date = dt.date(int(time_units_split[2]), int(time_units_split[3]), int(time_units_split[4]))
+            date = start_date + dt.timedelta(int(time_value))
+        elif 'day as %Y%m%d.%f' in time_attributes['units']:
+            year_t = int(np.floor(time_value / 10000))
+            month_t = int(np.floor((time_value - year_t * 10000) / 100))
+            day_t = int(np.floor((time_value - year_t * 10000 - month_t * 100)))
+            date = dt.date(year_t, month_t, day_t)
+        else:
+            raise ValueError('Unknown time definition in netcdf file. '
+                             'Only "days since refdate" and "day as %Y%m%d.%f" covered')
+        return date
+
+    if isinstance(time_values, (list, np.ndarray)):
+        return np.array([transform(f, time_attributes) for f in time_values])
+    else:
+        return transform(time_values, time_attributes)
 
 def standardize_lat_lon_grid(longitudes=None, latitudes=None,
                              target_lon_format="[-180, 180]",
