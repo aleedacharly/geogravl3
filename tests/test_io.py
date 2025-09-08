@@ -85,14 +85,14 @@ class TestIO:
         assert sh_object.date == dt.datetime(2018, 6, 15, 12, 0)
         assert sh_object.cnm.shape == (97, 97)
         assert sh_object.snm.shape == (97, 97)
-        assert sh_object.cnm[1,0] == sh_object.snm[1,0]
+        assert sh_object.cnm[1, 0] == sh_object.snm[1, 0]
 
-        sh_object = osio.read_gfc(file_name, max_degree = 60)
+        sh_object = osio.read_gfc(file_name, max_degree=60)
         assert sh_object.cnm.shape == (61, 61)
         assert sh_object.snm.shape == (61, 61)
 
         file_name = 'def/gia/ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc'
-        sh_object = osio.read_gfc(file_name, max_degree = None)
+        sh_object = osio.read_gfc(file_name, max_degree=None)
         assert isinstance(sh_object, osio.SHObject)
         assert sh_object.date == dt.datetime(2010, 1, 1, 0, 0)
         assert sh_object.cnm.shape == (257, 257)
@@ -219,7 +219,7 @@ class TestIO:
         with pytest.raises(FileNotFoundError):
             osio.read_grid_definition(nonexistent_file)
 
-    def test_read_lowdegree_coefficients(self)  -> None:
+    def test_read_lowdegree_coefficients(self) -> None:
         """
         Tests the `read_lowdegree_coefficients` function by verifying that the data read from the file contains the
         expected number of records and that the first elements of the returned lists match predetermined values.
@@ -245,10 +245,10 @@ class TestIO:
         assert dt.datetime.date(dates[0]).year == 2002
         assert dt.datetime.date(dates[0]).month == 4
         assert dt.datetime.date(dates[0]).day == 5
-        assert c20[0] == pytest.approx( -0.484165144297*10**-3)
-        assert c30[0] == pytest.approx(0.957283065790*10**-6)
-        assert c21[0] == pytest.approx(-.234301737521*10**-9)
-        assert s21[0] == pytest.approx(0.137781183935*10**-8)
+        assert c20[0] == pytest.approx(-0.484165144297 * 10 ** -3)
+        assert c30[0] == pytest.approx(0.957283065790 * 10 ** -6)
+        assert c21[0] == pytest.approx(-.234301737521 * 10 ** -9)
+        assert s21[0] == pytest.approx(0.137781183935 * 10 ** -8)
 
     def test_read_nc_(self):
         """
@@ -323,8 +323,6 @@ class TestIO:
         assert mask.grid[90, 0] == False
         assert mask.grid[159, 98] == True
 
-
-
     def test_read_load_love_numbers(self) -> None:
         """
         Tests the function `read_load_love_numbers` from the `osio` module to ensure it reads Load Love numbers from a
@@ -370,12 +368,33 @@ class TestIO:
         - Non-matching shapes of cnm and snm raises a `ValueError`.
         - class function get_max_degree returns correct value
         """
-        shc = SHObject(dt.date(2020,1,1), np.ones((3,3)), np.ones((3,3)))
-        assert shc.date == dt.date(2020,1,1)
-        np.testing.assert_array_equal(shc.cnm, np.ones((3,3)))
-        np.testing.assert_array_equal(shc.snm, np.ones((3,3)))
+        shc = SHObject(dt.date(2020, 1, 1), np.ones((3, 3)), np.ones((3, 3)))
+        assert shc.date == dt.date(2020, 1, 1)
+        np.testing.assert_array_equal(shc.cnm, np.ones((3, 3)))
+        np.testing.assert_array_equal(shc.snm, np.ones((3, 3)))
 
         with pytest.raises(ValueError):
-            SHObject(dt.date(2020,1,1), np.ones((2,2)), np.ones((3,3)))
+            SHObject(dt.date(2020, 1, 1), np.ones((2, 2)), np.ones((3, 3)))
 
         assert shc.get_max_degree() == 2
+
+
+    def test_read_shnc_coeff_2_shobject(self):
+        """
+        Test the reading function for old SHNC tools netcdf file for sh coefficients
+
+        The test checks the following conditions:
+        - The date is stored correctly.
+        - cnm and snm are stored correctly
+        """
+        testfile = 'tests/test_data/ICE-6G_D-STOKES_GraceApprox.sh.nc'
+        gia_SHObject = osio.read_shnc_coeff_2_SHObject(testfile, 'GIA')[0]
+        assert gia_SHObject.date == dt.date(2000,1,1)
+        assert gia_SHObject.cnm[0,0] == 0
+        assert gia_SHObject.cnm[5,20] == 0
+        assert gia_SHObject.snm[0,0] == 0
+        assert gia_SHObject.snm[10,0] == 0
+        assert gia_SHObject.snm[5, 20] == 0
+
+        assert gia_SHObject.cnm[4,2] == pytest.approx(-.559333827000E-11, 10**(-13))
+        assert gia_SHObject.snm[4,2] == pytest.approx(0.521413944000E-12, 10**(-13))

@@ -13,6 +13,7 @@ from typing import Union, Tuple, List
 import numpy as np
 from netCDF4 import Dataset
 from .grid_objects import Grid2DObject
+from .utils import datetime_from_nc_time
 
 
 class SHObject:
@@ -425,3 +426,33 @@ def write_nc(
             var[:] = var_data
             var.units = var_unit
     return
+
+
+def read_shnc_coeff_2_SHObject(filename: str, variable_name: str) -> list[SHObject]:
+    data_nc = read_nc(filename)
+    coefficients_shnc = data_nc[variable_name]['value']
+    degrees = data_nc['Degree']['value']
+    orders = data_nc['Order']['value']
+    time = datetime_from_nc_time(data_nc['time']['value'], data_nc['time']['attributes'])
+    if not isinstance(time, (list, np.ndarray)):
+        time = [time]
+    max_degree = np.max(data_nc['Degree']['value'])
+
+    list_SHObjects = []
+    for i in range(len(time)):
+        date = time[i]
+        cnm = np.zeros((max_degree + 1, max_degree + 1))
+        snm = np.zeros((max_degree + 1, max_degree + 1))
+        coeff = coefficients_shnc[i, :, :]
+        for i in range(max_degree + 1):
+            for j in range(max_degree + 1):
+                d = degrees[i, j]
+                o = orders[i, j]
+                if j >= i:
+                    cnm[d, o] = coeff[i, j]
+                else:
+                    snm[d, o] = coeff[i, j]
+
+        list_SHObjects.append(SHObject(date, cnm, snm))
+
+    return list_SHObjects
