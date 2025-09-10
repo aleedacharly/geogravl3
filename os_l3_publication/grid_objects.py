@@ -1,0 +1,229 @@
+#!/usr/bin/env python
+
+# SPDX-License-Identifier: EUPL-1.2
+# FileType: SOURCE
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+"""
+Grid objects for working with 2D and 3D gridded data.
+
+This module defines:
+- GridBase: a base class with lat/lon coordinate handling
+- Grid2DObject: 2D grids [nlat, nlon]
+- Grid3DObject: 3D grids [ntime, nlat, nlon] with time axis
+"""
+
+import numpy as np
+from abc import ABC
+
+
+class GridBase(ABC):
+    """
+    Base class for grid objects with lat/lon coordinates.
+
+    Attributes
+    ----------
+    grid : np.ndarray
+        A 2D array containing the grid [n x m].
+    lon : np.ndarray
+        A 1D array containing the longitude coordinates [m].
+    lat : np.ndarray
+        A 1D array containing the latitude coordinates [n].
+    """
+
+    def __init__(self, grid: np.ndarray, lon: np.ndarray, lat: np.ndarray) -> None:
+        """
+        Initialize an GridBase instance with grids and coordinates.
+
+        Args:
+            grid (np.ndarray): A 2D array containing the grid [n x m].
+            lon (np.ndarray): A 1D array containing the longitude coordinates [m].
+            lat (np.ndarray): A 1D array containing the latitude coordinates [n].
+
+        Attributes:
+            grid (np.ndarray): The grid.
+            lon (np.ndarray): The longitude coordiantes of the grid
+            lat (np.ndarray): the latitude coordinates of the grid
+
+        Raises:
+            ValueError: If the dimensions are not fitting together
+        """
+        self.grid = grid
+        self.lon = lon
+        self.lat = lat
+
+        # Validate lon/lat dimensions
+        if grid.shape[-1] != lon.shape[0] or grid.shape[-2] != lat.shape[0]:
+            raise ValueError(
+                f"Grid shape {grid.shape} does not match "
+                f"lat ({lat.shape[0]}) and lon ({lon.shape[0]}) lengths"
+            )
+
+    # ----------------
+    # Comparison helpers
+    # ----------------
+    def same_coords(self, other: "GridBase") -> bool:
+        """
+        Compare if this grid has the same lat/lon coordinates as another.
+
+        Works for both 2D<->2D, 3D<->3D, and 2D<->3D.
+
+        Returns
+        -------
+        Bool: True if same coordinates, False else
+        """
+        return (
+            np.array_equal(self.lat, other.lat)
+            and np.array_equal(self.lon, other.lon)
+        )
+
+    # Convenience properties
+    @property
+    def nlat(self) -> int:
+        """
+        Length of latitude array.
+
+        Returns
+        -------
+        int: lengths of latitude array
+        """
+        return self.lat.shape[0]
+
+    @property
+    def nlon(self) -> int:
+        """
+        Length of longitude array.
+
+        Returns
+        -------
+        int: lengths of longitude array
+        """
+        return self.lon.shape[0]
+
+    @property
+    def shape(self) -> tuple[int, ...]:
+        """
+        Shape of grid in longitude and latitude dimension.
+
+        Returns
+        -------
+        tuple(int,int): (lengths of latitude array, lengths of longitude array)
+        """
+        return self.grid.shape
+
+
+class Grid2DObject(GridBase):
+    """
+    Represents 2D grids and associated coordinates.
+
+    Attributes
+    ----------
+    grid : np.ndarray
+        A 2D array containing the grid [n x m].
+    lon : np.ndarray
+        A 1D array containing the longitude coordinates [m].
+    lat : np.ndarray
+        A 1D array containing the latitude coordinates [n].
+    """
+
+    def __init__(self, grid: np.ndarray, lon: np.ndarray, lat: np.ndarray) -> None:
+        """
+        Initialize an Grid2DObject instance with grids and coordinates.
+
+        Args:
+            grid (np.ndarray): A 2D array containing the grid [n x m].
+            lon (np.ndarray): A 1D array containing the longitude coordinates [m].
+            lat (np.ndarray): A 1D array containing the latitude coordinates [n].
+
+        Attributes:
+            grid (np.ndarray): The grid.
+            lon (np.ndarray): The longitude coordiantes of the grid
+            lat (np.ndarray): the latitude coordinates of the grid
+
+        Raises:
+            ValueError: If the dimensions are not fitting together
+        """
+        if grid.ndim != 2:
+            raise ValueError(f"Grid2DObject expects 2D grid, got {grid.ndim}D")
+        super().__init__(grid, lon, lat)
+
+
+class Grid3DObject(GridBase):
+    """
+    Represents 3D grids and associated coordinates.
+
+    Attributes
+    ----------
+    grid : np.ndarray
+        A 2D array containing the grid [t x n x m].
+    dates : np.ndarray
+        A 1D array containing the dates, as datetime.date objects, corresponding to the data [t].
+    lon : np.ndarray
+        A 1D array containing the longitude coordinates [m].
+    lat : np.ndarray
+        A 1D array containing the latitude coordinates [n].
+    """
+
+    def __init__(self, grid: np.ndarray, dates: np.ndarray, lon: np.ndarray, lat: np.ndarray) -> None:
+        """
+        Initialize an Grid2DObject instance with grid, coordinates, and dates.
+
+        Args:
+            grid (dt.date): A 2D array containing the grid [t x n x m].
+            dates (np.ndarray): A 1D array containing the dates of the grid [t].
+            lon (np.ndarray): A 1D array containing the longitude coordinates [m].
+            lat (np.ndarray): A 1D array containing the latitude coordinates [n].
+
+        Attributes:
+            grid (np.ndarray): The grid.
+            lon (np.ndarray): The longitude coordinates of the grid
+            lat (np.ndarray): the latitude coordinates of the grid
+
+        Raises:
+            ValueError: If the dimensions are not fitting together
+        """
+        if grid.ndim != 3:
+            raise ValueError(f"Grid3DObject expects 3D grid, got {grid.ndim}D")
+
+        if grid.shape[0] != dates.shape[0]:
+            raise ValueError(
+                f"Time dimension mismatch: grid time={grid.shape[0]}, dates={dates.shape[0]}"
+            )
+
+        super().__init__(grid, lon, lat)
+        self.dates = dates
+
+    # Extra comparison for time dimension
+    def same_time(self, other: "Grid3DObject") -> bool:
+        """
+        Compare if two 3D grids have the same time coordinates.
+
+        Returns
+        -------
+        Bool: True if same time array, False else
+        """
+        return np.array_equal(self.dates, other.dates)
+
+    def same_grid(self, other: "Grid3DObject") -> bool:
+        """
+        Compare if two 3D grids have the same coordinates in all dimensions(lat, lon, time).
+
+        Returns
+        -------
+        Bool: True if same dimension, False else
+        """
+        return (
+            np.array_equal(self.lat, other.lat)
+            and np.array_equal(self.lon, other.lon)
+            and np.array_equal(self.dates, other.dates)
+        )
+
+    @property
+    def ntime(self) -> int:
+        """
+        Length of time array.
+
+        Returns
+        -------
+        int: lengths of time array
+        """
+        return self.dates.shape[0]

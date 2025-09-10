@@ -1,0 +1,8 @@
+{
+    "default_settings": {
+        "input_folder":  "tests/test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered",
+        "output_folder": "tests/output"
+    },
+    "optional_settings": {
+    }
+}
