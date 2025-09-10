@@ -7,6 +7,13 @@
 =======
 History
 =======
+0.1.3 (2025-09-10)
+-----------------
+* Define def with default auxillary input fields
+* adapt config to need of main function
+* add GIA correction
+* add utils functions for time
+* add additional tests to raise test coverage
 
 0.1.2 (2025-09-02)
 ------------------

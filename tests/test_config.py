@@ -15,7 +15,9 @@ from copy import deepcopy
 class TestConfig(unittest.TestCase):
     root_path = None
     config_file = None
+    config_file_minimum = None
     configuration = None
+    configuration_minimum = None
     output_data_path = None
 
     @classmethod
@@ -34,6 +36,9 @@ class TestConfig(unittest.TestCase):
 
         cls.config_file = os.path.abspath(f"{cls.root_path}tests/test_data/default_config.json")
         cls.configuration = load_configuration(path=cls.config_file)
+
+        cls.config_file_minimum = os.path.abspath(f"{cls.root_path}tests/test_data/minimum_config.json")
+        cls.configuration_minimum = load_configuration(path=cls.config_file_minimum)
 
         cls.configuration['default_settings']['output_folder'] = (
             os.path.abspath(os.path.join(cls.root_path, "tests/temp_results")))
@@ -66,21 +71,24 @@ class TestConfig(unittest.TestCase):
         Test the validation and default handling of the 'grid' field in the configuration settings.
 
         This test ensures that:
-        1. The default value of 'grid' points to `"tests/test_data/grid_parameters_360x180.dat"`.
+        1. The default value of 'grid' points to `"def/grid/grid_parameters_360x180.dat"`.
         2. An empty value for 'grid' raises a `ValueError`.
         3. A grid file with an invalid grid type raises a `ValueError`.
         4. A grid file with missing required keys raises a `ValueError`.
+        5. 'grid' missing in minimum_config, default set to `"def/grid/grid_parameters_360x180.dat"`.
 
         Test Cases:
             - **Default value check**: Verifies that the default value of 'grid' points to the correct grid definition file.
             - **Empty value check**: Ensures that an empty string for 'grid' raises a `ValueError`.
             - **Invalid grid type check**: Ensures that a grid file with an incorrect grid type raises a `ValueError`.
             - **Missing key check**: Ensures that a grid file missing required keys raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['grid'] == "tests/test_data/grid_parameters_360x180.dat"
+        assert config['optional_settings']['grid'] == "def/grid/grid_parameters_360x180.dat"
 
         # Test invalid value
         config['optional_settings']['grid'] = ""
@@ -97,6 +105,9 @@ class TestConfig(unittest.TestCase):
         with pytest.raises(ValueError):
             Config(**config)
 
+        # Test default setting
+        assert config_minimum['optional_settings']['grid'] == "def/grid/grid_parameters_360x180.dat"
+
     def testLoveNumbers(self):
         """
         Test the validation and default handling of the 'love_numbers' field in the configuration settings.
@@ -105,22 +116,35 @@ class TestConfig(unittest.TestCase):
         1. The default value of 'love_numbers' is correctly set to
            `"tests/test_data/Load_Love2_CF.dat"`.
         2. An empty value for 'love_numbers' raises a `ValueError`.
-        3. A file path with an incorrect extension (not `.dat`) raises a `ValueError`.
+        3. None string value for 'love_numbers' raises a `ValueError`.
+        4. A file path with an incorrect extension (not `.dat`) raises a `ValueError`.
+        5. File does not exist at the path raises  a `ValueError`.
+        6. 'love_numbers' missing in minimum_config, default set to `"tests/test_data/Load_Love2_CF.dat"`.
 
         Test Cases:
             - **Default value check**: Verifies that the default value of 'love_numbers'
             points to the correct file path.
             - **Empty value check**: Ensures that an empty string for 'love_numbers' raises a `ValueError`.
+            - **Invalid value check**: Ensures that a non string for 'love_numbers' raises a `ValueError`.
             - **Invalid file type check**: Ensures that a file path with an invalid extension (e.g., `.nc`)
             raises a `ValueError`.
+            - **Invalid file path**: Ensures that a non-existing file raises a 'ValueError'
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
+
         """
         config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['love_numbers'] == "tests/test_data/Load_Love2_CF.dat"
+        assert config['optional_settings']['love_numbers'] == "def/love/Load_Love2_CF.dat"
 
         # Test invalid value
         config['optional_settings']['love_numbers'] = ""
+        with pytest.raises(ValueError):
+            Config(**config)
+
+        # Test invalid value
+        config['optional_settings']['love_numbers'] = 1235
         with pytest.raises(ValueError):
             Config(**config)
 
@@ -131,6 +155,16 @@ class TestConfig(unittest.TestCase):
             Config(**config)
         assert "love_numbers must point to a file with a '.dat' extension." in str(excinfo.value)
 
+        # File does not exist at given location
+        config['optional_settings']['love_numbers'] = \
+            "def/Load_Love2_CF.dat"
+        with pytest.raises(ValueError) as excinfo:
+            Config(**config)
+        assert "love_numbers file does not exist at the provided path:" in str(excinfo.value)
+
+        # Test default setting
+        assert config_minimum['optional_settings']['love_numbers'] == "def/love/Load_Love2_CF.dat"
+
     def testLowdegreeCoefficients(self):
         """
         Test the validation and default handling of the 'lowdegree_coefficients' field in the configuration settings.
@@ -138,22 +172,47 @@ class TestConfig(unittest.TestCase):
         This test ensures that:
         1. The default value of 'lowdegree_coefficients' is correctly set to
            `"tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat"`.
+        2. None returns none
         2. An empty value for 'lowdegree_coefficients' raises a `ValueError`.
-        3. A file path with an incorrect extension (not `.dat`) raises a `ValueError`.
+        3. A non string for 'lowdegree_coefficients' raises a `ValueError`.
+        4. A file path with an incorrect extension (not `.dat`) raises a `ValueError`.
+        5. File does not exist at the path raises  a `ValueError`.
+        6. 'lowdegree_coefficients' missing in minimum_config, default set to `None`.
 
         Test Cases:
             - **Default value check**: Verifies that the default value of 'lowdegree_coefficients' is the correct file path.
             - **Empty value check**: Ensures that an empty string for 'lowdegree_coefficients' raises a `ValueError`.
             - **Invalid file type check**: Verifies that a file path with an incorrect extension (e.g., `.nc`) raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
         assert (config['optional_settings']['lowdegree_coefficients'] ==
                 "tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat")
 
+        # Test Nones
+        config['optional_settings']['lowdegree_coefficients'] = None
+        instance = Config(**config)
+        assert instance.optional_settings.lowdegree_coefficients == None
+
+        config['optional_settings']['lowdegree_coefficients'] = "none"
+        instance = Config(**config)
+        assert instance.optional_settings.lowdegree_coefficients == None
+
         # Test invalid value
         config['optional_settings']['lowdegree_coefficients'] = ""
+        with pytest.raises(ValueError):
+            Config(**config)
+
+        # Test type
+        config['optional_settings']['lowdegree_coefficients'] = 1234
+        with pytest.raises(ValueError):
+            Config(**config)
+
+        # File does not exist at given location
+        config['optional_settings']['lowdegree_coefficients'] = "tests/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat"
         with pytest.raises(ValueError):
             Config(**config)
 
@@ -164,24 +223,46 @@ class TestConfig(unittest.TestCase):
             Config(**config)
         assert "lowdegree_coefficients must point to a file with a '.dat' extension." in str(excinfo.value)
 
+        # Test default setting
+        assert config_minimum['optional_settings']['lowdegree_coefficients'] == None
+
     def testFilter(self):
         """
         Test the validation and default handling of the 'filter' field in the configuration settings.
 
         This test ensures that:
         1. The default value of 'filter' is correctly set to `["DDK3"]`.
-        2. A valid list of filter values such as ["DDK2", "VDK7"] is accepted.
-        3. A list with all valid DDK and VDK values (1-8) is accepted.
-        4. A list with a valid GaussXXX value (e.g. ["Gauss15"]) is accepted.
-        5. An empty list results in None.
-        6. A list containing only "None" (case-insensitive) results in None.
-        7. Combining "None" with any other valid value raises a ValueError.
-        8. Wrong inputs lead to ValueErrors
+        2. None returns none
+        3. A valid list of filter values such as ["DDK2", "VDK7"] is accepted.
+        4. A list with all valid DDK and VDK values (1-8) is accepted.
+        5. A list with a valid GaussXXX value (e.g. ["Gauss15"]) is accepted.
+        6. An empty list results in None.
+        7. A list containing only "None" (case-insensitive) results in None.
+        8. Combining "None" with any other valid value raises a ValueError.
+        9. Wrong inputs lead to ValueErrors
+        10. 'filter' missing in minimum_config, default set to `None`.
+
+        Test Cases:
+            - **Default value check**: Verifies that the default value of 'filter' is correct
+            - **Shape check**: Verifies that a list of values is accepted
+            - **Value check 1**: Verifies that only valid values for DDK and VDK are accepted
+            - **Value check 2**: Verifies that only valid values for Gaussian filter are accepted
+            - **Empty value check 1**: Ensures that an empty list for 'filter' results in None.
+            - **Empty value check 2**: Ensures that a list of 'None's for 'filter' results in None.
+            - **Invalid value check1**: Verifies that a list of valid entries and None raises a `ValueError`.
+            - **Invalid value check2**: Verifies that an invalid entry raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
         assert config['optional_settings']['filter'] == ["DDK3"]
+
+        # Test Nones
+        config['optional_settings']['filter'] = None
+        instance = Config(**config)
+        assert instance.optional_settings.filter == None
 
         # Test valid values list
         config['optional_settings']['filter'] = ["DDK2", "VDK7"]
@@ -235,6 +316,9 @@ class TestConfig(unittest.TestCase):
         with pytest.raises(ValueError):
             Config(**config)
 
+        # Test default setting
+        assert config_minimum['optional_settings']['filter'] == None
+
     def testGiaModel(self):
         """
         Test the validation and default handling of the 'gia_model' field in the configuration settings.
@@ -242,20 +326,26 @@ class TestConfig(unittest.TestCase):
         This test ensures that:
         1. The default value of 'gia_model' is correctly set to "Ice6G".
         2. A `None` value for 'gia_model' is properly handled and results in `None`.
+        3. 'gia_model' missing in minimum_config, default set to `None`.
 
         Test Cases:
             - **Default value check**: Verifies that the default value of 'gia_model' is set to `"Ice6G"`.
             - **Valid value check**: Ensures that when 'gia_model' is set to `None`, it correctly results in `None`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['gia_model'] == "Ice6G"
+        assert config['optional_settings']['gia_model'] == "def/gia/ICE-6G_D-STOKES_GraceApprox.sh.nc"
 
         # Test valid value
         config['optional_settings']['gia_model'] = None
         instance = Config(**config)
         assert instance.optional_settings.gia_model is None
+
+        # Test default setting
+        assert config_minimum['optional_settings']['gia_model'] == None
 
     def testEarthquake(self):
         """
@@ -266,6 +356,8 @@ class TestConfig(unittest.TestCase):
         2. Valid 'earthquake' values, representing years, are accepted and correctly assigned.
         3. An empty list for 'earthquake' results in `None`, indicating no earthquake years.
         4. Invalid earthquake years, not in the allowed set, trigger a `ValueError`.
+        5. 'earthquake' missing in minimum_config, default set to `None`.
+
 
         Test Cases:
             - **Default value check**: Verifies that the default 'earthquake' values are set to `["2004", "2010"]`.
@@ -275,11 +367,13 @@ class TestConfig(unittest.TestCase):
             `["2011", "2010", "2004"]`, are accepted.
             - **Empty list check**: Verifies that an empty list for 'earthquake' sets the value to `None`.
             - **Invalid value check**: Ensures that an invalid earthquake year, like `"2017"`, raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['earthquake'] == ["2004","2010"]
+        assert config['optional_settings']['earthquake'] == ["2004", "2010"]
 
         # Test valid value
         config['optional_settings']['earthquake'] = ["2011"]
@@ -301,6 +395,9 @@ class TestConfig(unittest.TestCase):
         with pytest.raises(ValueError):
             Config(**config)
 
+        # Test default setting
+        assert config_minimum['optional_settings']['earthquake'] == None
+
     def testTimeMean(self):
         """
         Test the validation and default handling of the 'time_mean' field in the configuration settings.
@@ -309,6 +406,8 @@ class TestConfig(unittest.TestCase):
         1. The default value of 'time_mean' is correctly set to "2002/04".
         2. Valid 'time_mean' values, in the format YYYY/MM and YYYY/MM-YYYY/MM, are accepted.
         3. Invalid 'time_mean' values, including incorrect formats and out-of-range dates, trigger a `ValueError`.
+        4. 'time_mean' missing in minimum_config, default set to "2002/04-2020/03".
+
 
         Test Cases:
             - **Default value check**: Verifies that the default 'time_mean' is set to `"2002/04"`.
@@ -320,11 +419,13 @@ class TestConfig(unittest.TestCase):
             like `"2024/12"`, raises a `ValueError`.
             - **Out-of-range month check**: Ensures that a 'time_mean' value with an invalid month, such as
             `"2002/03"`, raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['time_mean'] == "2002/04"
+        assert config['optional_settings']['time_mean'] == "2002/04-2020/03"
 
         # Test valid value
         config['optional_settings']['time_mean'] = "2018/05"
@@ -342,7 +443,7 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
         # Test invalid value
-        config['optional_settings']['time_mean'] = "2024/12"
+        config['optional_settings']['time_mean'] = "3000/12"
         with pytest.raises(ValueError):
             Config(**config)
 
@@ -350,6 +451,19 @@ class TestConfig(unittest.TestCase):
         config['optional_settings']['time_mean'] = "2002/03"
         with pytest.raises(ValueError):
             Config(**config)
+
+        # Test invalid value
+        config['optional_settings']['time_mean'] = "2002/04-3000/01"
+        with pytest.raises(ValueError):
+            Config(**config)
+
+        # Test invalid value
+        config['optional_settings']['time_mean'] = "2000/04-2020/01"
+        with pytest.raises(ValueError):
+            Config(**config)
+
+        # Test default setting
+        assert config_minimum['optional_settings']['time_mean'] == "2002/04-2020/03"
 
     def testMaxDegree(self):
         """
@@ -360,6 +474,8 @@ class TestConfig(unittest.TestCase):
         2. Valid values for 'max_degree' are correctly processed and accepted.
         3. Invalid values for 'max_degree', such as negative numbers, raise a `ValueError`.
         4. An empty or "None" value is correctly handled by reverting to the default value of 96.
+        5. 'max_degree' missing in minimum_config, default set to "96".
+
 
         Test Cases:
             - **Default value check**: Verifies that the default 'max_degree' is set to `96`.
@@ -367,9 +483,11 @@ class TestConfig(unittest.TestCase):
               is accepted and correctly set.
             - **Invalid value check**: Ensures that setting 'max_degree' to a negative integer triggers a `ValueError`.
             - **Empty value check**: Verifies that an empty string (or "None") for 'max_degree' defaults back to `96`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
 
         config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
         assert config['optional_settings']['max_degree'] == 96
@@ -389,6 +507,9 @@ class TestConfig(unittest.TestCase):
         instance = Config(**config)
         assert instance.optional_settings.max_degree == 96
 
+        # Test default setting
+        assert config_minimum['optional_settings']['max_degree'] == 96
+
     def testDomain(self):
         """
         Test the validation and default handling of the 'domain' field in the configuration settings.
@@ -400,6 +521,7 @@ class TestConfig(unittest.TestCase):
         3. The 'domain' field is normalized to a single valid value when conflicting values like "all"
            are included.
         4. Invalid domain values trigger a `ValueError`.
+        5. 'domain' missing in minimum_config, default set to "all".
 
         Test Cases:
             - **Default value check**: Ensures that the default 'domain' is set to `["all"]`.
@@ -410,8 +532,10 @@ class TestConfig(unittest.TestCase):
             - **Empty domain check**: Verifies that an empty domain list defaults to `["all"]`.
             - **Invalid domain check**: Ensures that if an invalid domain (e.g., "forest") is provided,
               a `ValueError` is raised.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
         assert config['optional_settings']['domain'] == ["all"]
@@ -422,9 +546,9 @@ class TestConfig(unittest.TestCase):
         assert instance.optional_settings.domain == ["greenland", "antarctica"]
 
         # Test valid value
-        config['optional_settings']['domain'] = ["greenland", "antarctica", "land", "ocean"]
+        config['optional_settings']['domain'] = ["greenland", "antarctica", "land", "ocean", "ice"]
         instance = Config(**config)
-        assert instance.optional_settings.domain == ["greenland", "antarctica", "land", "ocean"]
+        assert instance.optional_settings.domain == ["greenland", "antarctica", "land", "ocean", "ice"]
 
         # Test valid value
         config['optional_settings']['domain'] = ["all", "land", "ocean"]
@@ -441,6 +565,9 @@ class TestConfig(unittest.TestCase):
         with pytest.raises(ValueError):
             Config(**config)
 
+        # Test default setting
+        assert config_minimum['optional_settings']['domain'] == "all"
+
     def testLandOceanMask(self):
         """
         Test the validation and default handling of the 'land_ocean_mask' field in the configuration settings.
@@ -448,49 +575,61 @@ class TestConfig(unittest.TestCase):
         This test ensures that:
         1. The default value of 'land_ocean_mask' is correctly set to the expected file path.
         2. An invalid file type (e.g., a non-NC file) for 'land_ocean_mask' raises a ValueError.
+        3. 'land_ocean_mask' missing in minimum_config, default set to "def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc".
 
         Test Cases:
             - **Default value check**: Ensures that the default 'land_ocean_mask' is set to the expected
               file path pointing to a '.nc' file.
             - **Invalid file type check**: Verifies that if an invalid file type (e.g., a '.dat' file) is provided
               for 'land_ocean_mask', a `ValueError` is raised.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
         assert (config['optional_settings']['land_ocean_mask'] ==
-                "tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc")
+                "def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc")
 
         # Test invalid value: wrong file type
         config['optional_settings']['land_ocean_mask'] = "tests/test_data/GRAVIS-2B_GFZOP_GEOCENTER_0003.dat"
         with pytest.raises(ValueError):
             Config(**config)
 
+        # Test default setting
+        assert config_minimum['optional_settings'][
+                   'land_ocean_mask'] == "def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc"
+
     def testIceMask(self):
         """
-        Test the validation and default handling of the 'ice_mask' field in the configuration settings.
+        Test the validation and default handling of the 'land_ice_mask' field in the configuration settings.
 
         This test ensures that:
-        1. The default value of 'ice_mask' is correctly set to the expected file path.
-        2. An invalid file type (e.g., a non-NC file) for 'ice_mask' raises a ValueError.
+        1. The default value of 'land_ice_mask' is correctly set to the expected file path.
+        2. An invalid file type (e.g., a non-NC file) for 'land_ice_mask' raises a ValueError.
+        3. 'land_ice_mask' missing in minimum_config, default set to "None".
 
         Test Cases:
-            - **Default value check**: Ensures that the default 'ice_mask' is set to the expected
+            - **Default value check**: Ensures that the default 'land_ice_mask' is set to the expected
               file path pointing to a '.nc' file.
             - **Invalid file type check**: Verifies that if an invalid file type (e.g., a '.dat' file) is provided
-              for 'ice_mask', a `ValueError` is raised.
+              for 'land_ice_mask', a `ValueError` is raised.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert (config['optional_settings']['ice_mask'] ==
-                "tests/test_data/ice_mask.nc")
+        assert (config['optional_settings']['land_ice_mask'] ==
+                "def/masks/ice_mask.nc")
 
         # Test invalid value: wrong file type
-        config['optional_settings']['ice_mask'] = "tests/test_data/GRAVIS-2B_GFZOP_GEOCENTER_0003.dat"
+        config['optional_settings']['land_ice_mask'] = "tests/test_data/GRAVIS-2B_GFZOP_GEOCENTER_0003.dat"
         with pytest.raises(ValueError):
             Config(**config)
 
+        # Test default setting
+        assert config_minimum['optional_settings']['land_ice_mask'] == None
 
     def testReferenceSurface(self):
         """
@@ -501,6 +640,7 @@ class TestConfig(unittest.TestCase):
         2. The 'reference_surface' can be correctly set to a valid value ('spherical').
         3. An empty value for 'reference_surface' is treated as the default ('ellipsoidal').
         4. An invalid value for 'reference_surface' (e.g., a list or unsupported string) raises a ValueError.
+        5. 'reference_surface' missing in minimum_config, default set to 'ellipsoidal'.
 
         Test Cases:
             - **Default value check**: Ensures that the default 'reference_surface' value is 'ellipsoidal'
@@ -508,8 +648,10 @@ class TestConfig(unittest.TestCase):
             - **Valid value assignment**: Tests that 'reference_surface' can be set to 'spherical'.
             - **Empty string check**: Verifies that an empty string for 'reference_surface' defaults to 'ellipsoidal'.
             - **Invalid value check**: Ensures that assigning an invalid value (e.g., 'cubic') raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
         assert config['optional_settings']['reference_surface'] == "ellipsoidal"
@@ -528,3 +670,49 @@ class TestConfig(unittest.TestCase):
         config['optional_settings']['reference_surface'] = ["cubic"]
         with pytest.raises(ValueError):
             Config(**config)
+
+        # Test default setting
+        assert config_minimum['optional_settings']['reference_surface'] == "ellipsoidal"
+
+    def test_LoggingLevel(self):
+        """
+        Test the validation and default handling of the 'logging_level' field in the configuration settings.
+
+        This test ensures that:
+        1. The default value of 'logging_level' is correctly set to 'INFO'.
+        2. The 'logging_level' can be correctly set to a valid value ('DEBUG').
+        3. An empty value for 'logging_level' raises a ValueError.
+        4. An invalid value for 'logging_level' (e.g., a list or unsupported string) raises a ValueError.
+        5. 'logging_level' missing in minimum_config, default set to 'INFO'.
+
+        Test Cases:
+            - **Default value check**: Ensures that the default 'reference_surface' value is 'ellipsoidal'
+              when no value is provided.
+            - **Valid value assignment**: Tests that 'reference_surface' can be set to 'spherical'.
+            - **Empty string check**: Verifies that an empty string for 'reference_surface' defaults to 'ellipsoidal'.
+            - **Invalid value check**: Ensures that assigning an invalid value (e.g., 'cubic') raises a `ValueError`.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
+        """
+        config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
+
+        # Test default value
+        assert config['optional_settings']['logging_level'] == "INFO"
+
+        # Test valid value
+        config['optional_settings']['logging_level'] = "DEBUG"
+        instance = Config(**config)
+        assert instance.optional_settings.logging_level == "DEBUG"
+
+        # Test invalid value
+        config['optional_settings']['logging_level'] = ""
+        with pytest.raises(ValueError):
+            Config(**config)
+
+        # Test invalid value
+        config['optional_settings']['logging_level'] = ["HI"]
+        with pytest.raises(ValueError):
+            Config(**config)
+
+        # Test default setting
+        assert config_minimum['optional_settings']['logging_level'] == "INFO"
