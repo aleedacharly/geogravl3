@@ -11,6 +11,7 @@ import numpy as np
 import netCDF4
 import pytest
 import os_l3_publication.io as osio
+from os_l3_publication.io import SHObject
 
 
 class TestIO:
@@ -55,7 +56,7 @@ class TestIO:
 
         sh_objects = osio.read_folder_gfc(folder_name)
         assert len(sh_objects) == 70
-        assert sh_objects[0].date == dt.datetime(2018, 6, 16)
+        assert sh_objects[0].date == dt.datetime(2018, 6, 15, 12, 0)
         assert sh_objects[0].cnm.shape == (97, 97)
         assert sh_objects[0].snm.shape == (97, 97)
 
@@ -68,6 +69,8 @@ class TestIO:
         1. Ensuring that the coefficients cnm and snm are correctly retrieved
            as zero matrices of size 96x96.
         2. Confirming that the date information is correctly retrieved and parsed.
+        3. Reading the same file with max_degree set to 60 has to result in cnm, snm shape of (61,61)
+        3. Ensures the correct reading of a gfc file without date and with max_degree to be read from file
 
         In this test:
         - The .gfc file is located in the specified folder path 'test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered'.
@@ -79,10 +82,21 @@ class TestIO:
 
         sh_object = osio.read_gfc(file_name)
         assert isinstance(sh_object, osio.SHObject)
-        assert sh_object.date == dt.datetime(2018, 6, 16)
+        assert sh_object.date == dt.datetime(2018, 6, 15, 12, 0)
         assert sh_object.cnm.shape == (97, 97)
         assert sh_object.snm.shape == (97, 97)
-        assert sh_object.cnm[1,0] == sh_object.snm[1,0]
+        assert sh_object.cnm[1, 0] == sh_object.snm[1, 0]
+
+        sh_object = osio.read_gfc(file_name, max_degree=60)
+        assert sh_object.cnm.shape == (61, 61)
+        assert sh_object.snm.shape == (61, 61)
+
+        file_name = 'def/gia/ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc'
+        sh_object = osio.read_gfc(file_name, max_degree=None)
+        assert isinstance(sh_object, osio.SHObject)
+        assert sh_object.date == dt.datetime(2010, 1, 1, 0, 0)
+        assert sh_object.cnm.shape == (257, 257)
+        assert sh_object.snm.shape == (257, 257)
 
     def test_write_nc_ok(self):
         """
@@ -205,7 +219,7 @@ class TestIO:
         with pytest.raises(FileNotFoundError):
             osio.read_grid_definition(nonexistent_file)
 
-    def test_read_lowdegree_coefficients(self)  -> None:
+    def test_read_lowdegree_coefficients(self) -> None:
         """
         Tests the `read_lowdegree_coefficients` function by verifying that the data read from the file contains the
         expected number of records and that the first elements of the returned lists match predetermined values.
@@ -231,10 +245,10 @@ class TestIO:
         assert dt.datetime.date(dates[0]).year == 2002
         assert dt.datetime.date(dates[0]).month == 4
         assert dt.datetime.date(dates[0]).day == 5
-        assert c20[0] == pytest.approx( -0.484165144297*10**-3)
-        assert c30[0] == pytest.approx(0.957283065790*10**-6)
-        assert c21[0] == pytest.approx(-.234301737521*10**-9)
-        assert s21[0] == pytest.approx(0.137781183935*10**-8)
+        assert c20[0] == pytest.approx(-0.484165144297 * 10 ** -3)
+        assert c30[0] == pytest.approx(0.957283065790 * 10 ** -6)
+        assert c21[0] == pytest.approx(-.234301737521 * 10 ** -9)
+        assert s21[0] == pytest.approx(0.137781183935 * 10 ** -8)
 
     def test_read_nc_(self):
         """
@@ -263,10 +277,17 @@ class TestIO:
         """
         Tests the functionality of the `read_mask` method from the `osio` module.
 
-        This method is designed to verify if a land-ocean mask file is read correctly from the provided file name. The test ensures:
-        - The shape of the mask is as expected for a dataset with global coverage at 1-degree resolution (180 latitudes, 360 longitudes).
+        This method is designed to verify if a land-ocean mask file is read correctly from the provided file name.
+        The test ensures:
+        - The shape of the mask is as expected for a dataset with global coverage at 1-degree resolution
+            (180 latitudes, 360 longitudes).
         - The data type of the mask is boolean, indicating binary land-ocean distinction.
-        - Specific locations in the mask are correctly identified as land or ocean. For instance, checks if the location at latitude index 90, longitude index 200 is land, and the location at latitude index 90, longitude index 0 is ocean.
+        - Specific locations in the mask are correctly identified as land or ocean. For instance, checks if the location
+            at latitude index 90, longitude index 200 is land, and the location at latitude index 90, longitude index 0 is ocean.
+        - The provided mask does not contain a field which can be understood as mask raises a 'ValueError'
+        - The provided mask does not contain dimension lat raises a 'ValueError'
+        - The provided mask does not contain dimension lon raises a 'ValueError'
+        - The provided mask does not contain a field labeled with mask, the next variable is read as valid mask
         """
         file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc'
         mask = osio.read_mask(file_name)
@@ -278,6 +299,29 @@ class TestIO:
 
         assert mask.grid[90, 200] == True
         assert mask.grid[90, 0] == False
+
+        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid.nc'
+        with pytest.raises(ValueError):
+            osio.read_mask(file_name)
+
+        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid3.nc'
+        with pytest.raises(ValueError):
+            osio.read_mask(file_name)
+
+        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid4.nc'
+        with pytest.raises(ValueError):
+            osio.read_mask(file_name)
+
+        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid2.nc'
+        mask = osio.read_mask(file_name)
+        assert mask.grid.shape == (180, 360)
+        assert mask.grid.dtype == bool
+        assert mask.lon.shape == (360,)
+        assert mask.lat.shape == (180,)
+
+        assert mask.grid[90, 200] == True
+        assert mask.grid[90, 0] == False
+        assert mask.grid[159, 98] == True
 
     def test_read_load_love_numbers(self) -> None:
         """
@@ -313,3 +357,44 @@ class TestIO:
         assert lln['h'][1] == pytest.approx(-1.285877758)
         assert lln['l'][1] == pytest.approx(-0.8960817937)
         assert lln['k'][2] == pytest.approx(-0.3054020195)
+
+    def test_SHObject(self):
+        """
+        Tests the class `SHObject` from the `osio` module
+
+        The test checks the following conditions:
+        - The date is stored correctly.
+        - cnm and snm are stored correctly
+        - Non-matching shapes of cnm and snm raises a `ValueError`.
+        - class function get_max_degree returns correct value
+        """
+        shc = SHObject(dt.date(2020, 1, 1), np.ones((3, 3)), np.ones((3, 3)))
+        assert shc.date == dt.date(2020, 1, 1)
+        np.testing.assert_array_equal(shc.cnm, np.ones((3, 3)))
+        np.testing.assert_array_equal(shc.snm, np.ones((3, 3)))
+
+        with pytest.raises(ValueError):
+            SHObject(dt.date(2020, 1, 1), np.ones((2, 2)), np.ones((3, 3)))
+
+        assert shc.get_max_degree() == 2
+
+
+    def test_read_shnc_coeff_2_shobject(self):
+        """
+        Test the reading function for old SHNC tools netcdf file for sh coefficients
+
+        The test checks the following conditions:
+        - The date is stored correctly.
+        - cnm and snm are stored correctly
+        """
+        testfile = 'tests/test_data/ICE-6G_D-STOKES_GraceApprox.sh.nc'
+        gia_SHObject = osio.read_shnc_coeff_2_SHObject(testfile, 'GIA')[0]
+        assert gia_SHObject.date == dt.date(2000,1,1)
+        assert gia_SHObject.cnm[0,0] == 0
+        assert gia_SHObject.cnm[5,20] == 0
+        assert gia_SHObject.snm[0,0] == 0
+        assert gia_SHObject.snm[10,0] == 0
+        assert gia_SHObject.snm[5, 20] == 0
+
+        assert gia_SHObject.cnm[4,2] == pytest.approx(-.559333827000E-11, 10**(-13))
+        assert gia_SHObject.snm[4,2] == pytest.approx(0.521413944000E-12, 10**(-13))

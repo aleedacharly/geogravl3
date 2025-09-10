@@ -7,10 +7,13 @@
 
 import datetime as dt
 import os
-from typing import Union
+import re
+from typing import Union, Tuple, List
 
 import numpy as np
 from netCDF4 import Dataset
+from .grid_objects import Grid2DObject
+from .utils import datetime_from_nc_time
 
 
 class SHObject:
@@ -42,99 +45,24 @@ class SHObject:
             snm (np.ndarray): The sine terms of the spherical harmonic coefficients.
 
         Raises:
-            IndexError: If the dimensions are not fitting together
+            ValueError: If the dimensions are not fitting together
         """
         if cnm.shape != snm.shape:
-            raise IndexError("cnm and snm do not have the same dimensions")
+            raise ValueError("cnm and snm do not have the same dimensions")
 
         self.date = date
         self.cnm = cnm
         self.snm = snm
 
-
-class Grid2DObject:
-    """
-    Represents 2D grids and associated coordinates.
-
-    Attributes
-    ----------
-    grid : np.ndarray
-        A 2D array containing the grid [n x m].
-    lon : np.ndarray
-        A 1D array containing the longitude coordinates [m].
-    lat : np.ndarray
-        A 1D array containing the latitude coordinates [n].
-    """
-
-    def __init__(self, grid: np.ndarray, lon: np.ndarray, lat: np.ndarray):
+    def get_max_degree(self) -> int:
         """
-        Initialize an SHObject instance with spherical harmonic coefficients and metadata.
+        Return the maximum degree and order of the stored cnm/snm.
 
-        Args:
-            grid (np.ndarray): A 2D array containing the grid [n x m].
-            lon (np.ndarray): A 1D array containing the longitude coordinates [m].
-            lat (np.ndarray): A 1D array containing the latitude coordinates [n].
-
-        Attributes:
-            grid (np.ndarray): The grid.
-            lon (np.ndarray): The longitude coordiantes of the grid
-            lat (np.ndarray): the latitude coordinates of the grid
-
-        Raises:
-            IndexError: If the dimensions are not fitting together
+        Returns
+        -------
+        max_degree (int): taken from shape of cnm
         """
-        if grid.shape[0] != lat.shape[0] or grid.shape[1] != lon.shape[0]:
-            raise IndexError("The dimensions of the grid are not matching the dimensions of lon and lat")
-
-        self.grid = grid
-        self.lon = lon
-        self.lat = lat
-
-
-class Grid3DObject:
-    """
-    Represents 3D grids and associated coordinates.
-
-    Attributes
-    ----------
-    grid : np.ndarray
-        A 2D array containing the grid [t x n x m].
-    dates : np.ndarray
-        A 1D array containing the dates, as datetime.date objects, corresponding to the data [t].
-    lon : np.ndarray
-        A 1D array containing the longitude coordinates [m].
-    lat : np.ndarray
-        A 1D array containing the latitude coordinates [n].
-    """
-
-    def __init__(self, grid: np.ndarray, dates: np.ndarray, lon: np.ndarray, lat: np.ndarray):
-        """
-        Initialize an SHObject instance with spherical harmonic coefficients and metadata.
-
-        Args:
-            grid (dt.date): A 2D array containing the grid [t x n x m].
-            dates (np.ndarray): A 1D array containing the dates of the grid [t].
-            lon (np.ndarray): A 1D array containing the longitude coordinates [m].
-            lat (np.ndarray): A 1D array containing the latitude coordinates [n].
-
-        Attributes:
-            grid (np.ndarray): The grid.
-            lon (np.ndarray): The longitude coordinates of the grid
-            lat (np.ndarray): the latitude coordinates of the grid
-
-        Raises:
-            IndexError: If the dimensions are not fitting together
-        """
-        if grid.shape[1] != lat.shape[0] or grid.shape[2] != lon.shape[0]:
-            raise IndexError("The dimensions of the grid are not matching the dimensions of lon and lat")
-
-        if grid.shape[0] != dates.shape[0]:
-            raise IndexError("The time dimensions of the grid are not matching the dimension of the date vector")
-
-        self.grid = grid
-        self.dates = dates
-        self.lon = lon
-        self.lat = lat
+        return int(self.cnm.shape[0] - 1)
 
 
 def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> list[SHObject]:
@@ -167,7 +95,12 @@ def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> l
         if filepath.endswith(".gfc"):
             with open(filepath) as file:
                 lines = file.readlines()
-                max_from_file = lines[28].split("  ", 1)[1].strip()
+                for line in lines:
+                    if "max_degree" in line:
+                        max_degree_line = line.split()
+                        max_from_file = int(max_degree_line[1])
+                    if "end_of head" in line:
+                        break
                 min_max_degree = min(min_max_degree, int(max_from_file))
 
     # Notify user if min_max_degree differs from initial max_degree
@@ -201,6 +134,7 @@ def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
     ----------
     file_name: str, name of gfc file
     max_degree: int, optional Maximum degree for the spherical harmonic coefficients (default is 96).
+        If None read from file
 
     Returns
     -------
@@ -208,12 +142,25 @@ def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
     """
     with open(file_name) as file:
         lines = file.readlines()
-        date_line = lines[20].strip()
-        date_str = date_line.split(": ", 1)[1].removesuffix(")")
-        date = dt.datetime.strptime(date_str, "%Y%m%d")
-        data_lines = lines[
-            lines.index("end_of_head ==================================================================\n") + 1:
-        ]
+        date = dt.datetime(2010, 1, 1, 0, 0)  # dummy date, if no date is found in file
+        data_line_index = 0
+        for i, line in enumerate(lines):
+            if "time_period" in line:  # this only handles gfc files of the SDS and COST-G
+                date_line = re.findall(r"\d{8}", line)
+                date_start = dt.datetime.strptime(date_line[0], "%Y%m%d")
+                date_end = dt.datetime.strptime(date_line[1], "%Y%m%d")
+                date = date_start + (date_end - date_start) / 2
+            if "max_degree" in line:
+                max_degree_line = line.split()
+                max_degree_file = int(max_degree_line[1])
+            if "end_of_head" in line:
+                data_line_index = i
+                break
+
+        if max_degree is None:
+            max_degree = max_degree_file
+
+        data_lines = lines[data_line_index + 1:]
         cnm = np.zeros((max_degree + 1, max_degree + 1))
         snm = np.zeros((max_degree + 1, max_degree + 1))
         for line in data_lines:
@@ -229,7 +176,8 @@ def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
         return SHObject(date, cnm, snm)
 
 
-def read_lowdegree_coefficients(file_name):
+def read_lowdegree_coefficients(file_name: str) \
+        -> Tuple[List[dt.date], List[float], List[float], List[float], List[float]]:
     """
     Read low-degree coefficients from a GRACE/GRACE-FO data file.
 
@@ -330,19 +278,6 @@ def read_mask(file_name: str) -> Grid2DObject:
     """
     ncdata = read_nc(file_name)
 
-    # Takes the first variable in the nc file that contains mask in the variable name.
-    # If no variable name contains grid, take the first variable of the nc file but not lon, lat, or time
-    mask = next(
-        (ncdata[key]["value"] for key in ncdata if "mask" in key),
-        next(
-            (ncdata[key]["value"] for key in ncdata if key not in {"lon", "lat", "time"}),
-            None))
-    if mask is None:
-        raise ValueError("No mask or variable that could be understood as mask found in NetCDF file {}"
-                         .format(file_name))
-    # Convert the dtype to bool
-    bool_masked_array = mask.astype(bool)
-
     lon = next(
         (ncdata[key]["value"] for key in ncdata if key in {"lon", "longitude"}),
         None)
@@ -356,6 +291,19 @@ def read_mask(file_name: str) -> Grid2DObject:
     if lat is None:
         raise ValueError("No lat or latitude definition found in NetCDF file {}"
                          .format(file_name))
+
+    # Takes the first variable in the nc file that contains mask in the variable name.
+    # If no variable name contains grid, take the first variable of the nc file but not lon, lat, or time
+    mask = next(
+        (ncdata[key]["value"] for key in ncdata if "mask" in key),
+        next(
+            (ncdata[key]["value"] for key in ncdata if key not in {"lon", "lat", "time"}),
+            None))
+    if mask is None:
+        raise ValueError("No mask or variable that could be understood as mask found in NetCDF file {}"
+                         .format(file_name))
+    # Convert the dtype to bool
+    bool_masked_array = mask.astype(bool)
 
     return Grid2DObject(bool_masked_array, lon, lat)
 
@@ -478,3 +426,45 @@ def write_nc(
             var[:] = var_data
             var.units = var_unit
     return
+
+
+def read_shnc_coeff_2_SHObject(filename: str, variable_name: str) -> list[SHObject]:
+    """
+    Read sh coefficients stored in netcdf in the SHNC tool format.
+
+    Parameters
+    ----------
+    filename (str): path to file to be read
+    variable_name (str): Variable name in netcdf file
+
+    Returns
+    -------
+    list_SHObjects (list[SHObjects]): List of the SHObjects read from file. One object per time slice
+    """
+    data_nc = read_nc(filename)
+    coefficients_shnc = data_nc[variable_name]['value']
+    degrees = data_nc['Degree']['value']
+    orders = data_nc['Order']['value']
+    time = datetime_from_nc_time(data_nc['time']['value'], data_nc['time']['attributes'])
+    if not isinstance(time, (list, np.ndarray)):
+        time = [time]
+    max_degree = np.max(data_nc['Degree']['value'])
+
+    list_SHObjects = []
+    for i in range(len(time)):
+        date = time[i]
+        cnm = np.zeros((max_degree + 1, max_degree + 1))
+        snm = np.zeros((max_degree + 1, max_degree + 1))
+        coeff = coefficients_shnc[i, :, :]
+        for i in range(max_degree + 1):
+            for j in range(max_degree + 1):
+                d = degrees[i, j]
+                o = orders[i, j]
+                if j >= i:
+                    cnm[d, o] = coeff[i, j]
+                else:
+                    snm[d, o] = coeff[i, j]
+
+        list_SHObjects.append(SHObject(date, cnm, snm))
+
+    return list_SHObjects
