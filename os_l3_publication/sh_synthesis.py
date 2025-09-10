@@ -7,6 +7,8 @@ import numpy as np
 from os_l3_publication.legendre import legendre
 from os_l3_publication.utils import get_constant, ellipsoid_radius
 
+np.set_printoptions(precision=15)
+
 
 def sh_synthesis(
         shc: np.ndarray,
@@ -49,14 +51,10 @@ def sh_synthesis(
     ie = len(lon)
     je = len(lat)
 
-    # 1. trig functions
-    sinj = np.zeros(je)
-    for j in range(je):
-        sinj[j] = np.sin(lat[j] * rad)
 
-    lami = np.zeros(ie)
-    for i in range(ie):
-        lami[i] = lon[i] * rad
+    # 1. trig functions
+    sinj = np.sin(lat * rad).astype(np.float64)
+    lami = lon * rad
 
     mat_cosm = np.zeros((l_max + 1, ie))
     mat_sinm = np.zeros((l_max + 1, ie))
@@ -90,7 +88,6 @@ def sh_synthesis(
     for j in range(je):
         mat_PNMdC = shc[:l_max + 1, :l_max + 1, 0] * polynomials[:, :, j]
         mat_PNMdS = shc[:l_max + 1, :l_max + 1, 1] * polynomials[:, :, j]
-
         mat_term1 = mat_PNMdC @ mat_cosm
         mat_term2 = mat_PNMdS @ mat_sinm
 
