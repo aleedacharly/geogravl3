@@ -3,7 +3,7 @@ import os
 import numpy as np
 
 import os_l3_publication.grid_objects as grids
-
+import pytest
 
 class TestGridObject:
     """Tests for `GridObjects class` part of the package."""
@@ -160,3 +160,25 @@ class TestGridObject:
         grid3D = grids.Grid3DObject(2 * np.ones((5, 2, 3)),
                                     np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
         assert grid3D.ntime == 5
+
+    def test_init(self):
+        """
+        Test the init functions.
+
+        The function tests:
+        - Inconsistent shapes of grid, lon, and lat raises a 'ValueError'
+
+        """
+        with pytest.raises(ValueError):
+            grids.Grid2DObject(np.ones((2, 4)), np.arange(1, 4), np.arange(1, 3))
+
+        with pytest.raises(ValueError):
+            grids.Grid2DObject(np.ones((4, 2, 3)), np.arange(1, 4), np.arange(1, 3))
+
+        with pytest.raises(ValueError):
+            grids.Grid3DObject(2 * np.ones((2, 3)),
+                                    np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
+
+        with pytest.raises(ValueError):
+            grids.Grid3DObject(2 * np.ones((7, 2, 3)),
+                                    np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
