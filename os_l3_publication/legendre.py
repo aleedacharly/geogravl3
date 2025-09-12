@@ -59,12 +59,12 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
         Shape (lmax+1, lmax+1), where result[l_var, m] = P̄_l^m(z).
         Entries with m > l_var are zero.
     """
+    # TODO make it less Fortran-style like
     if abs(z) > 1.0:
         raise ValueError("z must be in [-1, 1]")
 
     phase = 1.0
     scalef = 1.0e-280
-
 
     # Precompute square roots of integers that are used several times.
     sqr = [math.sqrt(float(l)) for l in range(1, 2 * lmax + 2)]
@@ -78,7 +78,7 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
     k = 3
     f1 = np.empty((lmax + 1) * (lmax + 2) // 2, dtype=np.float64)
     f2 = np.empty((lmax + 1) * (lmax + 2) // 2, dtype=np.float64)
-    #for l in range(2, lmax + 1):
+
     for l in range(2, lmax + 1):
         k += 1
         f1[k - 1] = sqr[2 * l - 2] * sqr[2 * l] / float(l)
@@ -99,8 +99,7 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
 
     k = 1
 
-   # for l in range(2, lmax + 1):
-    for l in range(2, 6):
+    for l in range(2, lmax + 1):
         k = k + l
         p[k] = f1[k] * z * p[k - l] - f2[k] * p[k - 2 * l + 1]
 
@@ -108,43 +107,31 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
     pmm = sqr[1] * scalef
     rescalem = 1.0e0 / scalef
 
-    kstart = 0  # Fortran startete bei 1
+    kstart = 0
 
-   # for m in range(1, lmax-1):  # do m = 1, lmax - 1
-    for m in range(1, 4):
+    for m in range(1, lmax):
         rescalem *= u
         # Calculate P(m,m)
         kstart = kstart + m + 1
         pmm = phase * pmm * sqr[2*m] / sqr[2*m-1]
         p[kstart] = pmm
-        print(kstart)
         # Calculate P(m+1,m)
         k = kstart + m + 1
         p[k] = z * sqr[2 * m + 2] * pmm
-        print(k)
 
         # Calculate P(l,m)
-       # for l in range(m + 2, lmax + 1):
-        for l in range(m + 2, 6):
+        for l in range(m + 2, lmax + 1):
             k = k + l
             p[k] = z * f1[k] * p[k - l] - f2[k] * p[k - 2 * l + 1]
-            print(k)
             p[k - 2 * l + 1] *= rescalem
-            print(k - 2 * l + 1)
-        print("---------")
 
         p[k] *= rescalem
         p[k - lmax] *= rescalem
 
-    #print(np.count_nonzero(np.isnan(p)))
-
-
     # Calculate P(lmax,lmax)
     rescalem *= u
     kstart = kstart + lmax + 1
-#    p[kstart] = phase * pmm * sqr[2 * lmax + 1] / sqr[2 * lmax] * rescalem
 
-    #print(np.count_nonzero(np.isnan(p)))
+    p[kstart] = phase * pmm * sqr[2 * lmax] / sqr[2 * lmax -1] * rescalem
 
-    # TODO remove the nan check
     return p
