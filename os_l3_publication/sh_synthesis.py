@@ -51,7 +51,6 @@ def sh_synthesis(
     ie = len(lon)
     je = len(lat)
 
-
     # 1. trig functions
     sinj = np.sin(lat * rad).astype(np.float64)
     lami = lon * rad

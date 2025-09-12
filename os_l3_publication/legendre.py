@@ -31,10 +31,10 @@ def legendre(lmax: int, lat_rows: int, sin_lat: np.ndarray) -> np.ndarray:
     for j in range(1, lat_rows + 1):
         sinj = float(sin_lat[j - 1])
         pp = legendre_normalized(lmax, sinj)
-        for l in range(0, lmax + 1):
-            for m in range(0, l + 1):
-                index_plm = l * (l + 1) // 2 + m
-                polynomials[l, m, j - 1] = pp[index_plm]
+        for l_var in range(0, lmax + 1):
+            for m in range(0, l_var + 1):
+                index_plm = l_var * (l_var + 1) // 2 + m
+                polynomials[l_var, m, j - 1] = pp[index_plm]
 
     return polynomials
 
@@ -67,26 +67,29 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
     scalef = 1.0e-280
 
     # Precompute square roots of integers that are used several times.
-    sqr = [math.sqrt(float(l)) for l in range(1, 2 * lmax + 2)]
+    sqr = [math.sqrt(float(l_var)) for l_var in range(1, 2 * lmax + 2)]
 
     # Precompute multiplicative factors used in recursion relationships
- 	#	Plmbar(l,m) = x*f1(l,m)*Plmbar(l-1,m) - Plmbar(l-2,m)*f2(l,m)
-	#	k = l*(l+1)/2 + m + 1
-    #	Note that prefactors are not used for the case when m=l and m=l-1,
-    #	as a different recursion is used for these two values.
+    # Plmbar(l,m) = x*f1(l,m)*Plmbar(l-1,m) - Plmbar(l-2,m)*f2(l,m)
+    # k = l*(l+1)/2 + m + 1
+    # Note that prefactors are not used for the case when m=l and m=l-1,
+    # as a different recursion is used for these two values.
 
     k = 3
     f1 = np.empty((lmax + 1) * (lmax + 2) // 2, dtype=np.float64)
     f2 = np.empty((lmax + 1) * (lmax + 2) // 2, dtype=np.float64)
 
-    for l in range(2, lmax + 1):
+    for plm_l in range(2, lmax + 1):
         k += 1
-        f1[k - 1] = sqr[2 * l - 2] * sqr[2 * l] / float(l)
-        f2[k - 1] = float(l - 1) * sqr[2 * l] / sqr[2 * l - 4] / float(l)
-        for m in range(1, l - 1):
+        f1[k - 1] = sqr[2 * plm_l - 2] * sqr[2 * plm_l] / float(plm_l)
+        f2[k - 1] = float(plm_l - 1) * sqr[2 * plm_l] / sqr[2 * plm_l - 4] / float(plm_l)
+        for m in range(1, plm_l - 1):
             k += 1
-            f1[k - 1] = sqr[2 * l] * sqr[2 * l - 2] / sqr[l + m - 1] / sqr[l - m - 1]
-            f2[k - 1] = sqr[2 * l] * sqr[l - m - 2] * sqr[l + m - 2] / sqr[2 * l - 4] / sqr[l + m - 1] / sqr[l - m - 1]
+            dbl_l = 2 * plm_l
+            m_plus = plm_l + m - 1
+            m_minus = plm_l - m - 1
+            f1[k - 1] = sqr[dbl_l] * sqr[dbl_l - 2] / sqr[m_plus] / sqr[m_minus]
+            f2[k - 1] = sqr[dbl_l] * sqr[m_minus - 1] * sqr[m_plus - 1] / sqr[dbl_l - 4] / sqr[m_plus] / sqr[m_minus]
         k += 2
 
     # Calculate P(l,0). These are not scaled.
@@ -99,9 +102,9 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
 
     k = 1
 
-    for l in range(2, lmax + 1):
-        k = k + l
-        p[k] = f1[k] * z * p[k - l] - f2[k] * p[k - 2 * l + 1]
+    for plm_l in range(2, lmax + 1):
+        k = k + plm_l
+        p[k] = f1[k] * z * p[k - plm_l] - f2[k] * p[k - 2 * plm_l + 1]
 
     # Calculate P(m, m), P(m + 1, m), and P(l, m)
     pmm = sqr[1] * scalef
@@ -120,10 +123,10 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
         p[k] = z * sqr[2 * m + 2] * pmm
 
         # Calculate P(l,m)
-        for l in range(m + 2, lmax + 1):
-            k = k + l
-            p[k] = z * f1[k] * p[k - l] - f2[k] * p[k - 2 * l + 1]
-            p[k - 2 * l + 1] *= rescalem
+        for plm_l in range(m + 2, lmax + 1):
+            k = k + plm_l
+            p[k] = z * f1[k] * p[k - plm_l] - f2[k] * p[k - 2 * plm_l + 1]
+            p[k - 2 * plm_l + 1] *= rescalem
 
         p[k] *= rescalem
         p[k - lmax] *= rescalem
@@ -132,6 +135,6 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
     rescalem *= u
     kstart = kstart + lmax + 1
 
-    p[kstart] = phase * pmm * sqr[2 * lmax] / sqr[2 * lmax -1] * rescalem
+    p[kstart] = phase * pmm * sqr[2 * lmax] / sqr[2 * lmax - 1] * rescalem
 
     return p
