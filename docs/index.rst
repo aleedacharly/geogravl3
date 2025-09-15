@@ -14,6 +14,7 @@ os_l3_publication documentation
    readme
    Source code repository <https://git.gfz-potsdam.de/boergens/os_l3_publication>
    installation
+   config
    usage
    modules
    contributing

@@ -1,10 +1,10 @@
-.. _usage:
+.. _config:
 
-Usage
+Config
 =====
 
-Usage of the Python API
-***********************
+Config File
+***********
 
 To use this configuration loader in a project::
 
