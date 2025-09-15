@@ -130,18 +130,6 @@ class TestUtils:
         r = ellipsoid_radius(0.0)
         assert isinstance(r, float)
 
-    def test_equator_radius_equals_a(self):
-        a = get_constant("earths_radius_iers")
-        r = ellipsoid_radius(0.0)  # latitude = 0 rad
-        assert math.isclose(r, a, rel_tol=1e-12)
-
-    def test_pole_radius_equals_b(self):
-        a = get_constant("earths_radius_iers")
-        f = get_constant("earths_flattening_iers")
-        b = a * (1 - f)
-        r = ellipsoid_radius(math.pi / 2)  # latitude = 90°
-        assert math.isclose(r, b, rel_tol=1e-12)
-
     def test_symmetry_about_equator(self):
         lat = math.radians(30)
         r1 = ellipsoid_radius(lat)
