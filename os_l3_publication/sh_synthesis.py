@@ -42,7 +42,6 @@ def sh_synthesis(
     # get constants
     mean_earth_density = get_constant("earths_density")
     water_density = get_constant("water_density")
-    earth_radius = get_constant("earths_radius_iers")
 
     lon = gridinfo["xfirst"] + np.arange(gridinfo["xsize"]) * gridinfo["xinc"]
     lat = gridinfo["yfirst"] + np.arange(gridinfo["ysize"]) * gridinfo["yinc"]
@@ -67,26 +66,31 @@ def sh_synthesis(
 
     # 4. matrix factor
     mat_fact = np.zeros(l_max + 1)
+
+    reflat = 4.500000000000000E-003
+    prefa = ellipsoid_radius(reflat*rad)
+    factor = prefa * mean_earth_density / 3.0 / water_density
     for l_var in range(l_max + 1):
-        mat_fact[l_var] = (2 * l_var + 1) / (1.0 + love_numbers["k"][l_var])
-        mat_fact[l_var] *= earth_radius * mean_earth_density / 3.0 / water_density
+        lln = love_numbers["k"][l_var] + 1
+        mat_fact[l_var] = (2 * l_var + 1) / lln
+        mat_fact[l_var] *= factor
 
     # 5. approximation
     mat_appr = np.ones((l_max + 1, je))
-    if ref_surface == "spherical":
-        mat_appr[:, :] = 1.0
-    elif ref_surface == "ellipsoidal":
+
+    if ref_surface == "ellipsoidal":
         for j in range(je):
-            lat_rad = int(lat[j] * rad)
+            lat_rad = float(lat[j] * rad)
             ellip = ellipsoid_radius(lat_rad)
             for l_var in range(l_max + 1):
-                mat_appr[l_var, j] = (earth_radius / ellip) ** (l_var + 2)
+                mat_appr[l_var, j] = (prefa / ellip) ** (l_var + 2)
 
     # 6. geographical loop
     global_grid = np.zeros((ie, je))
+
     for j in range(je):
-        mat_PNMdC = shc[:l_max + 1, :l_max + 1, 0] * polynomials[:, :, j]
-        mat_PNMdS = shc[:l_max + 1, :l_max + 1, 1] * polynomials[:, :, j]
+        mat_PNMdC = shc[:, :, 0] * polynomials[:, :, j]
+        mat_PNMdS = shc[:, :, 1] * polynomials[:, :, j]
         mat_term1 = mat_PNMdC @ mat_cosm
         mat_term2 = mat_PNMdS @ mat_sinm
 
