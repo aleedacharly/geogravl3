@@ -154,7 +154,7 @@ class Grid3DObject(GridBase):
     Attributes
     ----------
     grid : np.ndarray
-        A 2D array containing the grid [t x n x m].
+        A 3D array containing the grid [t x n x m].
     dates : np.ndarray
         A 1D array containing the dates, as datetime.date objects, corresponding to the data [t].
     lon : np.ndarray
@@ -165,16 +165,17 @@ class Grid3DObject(GridBase):
 
     def __init__(self, grid: np.ndarray, dates: np.ndarray, lon: np.ndarray, lat: np.ndarray) -> None:
         """
-        Initialize an Grid2DObject instance with grid, coordinates, and dates.
+        Initialize an Grid3DObject instance with grid, coordinates, and dates.
 
         Args:
-            grid (dt.date): A 2D array containing the grid [t x n x m].
+            grid (dt.date): A 3D array containing the grid [t x n x m].
             dates (np.ndarray): A 1D array containing the dates of the grid [t].
             lon (np.ndarray): A 1D array containing the longitude coordinates [m].
             lat (np.ndarray): A 1D array containing the latitude coordinates [n].
 
         Attributes:
             grid (np.ndarray): The grid.
+            dates (np.ndarray): the dates in datetime.date format
             lon (np.ndarray): The longitude coordinates of the grid
             lat (np.ndarray): the latitude coordinates of the grid
 
