@@ -96,8 +96,8 @@ def sh_synthesis(
 
     print('Do SH Synthesis ....')
     # 6. Time loop
-    grid = np.zeros((n_time,je, ie))
-    for t,shc_t in enumerate(shc):
+    grid = np.zeros((n_time, je, ie))
+    for t, shc_t in enumerate(shc):
         print(f'Processing timestpe {t} of {n_time}')
         cnm = shc_t.cnm
         snm = shc_t.snm
