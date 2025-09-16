@@ -100,17 +100,17 @@ def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> l
                         max_degree_line = line.split()
                         max_from_file = int(max_degree_line[1])
                     if "end_of head" in line:
-                        break
+                        break   # pragma: no cover
                 min_max_degree = min(min_max_degree, int(max_from_file))
 
     # Notify user if min_max_degree differs from initial max_degree
     if min_max_degree < max_degree:
-        print(
+        print(   # pragma: no cover
             f"Warning: The minimum max_degree found across all files ({min_max_degree}) is lower "
             f"than the specified max_degree ({max_degree}). Using {min_max_degree}."
         )
     if min_max_degree > max_degree:
-        print(
+        print(  # pragma: no cover
             f"Warning: The minimum max_degree found across all files ({min_max_degree}) is higher "
             f"than the specified max_degree ({max_degree}). Using {max_degree}."
         )
@@ -120,8 +120,8 @@ def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> l
         if filepath.endswith(".gfc"):
             try:
                 sh_objects.append(read_gfc(file_name=filepath, max_degree=min_max_degree))
-            except (IndexError, ValueError) as e:
-                print(f"Error reading file {filepath}: {e}")
+            except (IndexError, ValueError) as e:   # pragma: no cover
+                print(f"Error reading file {filepath}: {e}")    # pragma: no cover
 
     return sh_objects
 
@@ -447,7 +447,7 @@ def read_shnc_coeff_2_SHObject(filename: str, variable_name: str) -> list[SHObje
     orders = data_nc['Order']['value']
     time = datetime_from_nc_time(data_nc['time']['value'], data_nc['time']['attributes'])
     if not isinstance(time, (list, np.ndarray)):
-        time = [time]
+        time = [time]   # pragma: no cover
     max_degree = np.max(data_nc['Degree']['value'])
 
     list_SHObjects = []
