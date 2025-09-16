@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
-# FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Module to do shs synth."""
 
 import numpy as np
+from os_l3_publication.grid_objects import Grid3DObject
+from os_l3_publication.io import SHObject
 from os_l3_publication.legendre import legendre
 from os_l3_publication.utils import get_constant, ellipsoid_radius
 
@@ -11,11 +13,11 @@ np.set_printoptions(precision=15)
 
 
 def sh_synthesis(
-        shc: np.ndarray,
+        shc: list[SHObject],
         gridinfo: dict,
         love_numbers: dict,
-        l_max: int = 96,
-        ref_surface="spherical") -> np.ndarray:
+        n_max: int = None,
+        ref_surface="spherical") -> Grid3DObject:
     """
     Perform Spherical Harmonic (SH) synthesis.
 
@@ -27,18 +29,25 @@ def sh_synthesis(
     supports spherical or ellipsoidal reference surfaces for the final computations.
 
     Parameters:
-        shc : spheric harmonic coefficients
+        shc : spheric harmonic coefficients stored in a list of SHObjects
         gridinfo (dict): Information regarding the geographical grid, containing keys like
         'xfirst', 'xsize', 'xinc', 'yfirst', 'ysize', 'yinc'.
         love_numbers (dict): Dictionary of Love number series, where 'k' corresponds to the
         relevant series of Love numbers up to degree l_max.
-        l_max (int): Maximum spherical harmonic degree to consider. Defaults to 96.
+        n_max (int): Maximum spherical harmonic degree to consider. If None, max degree is read from data.
         ref_surface (str): Reference surface for computations, either "spherical" or
         "ellipsoidal". Defaults to "spherical".
 
     Returns:
-        np.ndarray: A 2D array (global grid) containing the synthesized geographical values.
+        grid (Grid3DObject): (global) grid containing the synthesized geographical values.
     """
+    # Get max Degree, n_max
+    if n_max is None:
+        n_max = shc[0].get_max_degree()
+
+    # get number of time steps
+    n_time = len(shc)
+
     # get constants
     mean_earth_density = get_constant("earths_density")
     water_density = get_constant("water_density")
@@ -46,57 +55,62 @@ def sh_synthesis(
     lon = gridinfo["xfirst"] + np.arange(gridinfo["xsize"]) * gridinfo["xinc"]
     lat = gridinfo["yfirst"] + np.arange(gridinfo["ysize"]) * gridinfo["yinc"]
 
-    rad = np.pi / 180.0
+    rad = get_constant('deg_2_rad')
     ie = len(lon)
     je = len(lat)
 
-    # 1. trig functions
+    # 1. trigonometic functions
     sinj = np.sin(lat * rad).astype(np.float64)
-    lami = lon * rad
+    lon_rad = lon * rad
 
-    mat_cosm = np.zeros((l_max + 1, ie))
-    mat_sinm = np.zeros((l_max + 1, ie))
+    mat_cosm = np.zeros((n_max + 1, ie))
+    mat_sinm = np.zeros((n_max + 1, ie))
     for i in range(ie):
-        for l_var in range(l_max + 1):
-            mat_cosm[l_var, i] = np.cos(l_var * lami[i])
-            mat_sinm[l_var, i] = np.sin(l_var * lami[i])
+        for n in range(n_max + 1):
+            mat_cosm[n, i] = np.cos(n * lon_rad[i])
+            mat_sinm[n, i] = np.sin(n * lon_rad[i])
 
-    # 2. Legendre functions
-    polynomials = legendre(lmax=l_max, lat_rows=je, sin_lat=sinj)
+    # 2. Legendre polynomials
+    polynomials = legendre(lmax=n_max, lat_rows=je, sin_lat=sinj)
 
     # 4. matrix factor
-    mat_fact = np.zeros(l_max + 1)
+    mat_fact = np.zeros(n_max + 1)
 
-    reflat = 4.500000000000000E-003
-    prefa = ellipsoid_radius(reflat*rad)
-    factor = prefa * mean_earth_density / 3.0 / water_density
-    for l_var in range(l_max + 1):
-        lln = love_numbers["k"][l_var] + 1
-        mat_fact[l_var] = (2 * l_var + 1) / lln
-        mat_fact[l_var] *= factor
+    reflat = 45 * rad
+    ellips_radius = ellipsoid_radius(reflat)
+    factor = ellips_radius * mean_earth_density / 3.0 / water_density
+    for n in range(n_max + 1):
+        lln = love_numbers["k"][n] + 1
+        mat_fact[n] = (2 * n + 1) / lln
+        mat_fact[n] *= factor
 
     # 5. approximation
-    mat_appr = np.ones((l_max + 1, je))
+    mat_appr = np.ones((n_max + 1, je))
 
     if ref_surface == "ellipsoidal":
         for j in range(je):
             lat_rad = float(lat[j] * rad)
             ellip = ellipsoid_radius(lat_rad)
-            for l_var in range(l_max + 1):
-                mat_appr[l_var, j] = (prefa / ellip) ** (l_var + 2)
+            for n in range(n_max + 1):
+                mat_appr[n, j] = (ellips_radius / ellip) ** (n + 2)
 
-    # 6. geographical loop
-    global_grid = np.zeros((ie, je))
+    print('Do SH Synthesis ....')
+    # 6. Time loop
+    grid = np.zeros((n_time,je, ie))
+    for t,shc_t in enumerate(shc):
+        print(f'Processing timestpe {t} of {n_time}')
+        cnm = shc_t.cnm
+        snm = shc_t.snm
+        # 7. geographical loop
+        for j in range(je):
+            mat_PNMdC = cnm * polynomials[:, :, j]
+            mat_PNMdS = snm * polynomials[:, :, j]
+            mat_term1 = mat_PNMdC @ mat_cosm
+            mat_term2 = mat_PNMdS @ mat_sinm
 
-    for j in range(je):
-        mat_PNMdC = shc[:, :, 0] * polynomials[:, :, j]
-        mat_PNMdS = shc[:, :, 1] * polynomials[:, :, j]
-        mat_term1 = mat_PNMdC @ mat_cosm
-        mat_term2 = mat_PNMdS @ mat_sinm
+            a = mat_fact * mat_appr[:, j]
+            b = mat_term1 + mat_term2
 
-        a = mat_fact * mat_appr[:, j]
-        b = mat_term1 + mat_term2
-
-        global_grid[:, j] = a @ b
-
-    return global_grid
+            grid[t, j, :] = a @ b
+    output_grid = Grid3DObject(grid, np.array([shc_t.date for shc_t in shc]), lon, lat)
+    return output_grid
