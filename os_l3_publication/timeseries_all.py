@@ -367,6 +367,24 @@ def fit_harmonics(
     y_resid = y - y_model
     amp, ph = _amplitude_phase_from_beta(beta, cfg)
 
+    # build dictionary of named coefficients
+    coeffs: Dict[str, float] = {}
+    k = 0
+    if cfg.include_mean:
+        coeffs["mean"] = float(beta[k])
+        k += 1
+    if cfg.trend:
+        coeffs["trend"] = float(beta[k])  # slope term
+        k += 1
+    if cfg.annual:
+        coeffs["annual_cos"] = float(beta[k])
+        coeffs["annual_sin"] = float(beta[k + 1])
+        k += 2
+    if cfg.semiannual:
+        coeffs["semiannual_cos"] = float(beta[k])
+        coeffs["semiannual_sin"] = float(beta[k + 1])
+        k += 2
+
     return {
         "beta": beta,
         "y_fit": y_model,
@@ -377,6 +395,7 @@ def fit_harmonics(
         "amplitude": amp,
         "phase": ph,
         "t_center": t_center,
+        "coefficients": coeffs,   # <-- new entry
     }
 
 
