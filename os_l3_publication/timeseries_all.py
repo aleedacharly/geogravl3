@@ -77,7 +77,7 @@ def _design_matrix(
     Parameters
     ----------
     t
-        Time in days.
+        Time in days (shape (N,)).
     cfg
         Component selection flags.
     t_center
@@ -86,9 +86,9 @@ def _design_matrix(
     Returns
     -------
     np.ndarray
-        Design matrix with shape (N, P).
+        Design matrix with shape (N, P), where:
         - N is the number of time samples (len(t)).
-        - P is the number of model components included according to `cfg`
+        - P is the number of model components included according to `cfg`.
     """
     t = np.asarray(t, dtype=float)
     cols = []
@@ -145,7 +145,15 @@ def _solve_lstsq(
     np.ndarray
         Estimated model parameters with shape (P,).
     """
-    if w is not None:
+    if w is not None and C is not None:
+        raise ValueError("Provide either weights `w` or covariance `C`, not both.")
+
+    if C is not None:
+        # Generalized least squares: solve (X^T C^-1 X) beta = X^T C^-1 y
+        Cinv = np.linalg.inv(C)
+        Xt_Cinv = X.T @ Cinv
+        beta = np.linalg.solve(Xt_Cinv @ X, Xt_Cinv @ y)
+    elif w is not None:
         if np.any(~np.isfinite(w)):
             raise ValueError("Weights contain non-finite values after masking.")
         if np.any(w < 0):
@@ -209,15 +217,101 @@ def fit_harmonics(
     Notes
     -----
     * Uses all finite samples (in ``t``, ``y``, and ``weights`` if provided).
-    * Requires ``Nv >= P`` parameters; otherwise returns empty ``beta`` and NaN outputs.
+    * Requires ``Nv >= P`` parameters; otherwise raises a ``ValueError``.
     * Evaluates the fitted model at all finite ``t`` (NaN elsewhere).
 
     Returns
     -------
     dict
-        Keys: ``beta``, ``y_fit``, ``y_resid``, ``X``, ``cfg``, ``mask_valid``,
-        ``amplitude``, ``phase``, ``t_center``.
+        Dictionary with the following keys:
+
+        - ``beta`` : np.ndarray
+            Estimated model parameters with shape (P,).
+        - ``y_fit`` : np.ndarray
+            Fitted model evaluated at all finite ``t``.
+        - ``y_resid`` : np.ndarray
+            Residuals (observations minus fitted model).
+        - ``X`` : np.ndarray
+            Design matrix used in the fit.
+        - ``cfg`` : FitConfig
+            Component selection flags.
+        - ``mask_valid`` : np.ndarray
+            Boolean mask of valid samples.
+        - ``amplitude`` : dict
+            Amplitudes of harmonic components.
+        - ``phase`` : dict
+            Phases of harmonic components (radians).
+        - ``t_center`` : float
+            Reference time (days) used to center the trend term.
     """
+    cfg = cfg or FitConfig()
+    t = np.asarray(t, dtype=float)
+    y = np.asarray(y, dtype=float)
+
+    mask_valid = np.isfinite(t) & np.isfinite(y)
+    w_valid = None
+    if weights is not None:
+        weights = np.asarray(weights, dtype=float)
+        mask_valid &= np.isfinite(weights)
+        w_valid = weights[mask_valid]
+
+    t_valid = t[mask_valid]
+    y_valid = y[mask_valid]
+
+    Nv = t_valid.size
+    P = _num_params(cfg)
+
+    if Nv < P:
+        raise ValueError(
+            f"Insufficient observations: Nv={Nv} < P={P}. "
+            "At least as many observations as parameters are required."
+        )
+
+    if Nv == 0:
+        return {
+            "beta": np.array([]),
+            "y_fit": np.full_like(y, np.nan, dtype=float),
+            "y_resid": np.full_like(y, np.nan, dtype=float),
+            "X": np.empty((0, 0)),
+            "cfg": cfg,
+            "mask_valid": mask_valid,
+            "amplitude": {},
+            "phase": {},
+            "t_center": np.nan,
+        }
+
+    t_center = float(np.nanmean(t_valid))
+    X = _design_matrix(t_valid, cfg, t_center=t_center)
+
+    beta = _solve_lstsq(X, y_valid, w=w_valid)
+
+    y_fit_valid = X @ beta
+    y_resid_valid = y_valid - y_fit_valid
+
+    y_fit = np.full_like(y, np.nan, dtype=float)
+    y_resid = np.full_like(y, np.nan, dtype=float)
+    y_fit[mask_valid] = y_fit_valid
+    y_resid[mask_valid] = y_resid_valid
+
+    amplitude, phase = _amplitude_phase_from_beta(beta, cfg)
+
+    return {
+        "beta": beta,
+        "y_fit": y_fit,
+        "y_resid": y_resid,
+        "X": X,
+        "cfg": cfg,
+        "mask_valid": mask_valid,
+        "amplitude": amplitude,
+        "phase": phase,
+        "t_center": t_center,
+    }
+    if Nv < P:
+        raise ValueError(
+            f"Insufficient observations: Nv={Nv} < P={P}. "
+            "At least as many observations as parameters are required."
+        )
+
     cfg = cfg or FitConfig()
 
     t = np.asarray(t, dtype=float)
