@@ -121,8 +121,9 @@ def _solve_lstsq(
     X: np.ndarray,
     y: np.ndarray,
     w: Optional[np.ndarray] = None,
+    C: Optional[np.ndarray] = None,
 ) -> np.ndarray:
-    """Solve an ordinary or weighted least squares problem.
+    """Solve an ordinary, weighted, or generalized least squares problem.
 
     Parameters
     ----------
@@ -131,7 +132,13 @@ def _solve_lstsq(
     y : np.ndarray
         Observation vector with shape (Nv,).
     w : np.ndarray, optional
-        Weights applied to the observations (shape (Nv,)), by default None.
+        Weights applied to the observations (shape (Nv,)). Interpreted as the
+        inverse of the standard deviation for each observation. Mutually
+        exclusive with `C`.
+    C : np.ndarray, optional
+        Full covariance matrix of the observations with shape (Nv, Nv).
+        If provided, generalized least squares is solved. Mutually exclusive
+        with `w`.
 
     Returns
     -------
