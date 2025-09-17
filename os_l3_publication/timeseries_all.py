@@ -87,6 +87,8 @@ def _design_matrix(
     -------
     np.ndarray
         Design matrix with shape (N, P).
+        - N is the number of time samples (len(t)).
+        - P is the number of model components included according to `cfg`
     """
     t = np.asarray(t, dtype=float)
     cols = []
@@ -124,17 +126,17 @@ def _solve_lstsq(
 
     Parameters
     ----------
-    X
-        Design matrix (Nv, P).
-    y
-        Target vector (Nv,).
-    w
-        Optional non-negative weights (Nv,) used for WLS. If None, use OLS.
+    X : np.ndarray
+        Design matrix with shape (Nv, P).
+    y : np.ndarray
+        Observation vector with shape (Nv,).
+    w : np.ndarray, optional
+        Weights applied to the observations (shape (Nv,)), by default None.
 
     Returns
     -------
     np.ndarray
-        Coefficient vector (P,).
+        Estimated model parameters with shape (P,).
     """
     if w is not None:
         if np.any(~np.isfinite(w)):
