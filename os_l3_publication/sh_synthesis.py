@@ -59,7 +59,7 @@ def sh_synthesis(
     ie = len(lon)
     je = len(lat)
 
-    # 1. trigonometic functions
+    # 1. trigonometric functions
     sinj = np.sin(lat * rad).astype(np.float64)
     lon_rad = lon * rad
 
@@ -76,7 +76,9 @@ def sh_synthesis(
     # 4. matrix factor
     mat_fact = np.zeros(n_max + 1)
 
-    reflat = 45 * rad
+    reflat = 0
+    if ref_surface == "ellipsoidal":
+        reflat = 45 * rad
     ellips_radius = ellipsoid_radius(reflat)
     factor = ellips_radius * mean_earth_density / 3.0 / water_density
     for n in range(n_max + 1):
@@ -112,5 +114,5 @@ def sh_synthesis(
             b = mat_term1 + mat_term2
 
             grid[t, j, :] = a @ b
-    output_grid = Grid3DObject(grid, np.array([shc_t.date for shc_t in shc]), lon, lat)
+    output_grid = Grid3DObject(grid=grid, dates=np.array([shc_t.date for shc_t in shc]), lon=lon, lat=lat)
     return output_grid
