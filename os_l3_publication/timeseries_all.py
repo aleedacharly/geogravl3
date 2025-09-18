@@ -28,7 +28,7 @@ __all__ = [
     "remove_harmonic_components_windowed",
     "deseason_series_windowed",
     "remove_harmonic_components_extrapolate",
-    "apply_grid",
+    "apply_harmonic_components_grid",
     "apply_sh",
     "main",
 ]
@@ -595,7 +595,7 @@ def remove_harmonic_components_extrapolate(
 # -------------
 
 
-def apply_grid(
+def apply_harmonic_components_grid(
     times: np.ndarray,
     grid: np.ndarray,
     *,
@@ -812,7 +812,7 @@ def main(argv: Optional[list[str]] = None) -> int:  # pragma: no cover
             annual=not args.no_annual,
             semiannual=not args.no_semiannual,
         )
-        res = apply_grid(
+        res = apply_harmonic_components_grid(
             t,
             grid,
             components=cfg,
