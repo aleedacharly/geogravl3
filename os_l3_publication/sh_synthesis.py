@@ -1,15 +1,13 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Module to do shs synth."""
+"""Module to do Spherical Harmonic (SH) synthesis."""
 
 import numpy as np
 from os_l3_publication.grid_objects import Grid3DObject
 from os_l3_publication.io import SHObject
 from os_l3_publication.legendre import legendre
 from os_l3_publication.utils import get_constant, ellipsoid_radius
-
-np.set_printoptions(precision=15)
 
 
 def sh_synthesis(
