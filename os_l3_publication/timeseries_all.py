@@ -97,12 +97,12 @@ def _design_matrix(
         cols.append(t - t_center)
 
     if cfg.annual:
-        w1 = TWOPI / YEAR_DAYS
+        w1 = twopi / year_days
         cols.append(np.cos(w1 * t))
         cols.append(np.sin(w1 * t))
 
     if cfg.semiannual:
-        w2 = TWOPI / (YEAR_DAYS / 2.0)
+        w2 = twopi / (year_days / 2.0)
         cols.append(np.cos(w2 * t))
         cols.append(np.sin(w2 * t))
 
