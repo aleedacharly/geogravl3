@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from os_l3_publication import timeseries_all as ts
+from os_l3_publication.grid_objects import Grid3DObject
 
 
 class TestTimeseriesAll:
@@ -210,14 +211,26 @@ class TestTimeseriesAll:
             semiannual=True,
         )
 
+        # Build Grid3DObject coords
+        dates = (np.datetime64("2000-01-01", "D") + np.arange(T).astype("timedelta64[D]")).astype(
+            "datetime64[D]"
+        )
+        lon = np.arange(Nx, dtype=float)
+        lat = np.arange(Ny, dtype=float)
+        g3d = Grid3DObject(grid=grid, dates=dates, lon=lon, lat=lat)
+
         # 'remove' on perfect model -> zeros (except the NaN cell)
-        out_remove = ts.apply_harmonic_components_grid(t, grid, components=cfg, mode="remove")["output"]
+        out_remove = ts.apply_harmonic_components_grid(
+            g3d, components=cfg, mode="remove"
+        )["output"].grid
         assert out_remove.shape == grid.shape
         assert np.nanmax(np.abs(out_remove[:, 0, 0])) < 1e-8
         assert np.isnan(out_remove[:, 1, 1]).all()
 
         # 'fit' reproduces the data (except NaN cell)
-        out_fit = ts.apply_harmonic_components_grid(t, grid, components=cfg, mode="fit")["output"]
+        out_fit = ts.apply_harmonic_components_grid(
+            g3d, components=cfg, mode="fit"
+        )["output"].grid
         assert np.allclose(
             out_fit[:, 0, 0],
             grid[:, 0, 0],
@@ -225,8 +238,10 @@ class TestTimeseriesAll:
             equal_nan=True,
         )
 
-        # 'harmonics' returns NaNs (cannot embed dicts in numeric array)
-        out_harm = ts.apply_harmonic_components_grid(t, grid, components=cfg, mode="harmonics")["output"]
+        # 'harmonics' returns NaNs (cannot embed per-cell dicts in numeric array)
+        out_harm = ts.apply_harmonic_components_grid(
+            g3d, components=cfg, mode="harmonics"
+        )["output"].grid
         assert np.isnan(out_harm).all()
 
     def test_apply_harmonic_components_sh_triangular_shapes_and_zero_residual(self) -> None:
@@ -275,10 +290,17 @@ class TestTimeseriesAll:
                 assert np.isnan(S_out[:, ell, m]).all()
 
     def test_invalid_grid_shape_raises(self) -> None:
-        t = np.arange(10.0, dtype=float)
-        bad_grid = np.zeros((10, 3), dtype=float)  # not (T, Ny, Nx)
+        # With Grid3DObject-only API, constructor validates shape.
+        T = 10
+        bad_grid = np.zeros((T, 3), dtype=float)  # not (T, Ny, Nx)
+        dates = (np.datetime64("2000-01-01", "D") + np.arange(T).astype("timedelta64[D]")).astype(
+            "datetime64[D]"
+        )
+        # lon/lat are arbitrary here; the ndim check should fail first.
+        lon = np.arange(3, dtype=float)
+        lat = np.arange(1, dtype=float)
         with pytest.raises(ValueError):
-            ts.apply_harmonic_components_grid(t, bad_grid)
+            _ = Grid3DObject(grid=bad_grid, dates=dates, lon=lon, lat=lat)
 
     def test_invalid_window_bounds_raise(self) -> None:
         t = np.arange(100.0, dtype=float)

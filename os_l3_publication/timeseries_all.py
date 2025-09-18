@@ -7,6 +7,7 @@ full-apply behavior (fit on a window and evaluate over the full time axis).
 """
 
 from __future__ import annotations
+from os_l3_publication.grid_objects import Grid3DObject
 
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple, Union
@@ -473,52 +474,49 @@ def remove_harmonic_components_extrapolate(
         "fit_window": (s, e),
     }
 
+# -----------------
+# Grid3DObject wrapper
+# ------------------
 
-# -------------
-# Grid wrapper
-# -------------
+
+def _dates_to_float_days(dates: np.ndarray) -> np.ndarray:
+    """Convert datetime-like array to float days since epoch."""
+    try:
+        d64 = dates.astype("datetime64[D]")
+    except Exception:
+        d64 = np.array(dates, dtype="datetime64[D]")
+    return d64.astype("int64").astype(float)
 
 
 def apply_harmonic_components_grid(
-    times: np.ndarray,
-    grid: np.ndarray,
+    grid3d: Grid3DObject,
     *,
     components: Optional[FitConfig] = None,
     start_idx: Optional[int] = None,
     end_idx: Optional[int] = None,
     mode: str = "remove",
     weights: Optional[Union[np.ndarray, float]] = None,
-) -> Dict[str, np.ndarray]:
-    """Apply subset-fit/full-apply deseasoning independently to each grid cell.
+) -> Dict[str, Grid3DObject]:
+    """
+    Apply subset-fit/full-apply deseasoning directly to a Grid3DObject.
 
     Parameters
     ----------
-    times
-        Array with shape (T,).
-    grid
-        Data array with shape (T, Ny, Nx).
-    components, start_idx, end_idx, mode
-        Parameters forwarded to ``remove_harmonic_components_extrapolate``.
-    weights
-        Optional weights of shape (T,) or (T, Ny, Nx). If provided, pass per-cell weights
-        to the 1-D fit.
+    grid3d : Grid3DObject
+        Must have grid.shape = (T, Ny, Nx) and matching dates, lon, lat.
+    components, start_idx, end_idx, mode, weights
+        Passed through to the 1-D deseasoning routine.
 
     Returns
     -------
     dict
-        ``{'output': ndarray (T, Ny, Nx)}`` with residuals (``'remove'``) or fitted signal
-        (``'fit'``). In ``'harmonics'`` mode, returns NaNs (per-cell dicts are not embeddable).
+        {'output': Grid3DObject} with deseasoned data.
     """
-    t = np.asarray(times, dtype=float)
-    data = np.asarray(grid, dtype=float)
-    if data.ndim != 3:
-        raise ValueError("grid must have shape (T, Ny, Nx)")
-    T, Ny, Nx = data.shape
-    if t.shape[0] != T:
-        raise ValueError("times length must match grid.shape[0]")
+    t_days = _dates_to_float_days(grid3d.dates)
 
-    cfg = components or FitConfig()
+    T, Ny, Nx = grid3d.grid.shape
     out = np.full((T, Ny, Nx), np.nan, float)
+    cfg = components or FitConfig()
 
     def _weights_for_cell(j: int, i: int) -> Optional[np.ndarray]:
         if weights is None:
@@ -526,20 +524,20 @@ def apply_harmonic_components_grid(
         w = np.asarray(weights)
         if w.ndim == 1:
             if w.shape[0] != T:
-                raise ValueError("weights 1-D length must match T")
+                raise ValueError("weights 1-D length must match time dimension")
             return w
-        if w.shape != data.shape:
+        if w.shape != grid3d.grid.shape:
             raise ValueError("weights (T, Ny, Nx) must match grid shape")
         return w[:, j, i]
 
     for j in range(Ny):
         for i in range(Nx):
-            ts = data[:, j, i]
+            ts = grid3d.grid[:, j, i]
             if not np.isfinite(ts).any():
                 continue
             w_ts = _weights_for_cell(j, i)
             res = remove_harmonic_components_extrapolate(
-                t,
+                t_days,
                 ts,
                 components=cfg,
                 start_idx=start_idx,
@@ -551,9 +549,13 @@ def apply_harmonic_components_grid(
             if isinstance(r, np.ndarray):
                 out[:, j, i] = r
 
-    return {"output": out}
-
-
+    out_obj = Grid3DObject(
+        grid=out,
+        dates=grid3d.dates,
+        lon=grid3d.lon,
+        lat=grid3d.lat,
+    )
+    return {"output": out_obj}
 # -----------------------------
 # Spherical-harmonic wrapper
 # -----------------------------
