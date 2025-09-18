@@ -153,7 +153,7 @@ class TestTimeseriesAll:
         assert np.nanmax(np.abs(wres["output_full"][start:end])) < 1e-8
 
         # Extrapolate: fit on window, apply over full series
-        eres = ts.deseason_series_extrapolate(
+        eres = ts.remove_harmonic_components_extrapolate(
             t,
             y,
             components=cfg,
@@ -165,7 +165,7 @@ class TestTimeseriesAll:
         assert np.nanmax(np.abs(eres["output_full"])) < 1e-8
 
         # Sanity: 'fit' mode reconstructs the original series
-        eres_fit = ts.deseason_series_extrapolate(
+        eres_fit = ts.remove_harmonic_components_extrapolate(
             t, y, components=cfg, start_idx=start, end_idx=end, mode="fit"
         )
         assert np.allclose(eres_fit["output_full"], y, atol=1e-10, equal_nan=True)
@@ -288,7 +288,7 @@ class TestTimeseriesAll:
         with pytest.raises(ValueError):
             ts.deseason_series_windowed(t, y, start_idx=80, end_idx=50)
         with pytest.raises(ValueError):
-            ts.deseason_series_extrapolate(t, y, start_idx=-1, end_idx=10)
+            ts.remove_harmonic_components_extrapolate(t, y, start_idx=-1, end_idx=10)
 
     # --- Optional CLI test (skips if netCDF4 is not available) ---
     try:
