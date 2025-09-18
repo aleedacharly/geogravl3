@@ -7,8 +7,9 @@ import os
 import numpy as np
 from os_l3_publication.config import load_configuration
 from os_l3_publication.grid_objects import Grid3DObject
-from os_l3_publication.io import read_grid_definition, read_load_love_numbers, read_shnc_coeff_2_SHObject
+from os_l3_publication.io import read_grid_definition, read_load_love_numbers, read_shnc_coeff_2_SHObject, read_nc
 from os_l3_publication.sh_synthesis import sh_synthesis
+from os_l3_publication.utils import datetime_from_nc_time
 
 
 class TestShSynthesis:
@@ -36,9 +37,22 @@ class TestShSynthesis:
         lovefile = str(cls.configuration["optional_settings"]["love_numbers"])
         cls.sample_love_numbers = read_load_love_numbers(file_name=lovefile)
         cls.spherical_surface = cls.configuration["optional_settings"]["reference_surface"]
-
         cls.shc = read_shnc_coeff_2_SHObject(filename=file_name, variable_name='SHM')
         cls.n_max = cls.shc[0].get_max_degree()
+
+        # reference data
+        # ellipsoidal
+        ref_file_ell = str(os.path.join(folder_name, "gfz06ml2b_gsm_gauss300_ellipsoidal.nc"))
+        ref_ell = read_nc(file_name=ref_file_ell)
+        time=datetime_from_nc_time(time_values=ref_ell["time"]["value"], time_attributes=ref_ell["time"]["attributes"])
+        cls.ref_grid_ell = Grid3DObject(dates=time, grid=ref_ell["SHM"]["value"], lat=ref_ell["lat"]["value"],
+                                    lon=ref_ell["lon"]["value"])
+        # spherical
+        ref_file_sph = os.path.join(folder_name, "gfz06ml2b_gsm_gauss300_spherical.nc")
+        ref_sph = read_nc(file_name=ref_file_sph)
+        time = datetime_from_nc_time(time_values=ref_sph["time"]["value"], time_attributes=ref_sph["time"]["attributes"])
+        cls.ref_grid_sph = Grid3DObject(dates=time, grid=ref_sph["SHM"]["value"], lat=ref_sph["lat"]["value"],
+                                    lon=ref_sph["lon"]["value"])
 
         # ----------------------------
 
@@ -55,7 +69,29 @@ class TestShSynthesis:
         """Tear down after each test."""
         pass
 
-    def test_sh_synthesis_valid_outputs(self):
+    def test_sh_synthesis_valid_outputs_ellipsoidal(self):
+        """Test valid output dimensions of the sh_synthesis function."""
+        global_grid = sh_synthesis(
+            shc=self.shc,
+            gridinfo=self.sample_gridinfo,
+            love_numbers=self.sample_love_numbers,
+            n_max=self.n_max,
+            ref_surface="ellipsoidal"
+        )
+        # Check that the result is a Grid3DObject
+        assert isinstance(global_grid, Grid3DObject)
+        # Check the output dimensions
+        assert global_grid.shape == (len(self.shc), int(self.sample_gridinfo["ysize"]), int(self.sample_gridinfo["xsize"]))
+        # Check against reference dates
+        np.testing.assert_array_equal(global_grid.dates, self.ref_grid_ell.dates)
+        # Check against reference lat/lon
+        np.testing.assert_array_equal(global_grid.lat, self.ref_grid_ell.lat)
+        np.testing.assert_array_equal(global_grid.lon, self.ref_grid_ell.lon)
+        # Check against reference grid values
+        # TODO test when testdata is available: np.testing.assert_array_almost_equal(global_grid.grid, self.ref_grid_ell.grid, decimal=6)
+
+
+    def test_sh_synthesis_valid_outputs_spherical(self):
         """Test valid output dimensions of the sh_synthesis function."""
         global_grid = sh_synthesis(
             shc=self.shc,
@@ -64,10 +100,14 @@ class TestShSynthesis:
             n_max=self.n_max,
             ref_surface="spherical"
         )
-        # Check that the result is a numpy array
+        # Check that the result is a Grid3DObject
         assert isinstance(global_grid, Grid3DObject)
         # Check the output dimensions
-        #assert global_grid.shape == (self.sample_gridinfo["xsize"], self.sample_gridinfo["ysize"])
-
-
-
+        assert global_grid.shape == (len(self.shc), int(self.sample_gridinfo["ysize"]), int(self.sample_gridinfo["xsize"]))
+        # Check against reference dates
+        np.testing.assert_array_equal(global_grid.dates, self.ref_grid_sph.dates)
+        # Check against reference lat/lon
+        np.testing.assert_array_equal(global_grid.lat, self.ref_grid_sph.lat)
+        np.testing.assert_array_equal(global_grid.lon, self.ref_grid_sph.lon)
+        # Check against reference grid values
+        np.testing.assert_array_almost_equal(global_grid.grid, self.ref_grid_sph.grid, decimal=6)
