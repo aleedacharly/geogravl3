@@ -32,8 +32,8 @@ class TestTimeseriesAll:
     ) -> np.ndarray:
         """Synthesize a deterministic+noise series compatible with the model."""
         rng = np.random.default_rng(seed)
-        w1 = ts.TWOPI / ts.YEAR_DAYS
-        w2 = ts.TWOPI / (ts.YEAR_DAYS / 2.0)
+        w1 = ts.twopi / ts.year_days
+        w2 = ts.twopi / (ts.year_days / 2.0)
 
         A1, B1 = annual_AB
         A2, B2 = semi_AB
