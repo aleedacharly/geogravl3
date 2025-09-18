@@ -4,7 +4,7 @@
 """Top-level package for os_l3_publication."""
 
 __author__ = """ "Eva Boergens" """
-__email__ = "boergens@gfz-potsdam.de"
+__email__ = "boergens@gfz.de"
 
 from .version import __version__
 
