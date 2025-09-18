@@ -27,7 +27,7 @@ __all__ = [
     "fit_harmonics",
     "remove_harmonic_components_windowed",
     "deseason_series_windowed",
-    "deseason_series_extrapolate",
+    "remove_harmonic_components_extrapolate",
     "apply_grid",
     "apply_sh",
     "main",
@@ -512,7 +512,7 @@ def deseason_series_windowed(
     return sub
 
 
-def deseason_series_extrapolate(
+def remove_harmonic_components_extrapolate(
     times: np.ndarray,
     data: np.ndarray,
     *,
@@ -614,7 +614,7 @@ def apply_grid(
     grid
         Data array with shape (T, Ny, Nx).
     components, start_idx, end_idx, mode
-        Parameters forwarded to ``deseason_series_extrapolate``.
+        Parameters forwarded to ``remove_harmonic_components_extrapolate``.
     weights
         Optional weights of shape (T,) or (T, Ny, Nx). If provided, pass per-cell weights
         to the 1-D fit.
@@ -654,7 +654,7 @@ def apply_grid(
             if not np.isfinite(ts).any():
                 continue
             w_ts = _weights_for_cell(j, i)
-            res = deseason_series_extrapolate(
+            res = remove_harmonic_components_extrapolate(
                 t,
                 ts,
                 components=cfg,
@@ -719,10 +719,10 @@ def apply_sh(
     for ell in range(Lp1):
         mmax = ell if triangular else Lp1 - 1
         for m in range(mmax + 1):
-            resC = deseason_series_extrapolate(
+            resC = remove_harmonic_components_extrapolate(
                 t, C[:, ell, m], components=cfg, start_idx=start_idx, end_idx=end_idx, mode=mode
             )
-            resS = deseason_series_extrapolate(
+            resS = remove_harmonic_components_extrapolate(
                 t, S[:, ell, m], components=cfg, start_idx=start_idx, end_idx=end_idx, mode=mode
             )
             outC = resC["output_full"]
