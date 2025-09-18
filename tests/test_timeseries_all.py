@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 
 import numpy as np
 import pytest
@@ -244,13 +245,23 @@ class TestTimeseriesAll:
         )["output"].grid
         assert np.isnan(out_harm).all()
 
+    # -----------------------------
+    # Spherical-harmonic wrapper
+    # -----------------------------
+
+    @dataclass
+    class _FakeSHObject:
+        """Minimal SH object for testing the API (duck-typed)."""
+        C: np.ndarray
+        S: np.ndarray
+        date: np.datetime64  # or datetime.date in real class
+
     def test_apply_harmonic_components_sh_triangular_shapes_and_zero_residual(self) -> None:
+        # Build a list of SHObjects (one per time) and call the object-based API.
         T, L = 360, 3
         t = np.arange(T, dtype=float)
-        C = np.zeros((T, L + 1, L + 1), dtype=float)
-        S = np.zeros_like(C)
 
-        # Fill only triangular (m <= l) with a perfect model signal
+        # Perfect-model signal over time
         sig = self._make_signal(
             t,
             noise_std=0.0,
@@ -259,10 +270,23 @@ class TestTimeseriesAll:
             mean=0.1,
             slope=0.0,
         )
-        for ell in range(L + 1):
-            for m in range(ell + 1):
-                C[:, ell, m] = sig
-                S[:, ell, m] = sig
+
+        Lp1 = L + 1
+        dates = (np.datetime64("2000-01-01", "D") + np.arange(T).astype("timedelta64[D]")).astype(
+            "datetime64[D]"
+        )
+
+        # Construct per-time SH objects
+        sh_list: list[TestTimeseriesAll._FakeSHObject] = []
+        for k in range(T):
+            Ck = np.full((Lp1, Lp1), np.nan, float)
+            Sk = np.full((Lp1, Lp1), np.nan, float)
+            # Fill only triangular (m <= l) with the same perfect-model signal value at time k
+            for ell in range(Lp1):
+                for m in range(ell + 1):
+                    Ck[ell, m] = sig[k]
+                    Sk[ell, m] = sig[k]
+            sh_list.append(self._FakeSHObject(C=Ck, S=Sk, date=dates[k]))
 
         cfg = ts.FitConfig(
             include_mean=True,
@@ -270,10 +294,17 @@ class TestTimeseriesAll:
             annual=True,
             semiannual=True,
         )
-        res = ts.apply_harmonic_components_sh(t, C, S, components=cfg, mode="remove", triangular=True)
 
-        C_out = res["C_out"]
-        S_out = res["S_out"]
+        # Call the new object-based function: same name, but takes a list of SHObjects.
+        res = ts.apply_harmonic_components_sh(
+            sh_list, components=cfg, mode="remove", triangular=True
+        )
+        out_list = res["output"]
+
+        # Stack back for assertions
+        C_out = np.stack([obj.C for obj in out_list], axis=0)  # (T, L+1, L+1)
+        S_out = np.stack([obj.S for obj in out_list], axis=0)
+
         assert C_out.shape == (T, L + 1, L + 1)
         assert S_out.shape == (T, L + 1, L + 1)
 

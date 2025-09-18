@@ -9,6 +9,8 @@ full-apply behavior (fit on a window and evaluate over the full time axis).
 from __future__ import annotations
 from os_l3_publication.grid_objects import Grid3DObject
 
+import copy
+
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple, Union
 
@@ -556,60 +558,61 @@ def apply_harmonic_components_grid(
         lat=grid3d.lat,
     )
     return {"output": out_obj}
+
+
 # -----------------------------
 # Spherical-harmonic wrapper
 # -----------------------------
 
 
 def apply_harmonic_components_sh(
-    times: np.ndarray,
-    C: np.ndarray,
-    S: np.ndarray,
+    sh_list: list[object],
     *,
-    components: Optional[FitConfig] = None,
-    start_idx: Optional[int] = None,
-    end_idx: Optional[int] = None,
+    components: FitConfig | None = None,
+    start_idx: int | None = None,
+    end_idx: int | None = None,
     mode: str = "remove",
     triangular: bool = True,
-) -> Dict[str, np.ndarray]:
-    """Apply subset-fit/full-apply deseasoning to SH coefficients ``C_{lm}(t)`` and ``S_{lm}(t)``.
-
-    Parameters
-    ----------
-    times
-        Array with shape (T,).
-    C, S
-        Coefficient arrays with shape (T, L+1, L+1).
-    triangular
-        If True, process only indices with ``m <= l``; otherwise process the full square.
-
-    Returns
-    -------
-    dict
-        ``{'C_out': (T, L+1, L+1), 'S_out': (T, L+1, L+1)}``.
+) -> dict[str, list[object]]:
     """
-    t = np.asarray(times, dtype=float)
-    C = np.asarray(C, dtype=float)
-    S = np.asarray(S, dtype=float)
+    Apply subset-fit/full-apply deseasoning to a time series of SHObjects.
 
-    if C.shape != S.shape or C.ndim != 3:
-        raise ValueError("C and S must be (T, L+1, L+1) and have equal shapes.")
-    T, Lp1, _ = C.shape
-    if t.shape[0] != T:
-        raise ValueError("times length must match C.shape[0]")
+    Each element of `sh_list` must have:
+      - .C: np.ndarray of shape (L+1, L+1)
+      - .S: np.ndarray of shape (L+1, L+1)
+      - .date: datetime-like (numpy.datetime64 or datetime.date)
+    """
+    if not sh_list:
+        return {"output": []}
 
-    cfg = components or FitConfig()
+    C0 = np.asarray(sh_list[0].C, dtype=float)
+    S0 = np.asarray(sh_list[0].S, dtype=float)
+    if C0.shape != S0.shape or C0.ndim != 2 or C0.shape[0] != C0.shape[1]:
+        raise ValueError("Each SHObject.C/S must be square arrays with shape (L+1, L+1).")
+    Lp1 = C0.shape[0]
+
+    dates = np.array([obj.date for obj in sh_list])
+    t_days = _dates_to_float_days(dates)  # make sure this helper exists in the module
+
+    C = np.stack([np.asarray(obj.C, dtype=float) for obj in sh_list], axis=0)  # (T, L+1, L+1)
+    S = np.stack([np.asarray(obj.S, dtype=float) for obj in sh_list], axis=0)
+    T = C.shape[0]
+
     C_out = np.full_like(C, np.nan, dtype=float)
     S_out = np.full_like(S, np.nan, dtype=float)
+
+    cfg = components or FitConfig()
 
     for ell in range(Lp1):
         mmax = ell if triangular else Lp1 - 1
         for m in range(mmax + 1):
             resC = remove_harmonic_components_extrapolate(
-                t, C[:, ell, m], components=cfg, start_idx=start_idx, end_idx=end_idx, mode=mode
+                t_days, C[:, ell, m], components=cfg,
+                start_idx=start_idx, end_idx=end_idx, mode=mode
             )
             resS = remove_harmonic_components_extrapolate(
-                t, S[:, ell, m], components=cfg, start_idx=start_idx, end_idx=end_idx, mode=mode
+                t_days, S[:, ell, m], components=cfg,
+                start_idx=start_idx, end_idx=end_idx, mode=mode
             )
             outC = resC["output_full"]
             outS = resS["output_full"]
@@ -618,4 +621,8 @@ def apply_harmonic_components_sh(
             if isinstance(outS, np.ndarray):
                 S_out[:, ell, m] = outS
 
-    return {"C_out": C_out, "S_out": S_out}
+    out_list = copy.deepcopy(sh_list)
+    for k in range(T):
+        out_list[k].C = C_out[k]
+        out_list[k].S = S_out[k]
+    return {"output": out_list}
