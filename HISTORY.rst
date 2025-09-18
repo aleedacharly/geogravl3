@@ -7,6 +7,10 @@
 =======
 History
 =======
+0.1.4 (2025-09-17)
+-----------------
+* add filtering functions
+
 0.1.3 (2025-09-10)
 -----------------
 * Define def with default auxillary input fields

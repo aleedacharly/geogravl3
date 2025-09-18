@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: CONFIG
-# FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 
@@ -16,7 +16,7 @@ name = "os_l3_publication"
 dynamic = ["version"]
 description = "Python Boilerplate contains all the boilerplate you need to create a Python package."
 authors = [
-  {name = """ "Eva Boergens" """, email = "boergens@gfz-potsdam.de"}
+  {name = """ "Eva Boergens" """, email = "boergens@gfz.de"}
 ]
 license = {text = "EUPL-1.2"}
 classifiers = [
