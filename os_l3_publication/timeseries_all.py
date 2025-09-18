@@ -17,8 +17,8 @@ from typing import Dict, Optional, Tuple, Union
 import numpy as np
 
 __all__ = [
-    "YEAR_DAYS",
-    "TWOPI",
+    "year_days",
+    "twopi",
     "FitConfig",
     "fit_harmonics",
     "remove_harmonic_components_windowed",
@@ -28,8 +28,8 @@ __all__ = [
     "apply_harmonic_components_sh",
 ]
 
-YEAR_DAYS = 365.2422
-TWOPI = 2.0 * np.pi
+year_days = 365.2422
+twopi = 2.0 * np.pi
 
 
 # -------------------------------
