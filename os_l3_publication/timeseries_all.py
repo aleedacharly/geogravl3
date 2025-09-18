@@ -3,22 +3,15 @@
 This module fits and removes mean, trend, annual, and semiannual components from 1-D time
 series, and applies the same logic to grids and spherical-harmonic (SH) coefficient arrays.
 It supports both windowed fits (populate results only inside the fit window) and subset-fit
-full-apply behavior (fit on a window and evaluate over the full time axis). A minimal CLI
-is included for gridded NetCDF inputs.
+full-apply behavior (fit on a window and evaluate over the full time axis).
 """
 
 from __future__ import annotations
 
-import argparse
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple, Union
 
 import numpy as np
-
-try:  # pragma: no cover
-    from netCDF4 import Dataset  # type: ignore
-except ImportError:  # pragma: no cover
-    Dataset = None  # type: ignore[assignment]
 
 __all__ = [
     "YEAR_DAYS",
@@ -30,7 +23,6 @@ __all__ = [
     "remove_harmonic_components_extrapolate",
     "apply_harmonic_components_grid",
     "apply_sh",
-    "main",
 ]
 
 YEAR_DAYS = 365.2422
@@ -223,28 +215,13 @@ def fit_harmonics(
     Returns
     -------
     dict
-        Dictionary with the following keys:
-
-        - ``beta`` : np.ndarray
-            Estimated model parameters with shape (P,).
-        - ``y_fit`` : np.ndarray
-            Fitted model evaluated at all finite ``t``.
-        - ``y_resid`` : np.ndarray
-            Residuals (observations minus fitted model).
-        - ``X`` : np.ndarray
-            Design matrix used in the fit.
-        - ``cfg`` : FitConfig
-            Component selection flags.
-        - ``mask_valid`` : np.ndarray
-            Boolean mask of valid samples.
-        - ``amplitude`` : dict
-            Amplitudes of harmonic components.
-        - ``phase`` : dict
-            Phases of harmonic components (radians).
-        - ``t_center`` : float
-            Reference time (days) used to center the trend term.
+        Keys:
+        - ``beta`` (P,), ``y_fit`` (N,), ``y_resid`` (N,), ``X`` (Nv,P),
+          ``cfg``, ``mask_valid`` (N,), ``amplitude`` (dict), ``phase`` (dict),
+          ``t_center`` (float), and ``coefficients`` (named scalars).
     """
     cfg = cfg or FitConfig()
+
     t = np.asarray(t, dtype=float)
     y = np.asarray(y, dtype=float)
 
@@ -268,21 +245,22 @@ def fit_harmonics(
         )
 
     if Nv == 0:
+        n = y.size
         return {
             "beta": np.array([]),
-            "y_fit": np.full_like(y, np.nan, dtype=float),
-            "y_resid": np.full_like(y, np.nan, dtype=float),
+            "y_fit": np.full(n, np.nan, float),
+            "y_resid": np.full(n, np.nan, float),
             "X": np.empty((0, 0)),
             "cfg": cfg,
             "mask_valid": mask_valid,
             "amplitude": {},
             "phase": {},
             "t_center": np.nan,
+            "coefficients": {},
         }
 
     t_center = float(np.nanmean(t_valid))
     X = _design_matrix(t_valid, cfg, t_center=t_center)
-
     beta = _solve_lstsq(X, y_valid, w=w_valid)
 
     y_fit_valid = X @ beta
@@ -295,79 +273,7 @@ def fit_harmonics(
 
     amplitude, phase = _amplitude_phase_from_beta(beta, cfg)
 
-    return {
-        "beta": beta,
-        "y_fit": y_fit,
-        "y_resid": y_resid,
-        "X": X,
-        "cfg": cfg,
-        "mask_valid": mask_valid,
-        "amplitude": amplitude,
-        "phase": phase,
-        "t_center": t_center,
-    }
-    if Nv < P:
-        raise ValueError(
-            f"Insufficient observations: Nv={Nv} < P={P}. "
-            "At least as many observations as parameters are required."
-        )
-
-    cfg = cfg or FitConfig()
-
-    t = np.asarray(t, dtype=float)
-    y = np.asarray(y, dtype=float)
-
-    valid = np.isfinite(t) & np.isfinite(y)
-    wv = None
-    if weights is not None:
-        weights = np.asarray(weights, dtype=float)
-        valid &= np.isfinite(weights)
-        wv = weights[valid]
-
-    Nv = int(valid.sum())
-    if Nv == 0:
-        n = y.size
-        return {
-            "beta": np.array([]),
-            "y_fit": np.full(n, np.nan, float),
-            "y_resid": np.full(n, np.nan, float),
-            "X": np.empty((0, 0)),
-            "cfg": cfg,
-            "mask_valid": valid,
-            "amplitude": {},
-            "phase": {},
-            "t_center": np.nan,
-        }
-
-    P = _num_params(cfg)
-    if Nv < P:
-        n = y.size
-        return {
-            "beta": np.array([]),
-            "y_fit": np.full(n, np.nan, float),
-            "y_resid": np.full(n, np.nan, float),
-            "X": np.empty((0, 0)),
-            "cfg": cfg,
-            "mask_valid": valid,
-            "amplitude": {},
-            "phase": {},
-            "t_center": float(np.nanmean(t[valid])) if Nv > 0 else np.nan,
-        }
-
-    t_center = float(np.nanmean(t[valid]))
-    Xfit = _design_matrix(t[valid], cfg, t_center=t_center)
-    beta = _solve_lstsq(Xfit, y[valid], wv)
-
-    y_model = np.full_like(y, np.nan, dtype=float)
-    fin_t = np.isfinite(t)
-    if fin_t.any():
-        Xall = _design_matrix(t[fin_t], cfg, t_center=t_center)
-        y_model[fin_t] = Xall @ beta
-
-    y_resid = y - y_model
-    amp, ph = _amplitude_phase_from_beta(beta, cfg)
-
-    # build dictionary of named coefficients
+    # Build dictionary of named coefficients
     coeffs: Dict[str, float] = {}
     k = 0
     if cfg.include_mean:
@@ -387,15 +293,15 @@ def fit_harmonics(
 
     return {
         "beta": beta,
-        "y_fit": y_model,
+        "y_fit": y_fit,
         "y_resid": y_resid,
-        "X": Xfit,
+        "X": X,
         "cfg": cfg,
-        "mask_valid": valid,
-        "amplitude": amp,
-        "phase": ph,
+        "mask_valid": mask_valid,
+        "amplitude": amplitude,
+        "phase": phase,
         "t_center": t_center,
-        "coefficients": coeffs,   # <-- new entry
+        "coefficients": coeffs,
     }
 
 
@@ -413,16 +319,6 @@ def remove_harmonic_components_windowed(
     'remove'    → output is ``y - y_fit``.
     'fit'       → output is the fitted signal ``y_fit``.
     'harmonics' → output is ``{'beta', 'amplitude', 'phase'}``.
-
-    Returns
-    -------
-    dict
-        The full result from ``fit_harmonics`` plus an ``'output'`` key as described above.
-
-    Raises
-    ------
-    ValueError
-        If ``mode`` is not one of ``'remove'``, ``'fit'``, or ``'harmonics'``.
     """
     res = fit_harmonics(t, y, cfg=cfg, weights=weights)
     if mode == "remove":
@@ -459,12 +355,6 @@ def deseason_series_windowed(
 
     The function fits on the slice ``[start_idx:end_idx]`` and populates outputs only inside
     that window. Values outside the window remain NaN.
-
-    Returns
-    -------
-    dict
-        Keys include ``'y_fit_full'``, ``'y_resid_full'``, ``'output_full'``, and ``'fit_window'``,
-        along with the fit results from the window.
     """
     t = np.asarray(times, dtype=float)
     y = np.asarray(data, dtype=float)
@@ -526,12 +416,6 @@ def remove_harmonic_components_extrapolate(
 
     The function fits only on the slice ``[start_idx:end_idx]`` to obtain the coefficients
     and a fixed centering time. It then evaluates the fitted model on the entire time axis.
-
-    Returns
-    -------
-    dict
-        Keys: ``'beta'``, ``'amplitude'``, ``'phase'``, ``'t_center'``, ``'mask_valid_window'``,
-        ``'y_fit_full'``, ``'y_resid_full'``, ``'output_full'``, and ``'fit_window'``.
     """
     t = np.asarray(times, dtype=float)
     y = np.asarray(data, dtype=float)
@@ -733,101 +617,3 @@ def apply_sh(
                 S_out[:, ell, m] = outS
 
     return {"C_out": C_out, "S_out": S_out}
-
-
-# ---------------
-# Minimal CLI I/O
-# ---------------
-
-
-def _require_netcdf4() -> None:  # pragma: no cover
-    """Raise an error if netCDF4 is not available."""
-    if Dataset is None:
-        raise RuntimeError("netCDF4 is not available. Install it to use the CLI.")
-
-
-def _read_nc_grid(  # pragma: no cover
-    path: str,
-    var: str,
-    time_var: str = "time",
-) -> Tuple[np.ndarray, np.ndarray]:
-    """Read time and data from a NetCDF file, assuming time is already in days."""
-    _require_netcdf4()
-    assert Dataset is not None
-    with Dataset(path) as ds:
-        var_obj = ds.variables[var]
-        data = np.array(var_obj[:], dtype=float)  # (T, Y, X)
-        t = np.array(ds.variables[time_var][:], dtype=float)  # (T,)
-
-        if hasattr(var_obj, "_FillValue"):
-            fv = float(var_obj._FillValue)
-            data = np.where(np.isclose(data, fv), np.nan, data)
-        if hasattr(var_obj, "missing_value"):
-            mv = float(var_obj.missing_value)
-            data = np.where(np.isclose(data, mv), np.nan, data)
-    return t, data
-
-
-def _write_nc_grid(  # pragma: no cover
-    path: str,
-    out: np.ndarray,
-    var_name: str = "deseasoned",
-) -> None:
-    """Write a simple NetCDF file with the deseasoned data (no CF metadata copied)."""
-    _require_netcdf4()
-    assert Dataset is not None
-    T, Y, X = out.shape
-    with Dataset(path, "w") as ds:
-        ds.createDimension("time", T)
-        ds.createDimension("y", Y)
-        ds.createDimension("x", X)
-        v = ds.createVariable(var_name, "f8", ("time", "y", "x"))
-        v[:] = out
-
-
-def main(argv: Optional[list[str]] = None) -> int:  # pragma: no cover
-    """Run the CLI for processing gridded NetCDF time series."""
-    parser = argparse.ArgumentParser(description="Deseason a gridded NetCDF time series.")
-    sub = parser.add_subparsers(dest="cmd", required=True)
-
-    p_grid = sub.add_parser("grid", help="Process a (time, y, x) NetCDF variable")
-    p_grid.add_argument("input", help="Input NetCDF file path")
-    p_grid.add_argument("var", help="Variable name shaped as (time, y, x)")
-    p_grid.add_argument("output", help="Output NetCDF file path")
-    p_grid.add_argument("--time-var", default="time", help="Name of time variable (default: time)")
-    p_grid.add_argument("--mode", choices=["remove", "fit", "harmonics"], default="remove")
-    p_grid.add_argument("--no-trend", action="store_true", help="Disable linear trend term")
-    p_grid.add_argument("--no-annual", action="store_true", help="Disable annual harmonic")
-    p_grid.add_argument("--no-semiannual", action="store_true", help="Disable semiannual harmonic")
-    p_grid.add_argument("--start", type=int, default=None, help="Start index (inclusive) for fit window")
-    p_grid.add_argument("--end", type=int, default=None, help="End index (exclusive) for fit window")
-
-    args = parser.parse_args(argv)
-
-    if args.cmd == "grid":
-        t, grid = _read_nc_grid(args.input, args.var, args.time_var)
-        cfg = FitConfig(
-            include_mean=True,
-            trend=not args.no_trend,
-            annual=not args.no_annual,
-            semiannual=not args.no_semiannual,
-        )
-        res = apply_harmonic_components_grid(
-            t,
-            grid,
-            components=cfg,
-            start_idx=args.start,
-            end_idx=args.end,
-            mode=args.mode,
-        )
-        out = res.get("output")
-        if isinstance(out, np.ndarray):
-            _write_nc_grid(args.output, out)
-            return 0
-        raise RuntimeError("Unexpected output type; expected numpy.ndarray.")
-
-    return 1
-
-
-if __name__ == "__main__":  # pragma: no cover
-    raise SystemExit(main())

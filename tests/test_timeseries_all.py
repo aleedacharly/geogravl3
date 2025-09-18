@@ -4,10 +4,8 @@ from __future__ import annotations
 import math
 
 import numpy as np
-
 import pytest
 
-# Plain, ordinary import (no path hacks)
 from os_l3_publication import timeseries_all as ts
 
 
@@ -289,58 +287,3 @@ class TestTimeseriesAll:
             ts.deseason_series_windowed(t, y, start_idx=80, end_idx=50)
         with pytest.raises(ValueError):
             ts.remove_harmonic_components_extrapolate(t, y, start_idx=-1, end_idx=10)
-
-    # --- Optional CLI test (skips if netCDF4 is not available) ---
-    try:
-        import netCDF4 as _nc  # type: ignore
-        _HAS_NETCDF4 = True
-    except Exception:  # pragma: no cover
-        _HAS_NETCDF4 = False
-
-    @pytest.mark.skipif(not _HAS_NETCDF4, reason="netCDF4 not installed")
-    def test_cli_grid_roundtrip(self, tmp_path) -> None:
-        # Create a small NetCDF with (time, y, x)
-        T, Y, X = 120, 2, 2
-        t = np.arange(T, dtype=float)
-        base = self._make_signal(
-            t,
-            noise_std=0.0,
-            annual_AB=(1.0, 0.0),
-            semi_AB=(0.0, 0.0),
-            mean=0.0,
-            slope=0.0,
-        )
-        grid = np.zeros((T, Y, X), dtype=float)
-        grid[:, :, :] = base[:, None, None]
-
-        in_nc = tmp_path / "in.nc"
-        out_nc = tmp_path / "out.nc"
-
-        with self._nc.Dataset(in_nc, "w") as ds:
-            ds.createDimension("time", T)
-            ds.createDimension("y", Y)
-            ds.createDimension("x", X)
-            vtime = ds.createVariable("time", "f8", ("time",))
-            vtime[:] = t  # already in days
-            v = ds.createVariable("var", "f8", ("time", "y", "x"))
-            v[:] = grid
-
-        # Run CLI in 'remove' mode on a perfect model -> residuals ~ 0
-        rc = ts.main(
-            [
-                "grid",
-                str(in_nc),
-                "var",
-                str(out_nc),
-                "--mode",
-                "remove",
-                "--no-trend",
-                "--no-semiannual",
-            ]
-        )
-        assert rc == 0
-
-        with self._nc.Dataset(out_nc) as ds2:
-            out = np.array(ds2.variables["deseasoned"][:], dtype=float)
-        assert out.shape == grid.shape
-        assert np.nanmax(np.abs(out)) < 1e-8
