@@ -187,7 +187,7 @@ class TestTimeseriesAll:
             res_unw["y_fit"], res_w["y_fit"], atol=1e-12, equal_nan=True
         )
 
-    def test_apply_grid_basic_and_harmonics_behavior(self) -> None:
+    def test_apply_harmonic_components_grid_basic_and_harmonics_behavior(self) -> None:
         T, Ny, Nx = 180, 2, 2
         t = np.arange(T, dtype=float)
 
@@ -213,13 +213,13 @@ class TestTimeseriesAll:
         )
 
         # 'remove' on perfect model -> zeros (except the NaN cell)
-        out_remove = ts.apply_grid(t, grid, components=cfg, mode="remove")["output"]
+        out_remove = ts.apply_harmonic_components_grid(t, grid, components=cfg, mode="remove")["output"]
         assert out_remove.shape == grid.shape
         assert np.nanmax(np.abs(out_remove[:, 0, 0])) < 1e-8
         assert np.isnan(out_remove[:, 1, 1]).all()
 
         # 'fit' reproduces the data (except NaN cell)
-        out_fit = ts.apply_grid(t, grid, components=cfg, mode="fit")["output"]
+        out_fit = ts.apply_harmonic_components_grid(t, grid, components=cfg, mode="fit")["output"]
         assert np.allclose(
             out_fit[:, 0, 0],
             grid[:, 0, 0],
@@ -228,7 +228,7 @@ class TestTimeseriesAll:
         )
 
         # 'harmonics' returns NaNs (cannot embed dicts in numeric array)
-        out_harm = ts.apply_grid(t, grid, components=cfg, mode="harmonics")["output"]
+        out_harm = ts.apply_harmonic_components_grid(t, grid, components=cfg, mode="harmonics")["output"]
         assert np.isnan(out_harm).all()
 
     def test_apply_sh_triangular_shapes_and_zero_residual(self) -> None:
@@ -280,7 +280,7 @@ class TestTimeseriesAll:
         t = np.arange(10.0, dtype=float)
         bad_grid = np.zeros((10, 3), dtype=float)  # not (T, Ny, Nx)
         with pytest.raises(ValueError):
-            ts.apply_grid(t, bad_grid)
+            ts.apply_harmonic_components_grid(t, bad_grid)
 
     def test_invalid_window_bounds_raise(self) -> None:
         t = np.arange(100.0, dtype=float)
