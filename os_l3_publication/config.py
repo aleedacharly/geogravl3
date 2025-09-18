@@ -273,7 +273,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         if not isinstance(value, list):
             raise ValueError(
                 f"filter must be provided as a list of strings, but is {type(value).__name__}."
-            )  # pragma: no cover
+            )
 
         # Clean and filter empty strings
         items = [str(item).strip() for item in value if isinstance(item, str) and item.strip()]
@@ -332,28 +332,28 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
         # Ensure the value is a string.
         if not isinstance(value, str):
-            raise ValueError("gia_model must be provided as a string.")     # pragma: no cover
+            raise ValueError("gia_model must be provided as a string.")
 
         # Normalize the input.
         normalized = value.strip().lower()
 
         if normalized == "none":
             # Return actual None if the input is "None"
-            return None     # pragma: no cover
+            return None
 
         # Trim any extra whitespace.
         value = value.strip()
         if not value:
-            raise ValueError("gia_model cannot be an empty string.")        # pragma: no cover
+            raise ValueError("gia_model cannot be an empty string.")
 
         # Check that the file path ends with '.nc'
         if not value.endswith(".nc"):
-            raise ValueError("gia_model must point to a file with a '.nc' extension.")      # pragma: no cover
+            raise ValueError("gia_model must point to a file with a '.nc' extension.")
 
         # Optionally, check if the file exists.
         path = Path(value)
         if not path.exists():
-            raise ValueError(f"gia_model file does not exist at the provided path: {value}")    # pragma: no cover
+            raise ValueError(f"gia_model file does not exist at the provided path: {value}")
 
         return value
 
@@ -466,7 +466,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             if (year1, month1) > (year2, month2):
                 raise ValueError(
                     "The start of the time range must be earlier than or equal to the end."
-                )  # pragma: no cover
+                )
             return f"{year1:04d}/{month1:02d}-{year2:04d}/{month2:02d}"
 
         # If the input doesn't match either pattern.
@@ -617,7 +617,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Trim any extra whitespace.
         value = value.strip()
         if not value:
-            raise ValueError("land_ocean_mask cannot be an empty string.")  # pragma: no cover
+            raise ValueError("land_ocean_mask cannot be an empty string.")
 
         # Check that the file path ends with '.nc'
         if not value.endswith(".nc"):
