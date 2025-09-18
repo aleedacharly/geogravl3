@@ -25,7 +25,7 @@ __all__ = [
     "TWOPI",
     "FitConfig",
     "fit_harmonics",
-    "remove_components",
+    "remove_harmonic_components",
     "deseason_series_windowed",
     "deseason_series_extrapolate",
     "apply_grid",
@@ -399,7 +399,7 @@ def fit_harmonics(
     }
 
 
-def remove_components(
+def remove_harmonic_components(
     t: np.ndarray,
     y: np.ndarray,
     cfg: Optional[FitConfig] = None,
@@ -483,7 +483,7 @@ def deseason_series_windowed(
             raise ValueError("weights must match the shape of data for windowed mode.")
         w_sub = weights[s:e]
 
-    sub = remove_components(t[s:e], y[s:e], cfg=cfg, weights=w_sub, mode=mode)
+    sub = remove_harmonic_components(t[s:e], y[s:e], cfg=cfg, weights=w_sub, mode=mode)
 
     y_fit_full = np.full(n, np.nan, float)
     y_resid_full = np.full(n, np.nan, float)

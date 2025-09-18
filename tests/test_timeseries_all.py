@@ -84,7 +84,7 @@ class TestTimeseriesAll:
         assert ph is not None and abs(ph - math.atan2(4.0, 3.0)) < 1e-8
 
     @pytest.mark.parametrize("mode", ["remove", "fit"])
-    def test_remove_components_modes(self, mode: str) -> None:
+    def test_remove_harmonic_components_modes(self, mode: str) -> None:
         n = 365
         t = np.arange(n, dtype=float)
         y = self._make_signal(
@@ -102,7 +102,7 @@ class TestTimeseriesAll:
             annual=True,
             semiannual=False,
         )
-        res = ts.remove_components(t, y, cfg=cfg, mode=mode)
+        res = ts.remove_harmonic_components(t, y, cfg=cfg, mode=mode)
 
         if mode == "fit":
             assert np.allclose(res["output"], y, atol=1e-10, equal_nan=True)
