@@ -229,7 +229,7 @@ class TestTimeseriesAll:
         out_harm = ts.apply_harmonic_components_grid(t, grid, components=cfg, mode="harmonics")["output"]
         assert np.isnan(out_harm).all()
 
-    def test_apply_sh_triangular_shapes_and_zero_residual(self) -> None:
+    def test_apply_harmonic_components_sh_triangular_shapes_and_zero_residual(self) -> None:
         T, L = 360, 3
         t = np.arange(T, dtype=float)
         C = np.zeros((T, L + 1, L + 1), dtype=float)
@@ -255,7 +255,7 @@ class TestTimeseriesAll:
             annual=True,
             semiannual=True,
         )
-        res = ts.apply_sh(t, C, S, components=cfg, mode="remove", triangular=True)
+        res = ts.apply_harmonic_components_sh(t, C, S, components=cfg, mode="remove", triangular=True)
 
         C_out = res["C_out"]
         S_out = res["S_out"]

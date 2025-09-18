@@ -22,7 +22,7 @@ __all__ = [
     "deseason_series_windowed",
     "remove_harmonic_components_extrapolate",
     "apply_harmonic_components_grid",
-    "apply_sh",
+    "apply_harmonic_components_sh",
 ]
 
 YEAR_DAYS = 365.2422
@@ -559,7 +559,7 @@ def apply_harmonic_components_grid(
 # -----------------------------
 
 
-def apply_sh(
+def apply_harmonic_components_sh(
     times: np.ndarray,
     C: np.ndarray,
     S: np.ndarray,
