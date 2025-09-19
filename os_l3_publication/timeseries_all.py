@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: EUPL-1.2
+# FileType: SOURCE
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+
 """Provide all-in-one time-series deseasoning utilities.
 
 This module fits and removes mean, trend, annual, and semiannual components from 1-D time
