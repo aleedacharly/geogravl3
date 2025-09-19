@@ -32,6 +32,8 @@ dependencies:
   - netCDF4
   - numpy
   - pydantic
+  - xmltodict
 
   - pip:
     - pytest-reporter-html1
+    - cffi>=2.0.0
