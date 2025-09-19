@@ -402,6 +402,11 @@ class TestConfig(unittest.TestCase):
         with pytest.raises(ValueError):
             Config(**config)
 
+        # Test invalid value
+        config['optional_settings']['earthquake'] = 2017
+        with pytest.raises(ValueError):
+            Config(**config)
+
         # Test default setting
         assert config_minimum['optional_settings']['earthquake'] == None
 
