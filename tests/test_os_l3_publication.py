@@ -2,7 +2,7 @@
 
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
-# FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for `os_l3_publication` package."""
 import numpy as np
 import pytest
