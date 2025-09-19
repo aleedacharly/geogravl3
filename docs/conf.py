@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
-# FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 
@@ -63,7 +63,7 @@ master_doc = 'index'
 
 # General information about the project.
 project = 'os_l3_publication'
-copyright = "2024, Eva Boergens"
+copyright = "2025, Eva Boergens"
 author = "Eva Boergens"
 
 # The version info for the project you're documenting, acts as replacement
