@@ -12,6 +12,7 @@ full-apply behavior (fit on a window and evaluate over the full time axis).
 
 from __future__ import annotations
 from os_l3_publication.grid_objects import Grid3DObject
+from .utils import datetime_to_date_float
 
 import copy
 
@@ -485,15 +486,6 @@ def remove_harmonic_components_extrapolate(
 # ------------------
 
 
-def _dates_to_float_days(dates: np.ndarray) -> np.ndarray:
-    """Convert datetime-like array to float days since epoch."""
-    try:
-        d64 = dates.astype("datetime64[D]")
-    except Exception:
-        d64 = np.array(dates, dtype="datetime64[D]")
-    return d64.astype("int64").astype(float)
-
-
 def apply_harmonic_components_grid(
     grid3d: Grid3DObject,
     *,
@@ -518,7 +510,7 @@ def apply_harmonic_components_grid(
     dict
         {'output': Grid3DObject} with deseasoned data.
     """
-    t_days = _dates_to_float_days(grid3d.dates)
+    t_days = datetime_to_date_float(grid3d.dates)
 
     T, Ny, Nx = grid3d.grid.shape
     out = np.full((T, Ny, Nx), np.nan, float)
@@ -596,7 +588,7 @@ def apply_harmonic_components_sh(
     Lp1 = C0.shape[0]
 
     dates = np.array([obj.date for obj in sh_list])
-    t_days = _dates_to_float_days(dates)  # make sure this helper exists in the module
+    t_days = datetime_to_date_float(dates)
 
     C = np.stack([np.asarray(obj.C, dtype=float) for obj in sh_list], axis=0)  # (T, L+1, L+1)
     S = np.stack([np.asarray(obj.S, dtype=float) for obj in sh_list], axis=0)
