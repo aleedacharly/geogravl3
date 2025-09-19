@@ -54,22 +54,22 @@ def sh_synthesis(
     lat = gridinfo["yfirst"] + np.arange(gridinfo["ysize"]) * gridinfo["yinc"]
 
     rad = get_constant('deg_2_rad')
-    ie = len(lon)
-    je = len(lat)
+    num_longitudes = len(lon)
+    num_latitudes = len(lat)
 
     # 1. trigonometric functions
     sinj = np.sin(lat * rad).astype(np.float64)
     lon_rad = lon * rad
 
-    mat_cosm = np.zeros((n_max + 1, ie))
-    mat_sinm = np.zeros((n_max + 1, ie))
-    for i in range(ie):
+    mat_cosm = np.zeros((n_max + 1, num_longitudes))
+    mat_sinm = np.zeros((n_max + 1, num_longitudes))
+    for i in range(num_longitudes):
         for n in range(n_max + 1):
             mat_cosm[n, i] = np.cos(n * lon_rad[i])
             mat_sinm[n, i] = np.sin(n * lon_rad[i])
 
     # 2. Legendre polynomials
-    polynomials = legendre(lmax=n_max, lat_rows=je, sin_lat=sinj)
+    polynomials = legendre(lmax=n_max, lat_rows=num_latitudes, sin_lat=sinj)
 
     # 4. matrix factor
     mat_fact = np.zeros(n_max + 1)
@@ -85,10 +85,10 @@ def sh_synthesis(
         mat_fact[n] *= factor
 
     # 5. approximation
-    mat_appr = np.ones((n_max + 1, je))
+    mat_appr = np.ones((n_max + 1, num_latitudes))
 
     if ref_surface == "ellipsoidal":
-        for j in range(je):
+        for j in range(num_latitudes):
             lat_rad = float(lat[j] * rad)
             ellip = ellipsoid_radius(lat_rad)
             for n in range(n_max + 1):
@@ -96,13 +96,13 @@ def sh_synthesis(
 
     print('Do SH Synthesis ....')
     # 6. Time loop
-    grid = np.zeros((n_time, je, ie))
+    grid = np.zeros((n_time, num_latitudes, num_longitudes))
     for t, shc_t in enumerate(shc):
         print(f'Processing timestep {t} of {n_time}')
         cnm = shc_t.cnm
         snm = shc_t.snm
         # 7. geographical loop
-        for j in range(je):
+        for j in range(num_latitudes):
             mat_PNMdC = cnm * polynomials[:, :, j]
             mat_PNMdS = snm * polynomials[:, :, j]
             mat_term1 = mat_PNMdC @ mat_cosm

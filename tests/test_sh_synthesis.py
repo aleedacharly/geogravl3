@@ -111,3 +111,25 @@ class TestShSynthesis:
         np.testing.assert_array_equal(global_grid.lon, self.ref_grid_sph.lon)
         # Check against reference grid values
         np.testing.assert_array_almost_equal(global_grid.grid, self.ref_grid_sph.grid, decimal=6)
+
+
+    def test_sh_synthesis_no_n_max(self):
+        """Test valid output dimensions of the sh_synthesis function."""
+        global_grid = sh_synthesis(
+            shc=self.shc,
+            gridinfo=self.sample_gridinfo,
+            love_numbers=self.sample_love_numbers,
+            n_max=None,
+            ref_surface="spherical"
+        )
+        # Check that the result is a Grid3DObject
+        assert isinstance(global_grid, Grid3DObject)
+        # Check the output dimensions
+        assert global_grid.shape == (len(self.shc), int(self.sample_gridinfo["ysize"]), int(self.sample_gridinfo["xsize"]))
+        # Check against reference dates
+        np.testing.assert_array_equal(global_grid.dates, self.ref_grid_sph.dates)
+        # Check against reference lat/lon
+        np.testing.assert_array_equal(global_grid.lat, self.ref_grid_sph.lat)
+        np.testing.assert_array_equal(global_grid.lon, self.ref_grid_sph.lon)
+        # Check against reference grid values
+        np.testing.assert_array_almost_equal(global_grid.grid, self.ref_grid_sph.grid, decimal=6)
