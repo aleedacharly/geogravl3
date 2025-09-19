@@ -1,7 +1,4 @@
-# SPDX-License-Identifier: EUPL-1.2
-# FileType: SOURCE
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-
+# tests/test_timeseries_all.py
 from __future__ import annotations
 
 import math
@@ -254,3 +251,28 @@ class TestTimeseriesAll:
         d_back = date_float_to_datetime(f)
         assert isinstance(d_back, dt.date)
         assert d_back == d
+
+    # -----------------
+    # Tests for remove_mean
+    # -----------------
+
+    def test_remove_mean_global(self) -> None:
+        t = np.arange(12, dtype=float)
+        y = np.arange(12, dtype=float) + 10.0
+        res = ts.remove_mean(t, y)
+        assert abs(np.nanmean(res["data_demeaned"])) < 1e-12
+
+    def test_remove_mean_windowed(self) -> None:
+        t = np.arange(12, dtype=float)
+        y = np.arange(12, dtype=float)
+        res = ts.remove_mean(t, y, start_idx=0, end_idx=6)
+        # mean of [0..5] = 2.5
+        assert np.allclose(res["data_demeaned"], y - 2.5)
+
+    def test_remove_mean_one_month(self) -> None:
+        import datetime as dt
+        dates = np.array([dt.date(2020, 5, d + 1) for d in range(31)])
+        t = datetime_to_date_float(dates)
+        y = np.ones(31) * 5.0
+        res = ts.remove_mean(t, y, start_idx=0, end_idx=31)
+        assert np.allclose(res["data_demeaned"], 0.0)
