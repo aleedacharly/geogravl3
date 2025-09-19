@@ -73,7 +73,24 @@ def _design_matrix(
     *,
     t_center: Optional[float] = None,
 ) -> np.ndarray:
-    """Build the design matrix for the selected components."""
+    """Build the design matrix for the selected components.
+
+    Parameters
+    ----------
+    t
+        Time in days (shape (N,)).
+    cfg
+        Component selection flags.
+    t_center
+        Reference time (days) used to center the trend term for numerical conditioning.
+
+    Returns
+    -------
+    np.ndarray
+        Design matrix with shape (N, P), where:
+        - N is the number of time samples (len(t)).
+        - P is the number of model components included according to `cfg`.
+    """
     t = np.asarray(t, dtype=float)
     cols = []
 
@@ -107,11 +124,33 @@ def _solve_lstsq(
     w: Optional[np.ndarray] = None,
     C: Optional[np.ndarray] = None,
 ) -> np.ndarray:
-    """Solve an ordinary, weighted, or generalized least squares problem."""
+    """Solve an ordinary, weighted, or generalized least squares problem.
+
+    Parameters
+    ----------
+    X : np.ndarray
+        Design matrix with shape (Nv, P).
+    y : np.ndarray
+        Observation vector with shape (Nv,).
+    w : np.ndarray, optional
+        Weights applied to the observations (shape (Nv,)). Interpreted as the
+        inverse of the standard deviation for each observation. Mutually
+        exclusive with `C`.
+    C : np.ndarray, optional
+        Full covariance matrix of the observations with shape (Nv, Nv).
+        If provided, generalized least squares is solved. Mutually exclusive
+        with `w`.
+
+    Returns
+    -------
+    np.ndarray
+        Estimated model parameters with shape (P,).
+    """
     if w is not None and C is not None:
         raise ValueError("Provide either weights `w` or covariance `C`, not both.")
 
     if C is not None:
+        # Generalized least squares: solve (X^T C^-1 X) beta = X^T C^-1 y
         Cinv = np.linalg.inv(C)
         Xt_Cinv = X.T @ Cinv
         beta = np.linalg.solve(Xt_Cinv @ X, Xt_Cinv @ y)
@@ -131,7 +170,12 @@ def _amplitude_phase_from_beta(
     beta: np.ndarray,
     cfg: FitConfig,
 ) -> Tuple[Dict[str, float], Dict[str, float]]:
-    """Extract amplitude and phase for present harmonics from the coefficient vector."""
+    """Extract amplitude and phase for present harmonics from the coefficient vector.
+
+    The phase convention is: if the harmonic term is ``A*cos(w t) + B*sin(w t)``, then we
+    report ``R = hypot(A, B)`` and ``phi = atan2(-B, A)`` so the term may be written as
+    ``R * cos(w t + phi)``.
+    """
     amp: Dict[str, float] = {}
     ph: Dict[str, float] = {}
 
@@ -189,7 +233,10 @@ def fit_harmonics(
     P = _num_params(cfg)
 
     if Nv < P:
-        raise ValueError(f"Insufficient observations: Nv={Nv} < P={P}.")
+        raise ValueError(
+            f"Insufficient observations: Nv={Nv} < P={P}. "
+            "At least as many observations as parameters are required."
+        )
 
     if Nv == 0:
         n = y.size
@@ -220,6 +267,7 @@ def fit_harmonics(
 
     amplitude, phase = _amplitude_phase_from_beta(beta, cfg)
 
+    # Build dictionary of named coefficients
     coeffs: Dict[str, float] = {}
     k = 0
     if cfg.include_mean:
@@ -357,7 +405,9 @@ def remove_harmonic_components_extrapolate(
     if weights is not None:
         weights = np.asarray(weights, dtype=float)
         if weights.shape != y.shape:
-            raise ValueError("weights must match the shape of data.")
+            raise ValueError(
+                "weights must match the shape of data for extrapolate mode (same length as data)."
+            )
         w_sub = weights[s:e]
 
     fit = fit_harmonics(t[s:e], y[s:e], cfg=cfg, weights=w_sub)
@@ -396,11 +446,6 @@ def remove_harmonic_components_extrapolate(
         "output_full": output_full,
         "fit_window": (s, e),
     }
-
-
-# -----------------
-# Grid3DObject wrapper
-# ------------------
 
 
 def apply_harmonic_components_grid(
@@ -459,11 +504,6 @@ def apply_harmonic_components_grid(
     return {"output": out_obj}
 
 
-# -----------------
-# Mean removal helper
-# ------------------
-
-
 def remove_mean(
     times: np.ndarray,
     data: np.ndarray,
@@ -471,8 +511,27 @@ def remove_mean(
     start_idx: int | None = None,
     end_idx: int | None = None,
 ) -> dict[str, np.ndarray]:
-    """
-    Remove the mean from a time series.
+    """Remove the mean from a time series.
+
+    Parameters
+    ----------
+    times : np.ndarray
+        Time axis (decimal years or days).
+    data : np.ndarray
+        Data array (1D, length N).
+    start_idx : int, optional
+        Start index for mean computation.
+    end_idx : int, optional
+        End index for mean computation (exclusive).
+
+    Returns
+    -------
+    dict
+        {
+            "mean_value": float,
+            "data_demeaned": np.ndarray,
+            "fit_window": (s, e)
+        }
     """
     y = np.asarray(data, dtype=float)
     n = y.size
@@ -482,6 +541,7 @@ def remove_mean(
     if not (0 <= s <= e <= n):
         raise ValueError("Invalid window bounds for mean removal.")
 
+    # Use only finite values
     window_vals = y[s:e]
     mask = np.isfinite(window_vals)
 
@@ -490,7 +550,7 @@ def remove_mean(
     else:
         mean_val = float(np.nanmean(window_vals))
 
-    # Special case: only check for 1-month span if times look like real dates
+    # Corner case: if window covers exactly one calendar month
     if e - s > 0 and np.nanmin(times[s:e]) >= 1.0:
         try:
             from os_l3_publication.utils import date_float_to_datetime
@@ -512,11 +572,6 @@ def remove_mean(
     }
 
 
-# -----------------------------
-# Spherical-harmonic wrapper
-# -----------------------------
-
-
 def apply_harmonic_components_sh(
     sh_list: list[object],
     *,
@@ -526,7 +581,13 @@ def apply_harmonic_components_sh(
     mode: str = "remove",
     triangular: bool = True,
 ) -> dict[str, list[object]]:
-    """Apply subset-fit/full-apply deseasoning to a time series of SHObjects."""
+    """Apply subset-fit/full-apply deseasoning to a time series of SHObjects.
+
+    Each element of `sh_list` must have:
+      - .cnm: np.ndarray of shape (L+1, L+1)
+      - .snm: np.ndarray of shape (L+1, L+1)
+      - .date: datetime-like (numpy.datetime64 or datetime.date)
+    """
     if not sh_list:
         return {"output": []}
 
@@ -539,7 +600,7 @@ def apply_harmonic_components_sh(
     dates = np.array([obj.date for obj in sh_list])
     t_days = datetime_to_date_float(dates)
 
-    C = np.stack([np.asarray(obj.cnm, dtype=float) for obj in sh_list], axis=0)
+    C = np.stack([np.asarray(obj.cnm, dtype=float) for obj in sh_list], axis=0)  # (T, L+1, L+1)
     S = np.stack([np.asarray(obj.snm, dtype=float) for obj in sh_list], axis=0)
     T = C.shape[0]
 
