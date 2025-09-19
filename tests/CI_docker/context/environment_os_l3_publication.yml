@@ -36,3 +36,4 @@ dependencies:
 
   - pip:
     - pytest-reporter-html1
+    - cffi>=2.0.0
