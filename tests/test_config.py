@@ -252,6 +252,7 @@ class TestConfig(unittest.TestCase):
             - **Invalid value check1**: Verifies that a list of valid entries and None raises a `ValueError`.
             - **Invalid value check2**: Verifies that an invalid entry raises a `ValueError`.
             - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
+            - **Non-list input**: If the input is not a list it raises ValueError.
         """
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
@@ -318,6 +319,12 @@ class TestConfig(unittest.TestCase):
 
         # Test default setting
         assert config_minimum['optional_settings']['filter'] == None
+
+        # Test non-list input: should raise ValueError
+        config['optional_settings']['filter'] = "DDK3"
+        with pytest.raises(ValueError) as excinfo:
+            Config(**config)
+        assert "filter must be provided as a list" in str(excinfo.value)
 
     def testGiaModel(self):
         """
@@ -395,6 +402,11 @@ class TestConfig(unittest.TestCase):
         with pytest.raises(ValueError):
             Config(**config)
 
+        # Test invalid value
+        config['optional_settings']['earthquake'] = 2017
+        with pytest.raises(ValueError):
+            Config(**config)
+
         # Test default setting
         assert config_minimum['optional_settings']['earthquake'] == None
 
@@ -464,6 +476,11 @@ class TestConfig(unittest.TestCase):
 
         # Test default setting
         assert config_minimum['optional_settings']['time_mean'] == "2002/04-2020/03"
+
+        # Test invalid range: start is after end
+        config['optional_settings']['time_mean'] = "2020/05-2018/02"
+        with pytest.raises(ValueError, match="start of the time range must be earlier"):
+            Config(**config)
 
     def testMaxDegree(self):
         """
@@ -599,6 +616,11 @@ class TestConfig(unittest.TestCase):
         # Test default setting
         assert config_minimum['optional_settings'][
                    'land_ocean_mask'] == "def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc"
+
+        # Test invalid value: empty string
+        config['optional_settings']['land_ocean_mask'] = "   "
+        with pytest.raises(ValueError, match="land_ocean_mask cannot be an empty string"):
+            Config(**config)
 
     def testIceMask(self):
         """
