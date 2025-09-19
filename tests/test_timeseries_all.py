@@ -56,8 +56,8 @@ class TestTimeseriesAll:
         return y_det
 
     def test_fit_harmonics_recovers_coeffs_without_noise(self) -> None:
-        n = 720  # ~2 years
-        t = np.arange(n, dtype=float)  # days
+        n = 720
+        t = np.arange(n, dtype=float)
         y = self._make_signal(
             t,
             noise_std=0.0,
@@ -153,7 +153,6 @@ class TestTimeseriesAll:
     def test_apply_harmonic_components_grid_basic_and_harmonics_behavior(self) -> None:
         T, Ny, Nx = 180, 2, 2
 
-        # Dates and decimal years
         dates64 = (np.datetime64("2000-01-01", "D") + np.arange(T).astype("timedelta64[D]"))
         dates = np.array([d.astype("M8[D]").astype("O") for d in dates64])
         t_days = datetime_to_date_float(dates)
@@ -185,15 +184,14 @@ class TestTimeseriesAll:
 
     @dataclass
     class _FakeSHObject:
-        C: np.ndarray
-        S: np.ndarray
+        cnm: np.ndarray
+        snm: np.ndarray
         date: object
 
     def test_apply_harmonic_components_sh_triangular_shapes_and_zero_residual(self) -> None:
         T, L = 360, 3
         Lp1 = L + 1
 
-        # Dates and decimal years
         dates64 = (np.datetime64("2000-01-01", "D") + np.arange(T).astype("timedelta64[D]"))
         dates = np.array([d.astype("M8[D]").astype("O") for d in dates64])
         t_days = datetime_to_date_float(dates)
@@ -215,14 +213,14 @@ class TestTimeseriesAll:
                 for m in range(ell + 1):
                     Ck[ell, m] = sig[k]
                     Sk[ell, m] = sig[k]
-            sh_list.append(self._FakeSHObject(C=Ck, S=Sk, date=dates[k]))
+            sh_list.append(self._FakeSHObject(cnm=Ck, snm=Sk, date=dates[k]))
 
         cfg = ts.FitConfig(include_mean=True, trend=False, annual=True, semiannual=True)
         res = ts.apply_harmonic_components_sh(sh_list, components=cfg, mode="remove", triangular=True)
         out_list = res["output"]
 
-        C_out = np.stack([obj.C for obj in out_list], axis=0)
-        S_out = np.stack([obj.S for obj in out_list], axis=0)
+        C_out = np.stack([obj.cnm for obj in out_list], axis=0)
+        S_out = np.stack([obj.snm for obj in out_list], axis=0)
 
         for ell in range(L + 1):
             for m in range(ell + 1):

@@ -574,24 +574,24 @@ def apply_harmonic_components_sh(
     Apply subset-fit/full-apply deseasoning to a time series of SHObjects.
 
     Each element of `sh_list` must have:
-      - .C: np.ndarray of shape (L+1, L+1)
-      - .S: np.ndarray of shape (L+1, L+1)
+      - .cnm: np.ndarray of shape (L+1, L+1)
+      - .snm: np.ndarray of shape (L+1, L+1)
       - .date: datetime-like (numpy.datetime64 or datetime.date)
     """
     if not sh_list:
         return {"output": []}
 
-    C0 = np.asarray(sh_list[0].C, dtype=float)
-    S0 = np.asarray(sh_list[0].S, dtype=float)
+    C0 = np.asarray(sh_list[0].cnm, dtype=float)
+    S0 = np.asarray(sh_list[0].snm, dtype=float)
     if C0.shape != S0.shape or C0.ndim != 2 or C0.shape[0] != C0.shape[1]:
-        raise ValueError("Each SHObject.C/S must be square arrays with shape (L+1, L+1).")
+        raise ValueError("Each SHObject.cnm/snm must be square arrays with shape (L+1, L+1).")
     Lp1 = C0.shape[0]
 
     dates = np.array([obj.date for obj in sh_list])
     t_days = datetime_to_date_float(dates)
 
-    C = np.stack([np.asarray(obj.C, dtype=float) for obj in sh_list], axis=0)  # (T, L+1, L+1)
-    S = np.stack([np.asarray(obj.S, dtype=float) for obj in sh_list], axis=0)
+    C = np.stack([np.asarray(obj.cnm, dtype=float) for obj in sh_list], axis=0)  # (T, L+1, L+1)
+    S = np.stack([np.asarray(obj.snm, dtype=float) for obj in sh_list], axis=0)
     T = C.shape[0]
 
     C_out = np.full_like(C, np.nan, dtype=float)
@@ -619,6 +619,6 @@ def apply_harmonic_components_sh(
 
     out_list = copy.deepcopy(sh_list)
     for k in range(T):
-        out_list[k].C = C_out[k]
-        out_list[k].S = S_out[k]
+        out_list[k].cnm = C_out[k]
+        out_list[k].snm = S_out[k]
     return {"output": out_list}
