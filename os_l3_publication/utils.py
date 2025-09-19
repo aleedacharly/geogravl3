@@ -69,6 +69,31 @@ def create_logger(config_dict: Dict) -> logging.Logger:
     return logger
 
 
+def ellipsoid_radius(lat: float) -> float:
+    """
+    Compute distance to the center of the ellipsoid for a given geocentric latitude.
+
+    Parameters
+    ----------
+    lat : float
+        Geocentric latitude [radians].
+
+    Returns
+    -------
+    r : float
+        Distance from ellipsoid center [m]
+    """
+    radius = get_constant("earths_radius_iers")
+    flattening = get_constant("earths_flattening_iers")
+
+    a = radius * np.sin(lat)
+    b = (radius - radius * flattening) * np.cos(lat)
+
+    r = np.sqrt(a**2 + b**2)
+
+    return r
+
+
 def datetime_to_date_float(date_input):
     """
     Convert a date or datetime object (or list/array of them) to a float representing the decimal year format.
