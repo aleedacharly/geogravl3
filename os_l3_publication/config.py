@@ -390,9 +390,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         elif isinstance(v, list):
             tokens = v
         else:
-            raise ValueError(
-                "earthquake must be provided as a list, a comma-separated string, or 'None'"
-            )  # pragma: no cover
+            raise ValueError("earthquake must be provided as a list, a comma-separated string, or 'None'.")
 
         # Define the set of allowed earthquake years.
         allowed_years = {"2004", "2010", "2011"}
@@ -502,8 +500,8 @@ class OptionalSettings(BaseModel, extra="forbid"):
         try:
             # Convert the value to an integer.
             int_value = int(value)
-        except (TypeError, ValueError):     # pragma: no cover
-            raise ValueError("max_degree must be a positive integer") from ValueError       # pragma: no cover
+        except (TypeError, ValueError):
+            raise ValueError("max_degree must be a positive integer") from ValueError
 
         # Check that the integer is positive.
         if int_value <= 0:
@@ -543,7 +541,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             items = []
             for item in value:
                 if not isinstance(item, str):
-                    raise ValueError("Each domain value must be a string.")     # pragma: no cover
+                    raise ValueError("Each domain value must be a string.")
                 item = item.strip()
                 if item != "all" and item not in allowed:
                     raise ValueError(f"Invalid domain value: '{item}'. Allowed values are 'all' or {allowed}.")
@@ -552,7 +550,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
                 return ["all"]
             return items
         else:
-            raise ValueError("domain must be provided as a string or a list of strings.")   # pragma: no cover
+            raise ValueError("domain must be provided as a string or a list of strings.")
 
     @field_validator("reference_surface", mode="before")
     def validate_reference_surface(cls, value: Any) -> str:
@@ -588,7 +586,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError(
                 f"Invalid reference_surface value: '{value}'. "
                 f"Allowed values are: {allowed}."
-            )  # pragma: no cover
+            )
 
         return value
 
@@ -612,7 +610,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         """
         # Ensure the value is a string.
         if not isinstance(value, str):
-            raise ValueError("land_ocean_mask must be a string representing the file path.")    # pragma: no cover
+            raise ValueError("land_ocean_mask must be a string representing the file path.")
 
         # Trim any extra whitespace.
         value = value.strip()
@@ -626,7 +624,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Optionally, check if the file exists.
         path = Path(value)
         if not path.exists():
-            raise ValueError(f"land_ocean_mask file does not exist at the provided path: {value}")  # pragma: no cover
+            raise ValueError(f"land_ocean_mask file does not exist at the provided path: {value}")
 
         return value
 
@@ -657,22 +655,22 @@ class OptionalSettings(BaseModel, extra="forbid"):
         """
         # If the value is the string "None", convert it to a Python None.
         if value is None:
-            return None     # pragma: no cover
+            return None
 
         # Normalize the input.
         normalized = value.strip().lower()
         if normalized == "none":
             # Return actual None if the input is "None"
-            return None     # pragma: no cover
+            return None
 
         # Ensure the value is a string.
         if not isinstance(value, str):
-            raise ValueError("ice_mask must be a string representing the file path or None.")       # pragma: no cover
+            raise ValueError("ice_mask must be a string representing the file path or None.")
 
         # Trim any extra whitespace.
         value = value.strip()
         if not value:
-            raise ValueError("ice_mask cannot be an empty string.")     # pragma: no cover
+            raise ValueError("ice_mask cannot be an empty string.")
 
         # Check that the file path ends with '.nc'
         if not value.endswith(".nc"):
@@ -681,7 +679,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Optionally, check if the file exists.
         path = Path(value)
         if not path.exists():
-            raise ValueError(f"ice_mask file does not exist at the provided path: {value}")     # pragma: no cover
+            raise ValueError(f"ice_mask file does not exist at the provided path: {value}")
 
         return value
 
@@ -748,14 +746,14 @@ class DefaultSettings(BaseModel, extra="forbid"):
             If the folder path is an empty string.
         """
         if v == "":
-            raise ValueError("Empty string is not allowed.")        # pragma: no cover
+            raise ValueError("Empty string is not allowed.")
         if not os.path.isabs(v):
             v = os.path.realpath(v)
         if os.path.isdir(v):
             # check files in the directory
             gfc_files = [file for file in os.listdir(v) if file.endswith(".gfc")]
             if not gfc_files:
-                raise ValueError("The directory does not contain valid data files.")        # pragma: no cover
+                raise ValueError("The directory does not contain valid data files.")
 
         return v
 
@@ -782,7 +780,7 @@ class DefaultSettings(BaseModel, extra="forbid"):
             If the folder path is an empty string.
         """
         if v == "":
-            raise ValueError("Empty string is not allowed.")        # pragma: no cover
+            raise ValueError("Empty string is not allowed.")
         if not os.path.isabs(v):
             v = os.path.realpath(v)
         return v
