@@ -1,0 +1,35 @@
+<config>
+    <default_settings>
+        <input_folder>tests/test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered</input_folder>
+        <output_folder>tests/output</output_folder>
+    </default_settings>
+
+    <optional_settings>
+        <grid>def/grid/grid_parameters_360x180.dat</grid>
+        <love_numbers>def/love/Load_Love2_CF.dat</love_numbers>
+        <lowdegree_coefficients>tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat</lowdegree_coefficients>
+
+        <filter>
+            <item>DDK3</item>
+        </filter>
+
+        <gia_model>def/gia/ICE-6G_D-STOKES_GraceApprox.sh.nc</gia_model>
+
+        <earthquake>
+            <item>2004</item>
+            <item>2010</item>
+        </earthquake>
+
+        <time_mean>2002/04-2020/03</time_mean>
+        <max_degree>96</max_degree>
+
+        <domain>
+            <item>all</item>
+        </domain>
+
+        <land_ocean_mask>def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc</land_ocean_mask>
+        <land_ice_mask>def/masks/ice_mask.nc</land_ice_mask>
+
+        <logging_level>INFO</logging_level>
+    </optional_settings>
+</config>
