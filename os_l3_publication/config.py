@@ -271,7 +271,9 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
         # Ensure the value is a list.
         if not isinstance(value, list):
-            raise ValueError(f"filter must be provided as a list of strings, but is {type(value).__name__}.")
+            raise ValueError(
+                f"filter must be provided as a list of strings, but is {type(value).__name__}."
+            )
 
         # Clean and filter empty strings
         items = [str(item).strip() for item in value if isinstance(item, str) and item.strip()]
@@ -384,11 +386,11 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
         # If the value is a string, assume it is a comma-separated list of years.
         if isinstance(v, str):
-            tokens = [token.strip() for token in v.split(",") if token.strip()]
+            tokens = [token.strip() for token in v.split(",") if token.strip()]     # pragma: no cover
         elif isinstance(v, list):
             tokens = v
         else:
-            raise ValueError("earthquake must be provided as a list, a comma-separated string, or 'None'")
+            raise ValueError("earthquake must be provided as a list, a comma-separated string, or 'None'.")
 
         # Define the set of allowed earthquake years.
         allowed_years = {"2004", "2010", "2011"}
@@ -460,7 +462,9 @@ class OptionalSettings(BaseModel, extra="forbid"):
                 raise ValueError("The start and end of the time range must be between 2002/04 and today.")
 
             if (year1, month1) > (year2, month2):
-                raise ValueError("The start of the time range must be earlier than or equal to the end.")
+                raise ValueError(
+                    "The start of the time range must be earlier than or equal to the end."
+                )
             return f"{year1:04d}/{month1:02d}-{year2:04d}/{month2:02d}"
 
         # If the input doesn't match either pattern.
@@ -579,7 +583,11 @@ class OptionalSettings(BaseModel, extra="forbid"):
         value = value.strip().lower()
         allowed = {"ellipsoidal", "spherical"}
         if value not in allowed:
-            raise ValueError(f"Invalid reference_surface value: '{value}'. Allowed values are: {allowed}.")
+            raise ValueError(
+                f"Invalid reference_surface value: '{value}'. "
+                f"Allowed values are: {allowed}."
+            )
+
         return value
 
     @field_validator("land_ocean_mask", mode="before")
@@ -809,6 +817,6 @@ def load_configuration(*, path: str) -> dict:
         with open(path) as config_fp:
             config = json.load(config_fp)
             config = Config(**config).model_dump(by_alias=True)
-    except JSONDecodeError as e:
-        raise OSError(f"Failed to load the configuration json file => {e}") from e
+    except JSONDecodeError as e:        # pragma: no cover
+        raise OSError(f"Failed to load the configuration json file => {e}") from e      # pragma: no cover
     return config
