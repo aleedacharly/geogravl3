@@ -1,4 +1,7 @@
-# tests/test_timeseries_all.py
+# SPDX-License-Identifier: EUPL-1.2
+# FileType: SOURCE
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+
 from __future__ import annotations
 
 import math
