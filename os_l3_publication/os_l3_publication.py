@@ -14,8 +14,9 @@ import datetime as dt
 
 from os_l3_publication.config import Config
 from os_l3_publication.grid_objects import Grid3DObject
-from os_l3_publication.utils import create_logger
+# from os_l3_publication.utils import create_logger
 from os_l3_publication.io import read_folder_gfc, read_grid_definition, read_mask, SHObject
+from os_l3_publication.xlm_config import load_xml_configuration
 
 
 class PipelineResults:
@@ -95,9 +96,9 @@ def run_pipeline(*, config_dict: dict):
         config_dict = Config(**config_dict).model_dump(by_alias=True)
 
         # logger function
-        logger = create_logger(config_dict)
+        # logger = create_logger(config_dict)
 
-        logger.info(f"Starting os l3 pipeline with the following configuration: {config_dict}")
+        # logger.info(f"Starting os l3 pipeline with the following configuration: {config_dict}")
     except Exception as e:
         raise Exception(f"Failed to start os l3 pipeline => {e}") from e
 
@@ -191,7 +192,7 @@ def check_configuration(config_dict: Dict):
     return
 
 
-def main(prog_name="GRACE_L3") -> int:
+def main(prog_name="GRACE_L3", filename_config="tests/test_data/default_config.json") -> int:
     """
     Start the pipeline.
 
@@ -216,17 +217,23 @@ def main(prog_name="GRACE_L3") -> int:
         print(f"GRACE_L3 Directory: {os.getcwd()}")
 
         root_path = os.getcwd()
+        config_file_path = os.path.abspath(os.path.join(root_path, filename_config))
 
-        fp = "tests/test_data/default_config.json"
-
-        config_file_path = os.path.abspath(os.path.join(root_path, fp))
-
-        try:
-            with open(config_file_path) as config_fp:
-                config_dict = json.load(config_fp)
-                config = Config(**config_dict).model_dump(by_alias=True)
-        except JSONDecodeError as e:
-            raise OSError(f"Failed to load the configuration json file => {e}") from e
+        if filename_config.endswith(".json"):
+            try:
+                with open(config_file_path) as config_fp:
+                    config_dict = json.load(config_fp)
+                    config = Config(**config_dict).model_dump(by_alias=True)
+            except JSONDecodeError as e:
+                raise OSError(f"Failed to load the configuration json file => {e}") from e
+        elif filename_config.endswith(".xml"):
+            try:
+                with open(config_file_path) as config_fp:
+                    config = load_xml_configuration(config_file_path)
+            except Exception as e:
+                raise OSError(f"Failed to load the configuration xml file => {e}") from e
+        else:
+            raise ValueError(f"Config file {filename_config} is neither a json nor an xml file.")
 
         run_pipeline(config_dict=config)
     except Exception as e:
@@ -237,4 +244,5 @@ def main(prog_name="GRACE_L3") -> int:
 
 
 if __name__ == "__main__":  # pragma: no cover
-    main(prog_name="GRACE_L3")
+    config_file = "tests/test_data/default_config.json"
+    main(prog_name="GRACE_L3", filename_config=config_file)
