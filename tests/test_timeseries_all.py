@@ -242,7 +242,7 @@ class TestTimeseriesAll:
         with pytest.raises(ValueError):
             ts.remove_harmonic_components_extrapolate(t, y, start_idx=-1, end_idx=10)
 
-
+            
     # -----------------
     # Tests for remove_mean
     # -----------------
