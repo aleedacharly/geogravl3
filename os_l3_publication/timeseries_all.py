@@ -18,6 +18,7 @@ import copy
 
 from dataclasses import dataclass
 from typing import Dict, Optional, Tuple, Union
+import datetime as dt
 
 import numpy as np
 
@@ -202,6 +203,17 @@ def _amplitude_phase_from_beta(
     return amp, ph
 
 
+def _date_to_index(times: np.ndarray, d: Union[int, dt.date]) -> int:
+    """Convert either an integer index or a datetime.date into an index for times."""
+    if isinstance(d, int):
+        return d
+    elif isinstance(d, dt.date):
+        tval = datetime_to_date_float(d)
+        return int(np.argmin(np.abs(times - tval)))
+    else:
+        raise TypeError(f"Expected int or datetime.date, got {type(d)}")
+
+
 # -----------------
 # Core 1-D routines
 # -----------------
@@ -328,8 +340,8 @@ def deseason_series_windowed(
     data: np.ndarray,
     *,
     components: Optional[FitConfig] = None,
-    start_idx: Optional[int] = None,
-    end_idx: Optional[int] = None,
+    start_idx: Optional[Union[int, dt.date]] = None,
+    end_idx: Optional[Union[int, dt.date]] = None,
     mode: str = "remove",
     weights: Optional[np.ndarray] = None,
 ) -> Dict[str, Union[np.ndarray, Dict[str, np.ndarray], Tuple[int, int]]]:
@@ -338,8 +350,8 @@ def deseason_series_windowed(
     y = np.asarray(data, dtype=float)
     n = y.size
 
-    s = 0 if start_idx is None else int(start_idx)
-    e = n if end_idx is None else int(end_idx)
+    s = 0 if start_idx is None else _date_to_index(t, start_idx)
+    e = n if end_idx is None else _date_to_index(t, end_idx)
     if not (0 <= s <= e <= n):
         raise ValueError("Invalid fit window bounds.")
 
@@ -385,8 +397,8 @@ def remove_harmonic_components_extrapolate(
     data: np.ndarray,
     *,
     components: Optional[FitConfig] = None,
-    start_idx: Optional[int] = None,
-    end_idx: Optional[int] = None,
+    start_idx: Optional[Union[int, dt.date]] = None,
+    end_idx: Optional[Union[int, dt.date]] = None,
     mode: str = "remove",
     weights: Optional[np.ndarray] = None,
 ) -> Dict[str, Union[np.ndarray, Dict[str, np.ndarray], Tuple[int, int]]]:
@@ -395,8 +407,8 @@ def remove_harmonic_components_extrapolate(
     y = np.asarray(data, dtype=float)
     n = y.size
 
-    s = 0 if start_idx is None else int(start_idx)
-    e = n if end_idx is None else int(end_idx)
+    s = 0 if start_idx is None else _date_to_index(t, start_idx)
+    e = n if end_idx is None else _date_to_index(t, end_idx)
     if not (0 <= s <= e <= n):
         raise ValueError("Invalid fit window bounds.")
 
@@ -452,8 +464,8 @@ def apply_harmonic_components_grid(
     grid3d: Grid3DObject,
     *,
     components: Optional[FitConfig] = None,
-    start_idx: Optional[int] = None,
-    end_idx: Optional[int] = None,
+    start_idx: Optional[Union[int, dt.date]] = None,
+    end_idx: Optional[Union[int, dt.date]] = None,
     mode: str = "remove",
     weights: Optional[Union[np.ndarray, float]] = None,
 ) -> Dict[str, Grid3DObject]:
