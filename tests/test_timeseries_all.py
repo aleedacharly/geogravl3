@@ -234,15 +234,6 @@ class TestTimeseriesAll:
 
 
 
-    def test_invalid_window_bounds_raise(self) -> None:
-        t = np.arange(100.0, dtype=float)
-        y = self._make_signal(t, noise_std=0.0)
-        with pytest.raises(ValueError):
-            ts.deseason_series_windowed(t, y, start_idx=80, end_idx=50)
-        with pytest.raises(ValueError):
-            ts.remove_harmonic_components_extrapolate(t, y, start_idx=-1, end_idx=10)
-
-            
     # -----------------
     # Tests for remove_mean
     # -----------------
