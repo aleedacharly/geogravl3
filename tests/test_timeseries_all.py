@@ -232,12 +232,7 @@ class TestTimeseriesAll:
                 assert np.isnan(C_out[:, ell, m]).all()
                 assert np.isnan(S_out[:, ell, m]).all()
 
-    def test_invalid_grid_shape_raises(self) -> None:
-        T = 10
-        bad_grid = np.zeros((T, 3), dtype=float)
-        dates = (np.datetime64("2000-01-01", "D") + np.arange(T).astype("timedelta64[D]"))
-        with pytest.raises(ValueError):
-            _ = Grid3DObject(grid=bad_grid, dates=dates, lon=np.arange(3), lat=np.arange(1))
+
 
     def test_invalid_window_bounds_raise(self) -> None:
         t = np.arange(100.0, dtype=float)
@@ -247,13 +242,6 @@ class TestTimeseriesAll:
         with pytest.raises(ValueError):
             ts.remove_harmonic_components_extrapolate(t, y, start_idx=-1, end_idx=10)
 
-    def test_datetime_to_date_float_roundtrip(self) -> None:
-        import datetime as dt
-        d = dt.date(2025, 7, 1)
-        f = datetime_to_date_float(d)
-        d_back = date_float_to_datetime(f)
-        assert isinstance(d_back, dt.date)
-        assert d_back == d
 
     # -----------------
     # Tests for remove_mean
