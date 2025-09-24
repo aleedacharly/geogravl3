@@ -12,6 +12,7 @@ import netCDF4
 import pytest
 import os_l3_publication.io as osio
 from os_l3_publication.io import SHObject
+from . import path_testdata, path_def
 
 
 class TestIO:
@@ -52,7 +53,7 @@ class TestIO:
         - Correct shape of the cnm array.
         - Correct shape of the snm array.
         """
-        folder_name = 'tests/test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered'
+        folder_name = os.path.join(path_testdata, 'GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered')
 
         sh_objects = osio.read_folder_gfc(folder_name)
         assert len(sh_objects) == 70
@@ -77,7 +78,7 @@ class TestIO:
         - The specific file being tested is "GSM-2_2018152-2018181_GRFO_GFZOP_BB01_0601.gfc".
         - Asserts are used to check the validity of the data read from the .gfc file.
         """
-        folder_name = 'tests/test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered'
+        folder_name = os.path.join(path_testdata, 'GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered')
         file_name = os.path.join(folder_name, "GSM-2_2018152-2018181_GRFO_GFZOP_BB01_0601.gfc")
 
         sh_object = osio.read_gfc(file_name)
@@ -91,7 +92,7 @@ class TestIO:
         assert sh_object.cnm.shape == (61, 61)
         assert sh_object.snm.shape == (61, 61)
 
-        file_name = 'def/gia/ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc'
+        file_name = os.path.join(path_def, 'gia', 'ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc')
         sh_object = osio.read_gfc(file_name, max_degree=None)
         assert isinstance(sh_object, osio.SHObject)
         assert sh_object.date == dt.datetime(2010, 1, 1, 0, 0)
@@ -190,7 +191,7 @@ class TestIO:
         Raises:
             AssertionError: If any of the expected keys are not present in the grid definition, or if any of the retrieved values do not match the expected data type or value.
         """
-        file_name = 'tests/test_data/grid_parameters_360x180.dat'
+        file_name = os.path.join(path_testdata, 'grid_parameters_360x180.dat')
         grid_definition = osio.read_grid_definition(file_name)
 
         assert isinstance(grid_definition, dict) == True
@@ -214,7 +215,7 @@ class TestIO:
 
         A nonexistent file path 'test_data/invalid/grid_parameters_360x180_no.dat' is used as input.
         """
-        nonexistent_file = 'tests/test_data/invalid/grid_parameters_360x180_no.dat'
+        nonexistent_file = os.path.join(path_testdata, 'invalid', 'grid_parameters_360x180_no.dat')
 
         with pytest.raises(FileNotFoundError):
             osio.read_grid_definition(nonexistent_file)
@@ -233,7 +234,7 @@ class TestIO:
         - Ensures each list contains 228 items.
         - Verifies that the first date, c20, c30, c21, and s21 values approximately match expected predetermined values with specified relative tolerance.
         """
-        file_name = 'tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat'
+        file_name = os.path.join(path_testdata, 'GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat')
 
         dates, c20, c21, s21, c30 = osio.read_lowdegree_coefficients(file_name)
         assert len(dates) == 228
@@ -268,7 +269,7 @@ class TestIO:
         - Verifies that the 'land_fraction' key contains an attribute
           'spatial_resolution' with the value '1-degree'.
         """
-        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc'
+        file_name = os.path.join(path_testdata, 'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc')
         file_content = osio.read_nc(file_name)
         assert "land_mask" in file_content
         assert file_content["land_fraction"]["attributes"]["spatial_resolution"] == '1-degree'
@@ -289,7 +290,7 @@ class TestIO:
         - The provided mask does not contain dimension lon raises a 'ValueError'
         - The provided mask does not contain a field labeled with mask, the next variable is read as valid mask
         """
-        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc'
+        file_name = os.path.join(path_testdata, 'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc')
         mask = osio.read_mask(file_name)
 
         assert mask.grid.shape == (180, 360)
@@ -300,19 +301,23 @@ class TestIO:
         assert mask.grid[90, 200] == True
         assert mask.grid[90, 0] == False
 
-        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid.nc'
+        file_name = os.path.join(path_testdata,
+                                 'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid.nc')
         with pytest.raises(ValueError):
             osio.read_mask(file_name)
 
-        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid3.nc'
+        file_name = os.path.join(path_testdata,
+                                 'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid3.nc')
         with pytest.raises(ValueError):
             osio.read_mask(file_name)
 
-        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid4.nc'
+        file_name = os.path.join(path_testdata,
+                                 'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid4.nc')
         with pytest.raises(ValueError):
             osio.read_mask(file_name)
 
-        file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid2.nc'
+        file_name = os.path.join(path_testdata,
+                                 'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid2.nc')
         mask = osio.read_mask(file_name)
         assert mask.grid.shape == (180, 360)
         assert mask.grid.dtype == bool
@@ -337,7 +342,7 @@ class TestIO:
 
         The file 'test_data/Load_Love2_CF.dat' is used as input for the test.
         """
-        file_name = 'tests/test_data/Load_Love2_CF.dat'
+        file_name = os.path.join(path_testdata, 'Load_Love2_CF.dat')
 
         lln = osio.read_load_love_numbers(file_name=file_name)
         assert isinstance(lln, dict) == True
@@ -387,7 +392,7 @@ class TestIO:
         - The date is stored correctly.
         - cnm and snm are stored correctly
         """
-        testfile = 'tests/test_data/ICE-6G_D-STOKES_GraceApprox.sh.nc'
+        testfile = os.path.join(path_testdata, 'ICE-6G_D-STOKES_GraceApprox.sh.nc')
         gia_SHObject = osio.read_shnc_coeff_2_SHObject(testfile, 'GIA')[0]
         assert gia_SHObject.date == dt.date(2000,1,1)
         assert gia_SHObject.cnm[0,0] == 0

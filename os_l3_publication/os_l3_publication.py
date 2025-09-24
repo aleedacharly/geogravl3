@@ -12,7 +12,7 @@ from typing import Dict, Union
 import numpy as np
 import datetime as dt
 
-from os_l3_publication.config import Config
+from os_l3_publication.config import Config, path_testdata
 from os_l3_publication.grid_objects import Grid3DObject
 # from os_l3_publication.utils import create_logger
 from os_l3_publication.io import read_folder_gfc, read_grid_definition, read_mask, SHObject
@@ -192,7 +192,7 @@ def check_configuration(config_dict: Dict):
     return
 
 
-def main(prog_name="GRACE_L3", filename_config="tests/test_data/default_config.json") -> int:
+def main(prog_name="GRACE_L3", filename_config=os.path.join(path_testdata, "default_config.json")) -> int:
     """
     Start the pipeline.
 
@@ -244,5 +244,5 @@ def main(prog_name="GRACE_L3", filename_config="tests/test_data/default_config.j
 
 
 if __name__ == "__main__":  # pragma: no cover
-    config_file = "tests/test_data/default_config.json"
+    config_file = os.path.join(path_testdata, "default_config.json")
     main(prog_name="GRACE_L3", filename_config=config_file)

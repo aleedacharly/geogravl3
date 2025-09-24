@@ -4,6 +4,7 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for `os_l3_publication` package."""
+import os
 import numpy as np
 import pytest
 import datetime as dt
@@ -13,6 +14,7 @@ from os_l3_publication.config import load_configuration
 from os_l3_publication.grid_objects import Grid3DObject
 from os_l3_publication.io import SHObject
 from os_l3_publication.os_l3_publication import check_configuration, PipelineResults
+from . import path_testdata, path_def
 
 
 @pytest.fixture
@@ -53,17 +55,17 @@ class TestOs_l3_publication:
         1. Non-matching grids in land-ocean mask and grid definition raises a `ValueError`.
         2. Non-matching grids in land-ocean mask and land-ice-mask raises a `ValueError`.
         """
-        config = load_configuration(path='tests/test_data/default_config.json')
+        config = load_configuration(path=os.path.join(path_testdata, 'default_config.json'))
 
         # Test invalid value: mismatch between land-ocean and grid definition
         config['optional_settings']['domain'] = "land"  # have to be set to land to invoke the test
-        config['optional_settings']['grid'] = "def/grid/grid_parameters_720x360.dat"
+        config['optional_settings']['grid'] = os.path.join(path_def, "grid", "grid_parameters_720x360.dat")
         with pytest.raises(ValueError):
             check_configuration(config)
 
         # Test invalid value: mismatch between land-ocean and land-ice mask
-        config['optional_settings'][
-            'land_ocean_mask'] = "tests/test_data/Land_Ocean_mask_fraction_0.5deg_based_on_ESA_150m_land_ocean_mask.nc"
+        config['optional_settings']['land_ocean_mask'] = \
+            os.path.join(path_testdata, "Land_Ocean_mask_fraction_0.5deg_based_on_ESA_150m_land_ocean_mask.nc")
         with pytest.raises(ValueError):
             check_configuration(config)
 
