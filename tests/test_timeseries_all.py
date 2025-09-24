@@ -12,7 +12,8 @@ import pytest
 
 from os_l3_publication import timeseries_all as ts
 from os_l3_publication.grid_objects import Grid3DObject
-from os_l3_publication.utils import datetime_to_date_float, date_float_to_datetime
+from os_l3_publication.utils import datetime_to_date_float
+from os_l3_publication.io import SHObject
 
 
 class TestTimeseriesAll:
@@ -232,8 +233,6 @@ class TestTimeseriesAll:
                 assert np.isnan(C_out[:, ell, m]).all()
                 assert np.isnan(S_out[:, ell, m]).all()
 
-
-
     # -----------------
     # Tests for remove_mean
     # -----------------
@@ -248,7 +247,6 @@ class TestTimeseriesAll:
         t = np.arange(12, dtype=float)
         y = np.arange(12, dtype=float)
         res = ts.remove_mean(t, y, start_idx=0, end_idx=6)
-        # mean of [0..5] = 2.5
         assert np.allclose(res["data_demeaned"], y - 2.5)
 
     def test_remove_mean_one_month(self) -> None:
@@ -258,3 +256,85 @@ class TestTimeseriesAll:
         y = np.ones(31) * 5.0
         res = ts.remove_mean(t, y, start_idx=0, end_idx=31)
         assert np.allclose(res["data_demeaned"], 0.0)
+
+
+class TestRemoveMean:
+    def test_remove_mean_basic(self):
+        t = np.arange(10.0)
+        y = np.arange(10.0) + 5.0
+        res = ts.remove_mean(t, y)
+        assert np.isclose(res["mean_value"], np.mean(y))
+        assert np.allclose(res["data_demeaned"], y - np.mean(y))
+
+    def test_remove_mean_invalid_window(self):
+        t = np.arange(5.0)
+        y = np.ones(5)
+        with pytest.raises(ValueError):
+            ts.remove_mean(t, y, start_idx=4, end_idx=2)
+
+
+class TestRemoveMeanGrid:
+    def test_remove_mean_grid_constant_offset(self):
+        T, Ny, Nx = 5, 2, 2
+        times = np.arange(T, dtype=float)
+        dates = np.array([np.datetime64("2000-01-01") + np.timedelta64(int(t), "D") for t in times])
+        data = np.ones((T, Ny, Nx)) * 7.0
+        grid = Grid3DObject(grid=data, dates=dates, lon=np.arange(Nx), lat=np.arange(Ny))
+
+        res = ts.remove_mean_grid(times, grid)
+        mean_vals = res["mean_values"]
+        demeaned = res["grid_demeaned"].grid
+
+        assert mean_vals.shape == (Ny, Nx)
+        assert np.allclose(mean_vals, 7.0)
+        assert np.allclose(demeaned, 0.0)
+
+    def test_remove_mean_grid_varying_values(self):
+        T, Ny, Nx = 5, 1, 1
+        times = np.arange(T, dtype=float)
+        dates = np.array([np.datetime64("2000-01-01") + np.timedelta64(int(t), "D") for t in times])
+        data = np.arange(T).reshape(T, Ny, Nx)
+        grid = Grid3DObject(grid=data, dates=dates, lon=np.array([0.0]), lat=np.array([0.0]))
+
+        res = ts.remove_mean_grid(times, grid)
+        assert np.isclose(res["mean_values"][0, 0], np.mean(np.arange(T)))
+
+
+class TestRemoveMeanSH:
+    def test_remove_mean_sh_constant(self):
+        T, lmax = 4, 2
+        times = np.arange(T, dtype=float)
+        dates = np.array([np.datetime64("2000-01-01") + np.timedelta64(int(t), "D") for t in times])
+        C = np.ones((T, lmax + 1, lmax + 1)) * 3.0
+        S = np.ones((T, lmax + 1, lmax + 1)) * 3.0
+        sh_list = [SHObject(date=dates[k], cnm=C[k], snm=S[k]) for k in range(T)]
+
+        res = ts.remove_mean_sh(times, sh_list)
+
+        mean_vals = res["mean_values"]
+        sh_demeaned = res["sh_demeaned"]
+
+        assert mean_vals.shape == (lmax + 1, lmax + 1, 2)
+        assert np.allclose(mean_vals, 3.0)
+        for obj in sh_demeaned:
+            assert np.allclose(obj.cnm, 0.0)
+            assert np.allclose(obj.snm, 0.0)
+
+    def test_remove_mean_sh_linear_trend(self):
+        T, lmax = 5, 1
+        times = np.arange(T, dtype=float)
+        dates = np.array([np.datetime64("2000-01-01") + np.timedelta64(int(t), "D") for t in times])
+        C = np.zeros((T, lmax + 1, lmax + 1))
+        S = np.zeros((T, lmax + 1, lmax + 1))
+        for k in range(T):
+            C[k, 0, 0] = k + 10.0
+        sh_list = [SHObject(date=dates[k], cnm=C[k], snm=S[k]) for k in range(T)]
+
+        res = ts.remove_mean_sh(times, sh_list)
+        mean_vals = res["mean_values"]
+        sh_demeaned = res["sh_demeaned"]
+
+        assert np.isclose(mean_vals[0, 0, 0], np.mean(np.arange(T) + 10.0))
+        for k, obj in enumerate(sh_demeaned):
+            expected = (k + 10.0) - mean_vals[0, 0, 0]
+            assert np.allclose(obj.cnm[0, 0], expected)
