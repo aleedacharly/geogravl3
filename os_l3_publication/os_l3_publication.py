@@ -16,7 +16,7 @@ from os_l3_publication.config import Config
 from os_l3_publication.grid_objects import Grid3DObject
 # from os_l3_publication.utils import create_logger
 from os_l3_publication.io import read_folder_gfc, read_grid_definition, read_mask, SHObject
-from os_l3_publication.xlm_config import load_xml_configuration
+from os_l3_publication.xml_config import load_xml_configuration
 
 
 class PipelineResults:
