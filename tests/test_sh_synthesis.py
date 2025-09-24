@@ -10,6 +10,7 @@ from os_l3_publication.grid_objects import Grid3DObject
 from os_l3_publication.io import read_grid_definition, read_load_love_numbers, read_shnc_coeff_2_SHObject, read_nc
 from os_l3_publication.sh_synthesis import sh_synthesis
 from os_l3_publication.utils import datetime_from_nc_time
+from . import path_testdata
 
 
 class TestShSynthesis:
@@ -26,12 +27,11 @@ class TestShSynthesis:
         if os.path.basename(os.getcwd()) == "tests":
             cls.root_path = "../"
 
-        cls.config_file = os.path.abspath(f"{cls.root_path}tests/test_data/default_config.json")
+        cls.config_file = os.path.join(path_testdata, "default_config.json")
         cls.configuration = load_configuration(path=cls.config_file)
 
         # Set up resources before tests.
-        folder_name = 'tests/test_data/'
-        file_name = os.path.join(folder_name, "gfz06ml2b_gsm_gauss300.sh.nc")
+        file_name = os.path.join(path_testdata, "gfz06ml2b_gsm_gauss300.sh.nc")
         gridfile = str(cls.configuration["optional_settings"]["grid"])
         cls.sample_gridinfo = read_grid_definition(file_name=gridfile)
         lovefile = str(cls.configuration["optional_settings"]["love_numbers"])
@@ -42,13 +42,13 @@ class TestShSynthesis:
 
         # reference data
         # ellipsoidal
-        ref_file_ell = str(os.path.join(folder_name, "gfz06ml2b_gsm_gauss300_ellipsoidal.nc"))
+        ref_file_ell = str(os.path.join(path_testdata, "gfz06ml2b_gsm_gauss300_ellipsoidal.nc"))
         ref_ell = read_nc(file_name=ref_file_ell)
         time=datetime_from_nc_time(time_values=ref_ell["time"]["value"], time_attributes=ref_ell["time"]["attributes"])
         cls.ref_grid_ell = Grid3DObject(dates=time, grid=ref_ell["SHM"]["value"], lat=ref_ell["lat"]["value"],
                                     lon=ref_ell["lon"]["value"])
         # spherical
-        ref_file_sph = os.path.join(folder_name, "gfz06ml2b_gsm_gauss300_spherical.nc")
+        ref_file_sph = os.path.join(path_testdata, "gfz06ml2b_gsm_gauss300_spherical.nc")
         ref_sph = read_nc(file_name=ref_file_sph)
         time = datetime_from_nc_time(time_values=ref_sph["time"]["value"], time_attributes=ref_sph["time"]["attributes"])
         cls.ref_grid_sph = Grid3DObject(dates=time, grid=ref_sph["SHM"]["value"], lat=ref_sph["lat"]["value"],

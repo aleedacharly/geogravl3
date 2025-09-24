@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from os_l3_publication.xlm_config import load_xml_configuration
+from . import path_testdata
 
 # --- Helpers ---
 def write_temp_xml(content: str) -> Path:
@@ -39,7 +40,7 @@ class TestXlmConfig:
 
 
     def test_load_xml_configuration(self):
-        config = load_xml_configuration("tests/test_data/default_config.xml")
+        config = load_xml_configuration(os.path.join(path_testdata, "default_config.xml"))
         # Basic checks
         assert Path(config["default_settings"]["input_folder"]).resolve() == Path("tests/test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered").resolve()
         assert Path(config["default_settings"]["output_folder"]).resolve() == Path("tests/output").resolve()
