@@ -4,11 +4,8 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for `os_l3_publication` package."""
-import io
 import os
-import sys
-from pathlib import Path
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -58,9 +55,9 @@ class TestFiltDDK:
             for m in range(n + 1):
                 cnm[n, m] = 10 * n + m
                 snm[n, m] = -(10 * n + m)
-        snm[:,0] = 0
+        snm[:, 0] = 0
 
-        return [SHObject(dt.date(2010,1,1), cnm, snm)]
+        return [SHObject(dt.date(2010, 1, 1), cnm, snm)]
 
     @pytest.fixture
     def fake_filter_data(self):
@@ -120,7 +117,8 @@ class TestFiltDDK:
     def test_zero_input_remains_zero(self, fake_filter_data):
         """If cnm/snm are zero, output should remain zero."""
         lmax = 4
-        zero_shc = [SHObject(dt.date(2010,1,1), np.zeros((lmax + 1, lmax + 1)), np.zeros((lmax + 1, lmax + 1)))]
+        zero_shc = [SHObject(dt.date(2010, 1, 1), np.zeros((lmax + 1, lmax + 1)),
+                             np.zeros((lmax + 1, lmax + 1)))]
         with patch("os_l3_publication.ddk_filter.read_BIN", return_value=fake_filter_data):
             out = filt_ddk(zero_shc, "fakefile", lmax=lmax)
         assert np.allclose(out[0].cnm, 0)
@@ -159,7 +157,7 @@ class TestFiltDDK:
         np.testing.assert_array_equal(block, expected)
 
     @pytest.mark.parametrize("order,expected_size",  [(0, 3), (1, 3), (2, 3), (3, 2), (4, 1)])
-    def test_truncation_logic(self,order, expected_size):
+    def test_truncation_logic(self, order, expected_size):
         """Check truncation depends on order."""
         lmax = 4
         size = 5
@@ -208,5 +206,5 @@ class TestFiltDDK:
         output_shc = run_ddk_filter(input_shc, ddk, 120)
         assert np.allclose(output_shc[0].cnm, output_ref_shc[0].cnm)
         assert np.allclose(output_shc[0].snm, output_ref_shc[0].snm)
-        assert output_shc[0].cnm.shape == (max_deg_input +1 , max_deg_input + 1)
+        assert output_shc[0].cnm.shape == (max_deg_input + 1, max_deg_input + 1)
         assert output_shc[0].snm.shape == (max_deg_input + 1, max_deg_input + 1)

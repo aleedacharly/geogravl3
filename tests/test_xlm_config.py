@@ -13,6 +13,7 @@ import pytest
 
 from os_l3_publication.xlm_config import load_xml_configuration
 
+
 # --- Helpers ---
 def write_temp_xml(content: str) -> Path:
     """Write XML content to a temporary file and return its path."""
@@ -20,6 +21,7 @@ def write_temp_xml(content: str) -> Path:
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(content)
     return Path(path)
+
 
 class TestXlmConfig:
     @classmethod
@@ -36,12 +38,11 @@ class TestXlmConfig:
     def teardown_method(self, method):
         print(f"Tearing down {method.__name__}")
 
-
-
     def test_load_xml_configuration(self):
         config = load_xml_configuration("tests/test_data/default_config.xml")
         # Basic checks
-        assert Path(config["default_settings"]["input_folder"]).resolve() == Path("tests/test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered").resolve()
+        assert (Path(config["default_settings"]["input_folder"]).resolve() ==
+                Path("tests/test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered").resolve())
         assert Path(config["default_settings"]["output_folder"]).resolve() == Path("tests/output").resolve()
         assert config["optional_settings"]["filter"] == ["DDK3"]
         assert config["optional_settings"]["earthquake"] == ["2004", "2010"]

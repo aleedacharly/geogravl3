@@ -109,7 +109,7 @@ class TestUtils:
         assert logging.StreamHandler in handler_types
 
     def test_duplicate_call_does_not_duplicate_handlers(self):
-        logger1 = create_logger(self.configuration)
+        logger1 = create_logger(self.configuration)  # noqa: F841
         logger2 = create_logger(self.configuration)  # call twice
         # should still have only 2 handlers, not duplicated
         assert len(logger2.handlers) == 2
@@ -119,7 +119,7 @@ class TestUtils:
         test_message = "Hello test log!"
         logger.info(test_message)
 
-        logfile = os.path.join(self.output_data_path , "os_l3_logfile.log")
+        logfile = os.path.join(self.output_data_path, "os_l3_logfile.log")
         assert os.path.exists(logfile), "Logfile should be created"
         f = open(logfile)
         assert test_message in f.read()
@@ -221,7 +221,6 @@ class TestUtils:
         with pytest.raises(ValueError):
             standardize_lat_lon_grid(lons, lats, target_lon_format="[100,200]")
 
-
     def test_datetime_from_nc_time(self):
         """ Test the function to transform the time in nc file to datetime """
 
@@ -229,11 +228,11 @@ class TestUtils:
         time_value = 0
         time_attributes = {'units': 'days since 2000-1-1 00:00:00'}
         date = (datetime_from_nc_time(time_value, time_attributes))
-        assert date == dt.date(2000,1,1)
+        assert date == dt.date(2000, 1, 1)
 
         time_value = [10, 20]
         date = (datetime_from_nc_time(time_value, time_attributes))
-        assert date[0] == dt.date(2000,1,11)
+        assert date[0] == dt.date(2000, 1, 11)
         assert date[1] == dt.date(2000, 1, 21)
 
         # Test 'day as '
@@ -252,5 +251,3 @@ class TestUtils:
         time_value = 100
         with pytest.raises(ValueError):
             date = (datetime_from_nc_time(time_value, time_attributes))
-
-
