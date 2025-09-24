@@ -42,7 +42,7 @@ class TestXlmConfig:
     def test_load_xml_configuration(self):
         config = load_xml_configuration(os.path.join(path_testdata, "default_config.xml"))
         # Basic checks
-        assert Path(config["default_settings"]["input_folder"]).resolve() == Path("tests/test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered").resolve()
+        assert Path(config["default_settings"]["input_folder"]).resolve() == Path(os.path.join(path_testdata, "GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered")).resolve()
         assert Path(config["default_settings"]["output_folder"]).resolve() == Path("tests/output").resolve()
         assert config["optional_settings"]["filter"] == ["DDK3"]
         assert config["optional_settings"]["earthquake"] == ["2004", "2010"]
