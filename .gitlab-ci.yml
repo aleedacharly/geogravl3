@@ -6,6 +6,8 @@
 
 before_script:
   - git lfs pull
+  - mamba env remove -n ci_env
+  - mamba env create --name ci_env --file tests/CI_docker/context/environment_os_l3_publication.yml
 
 
 stages:
@@ -19,9 +21,6 @@ test_os_l3_publication:
   coverage: '/TOTAL\s+\d+\s+\d+\s+(\d+%)/'
   script:
     - source activate ci_env
-
-    # install missing dependencies on the CI container
-    - mamba env update --name ci_env --file tests/CI_docker/context/environment_os_l3_publication.yml
 
     # run tests
     - make pytest
@@ -48,8 +47,7 @@ test_styles:
   stage: test
   script:
     - source activate ci_env
-    # install missing dependencies in the CI container
-    - mamba env update --name ci_env --file tests/CI_docker/context/environment_os_l3_publication.yml
+
     # run style checks and save output to file while not blocking a commit if it fails
     - make lint
   artifacts:
