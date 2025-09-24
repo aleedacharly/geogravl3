@@ -6,8 +6,6 @@
 
 before_script:
   - git lfs pull
-  - mamba env remove -n ci_env
-  - mamba env create --name ci_env --file tests/CI_docker/context/environment_os_l3_publication.yml
 
 
 stages:
@@ -20,6 +18,9 @@ test_os_l3_publication:
   stage: test
   coverage: '/TOTAL\s+\d+\s+\d+\s+(\d+%)/'
   script:
+    # update base environment
+    - mamba env remove -n ci_env
+    - mamba env create --name ci_env --file tests/CI_docker/context/environment_os_l3_publication.yml
     - source activate ci_env
 
     # run tests
