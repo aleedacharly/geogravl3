@@ -13,11 +13,12 @@ full-apply behavior (fit on a window and evaluate over the full time axis).
 from __future__ import annotations
 from os_l3_publication.grid_objects import Grid3DObject
 from .utils import datetime_to_date_float
+from os_l3_publication.io import SHObject
 
 import copy
 
 from dataclasses import dataclass
-from typing import Dict, Optional, Tuple, Union
+from typing import Any, Dict, Optional, Tuple, Union
 import datetime as dt
 
 import numpy as np
@@ -31,8 +32,10 @@ __all__ = [
     "deseason_series_windowed",
     "remove_harmonic_components_extrapolate",
     "apply_harmonic_components_grid",
-    "remove_mean",
     "apply_harmonic_components_sh",
+    "remove_mean",
+    "remove_mean_grid",
+    "remove_mean_sh",
 ]
 
 year_days = 365.2422
@@ -516,6 +519,68 @@ def apply_harmonic_components_grid(
     return {"output": out_obj}
 
 
+def apply_harmonic_components_sh(
+    sh_list: list[object],
+    *,
+    components: FitConfig | None = None,
+    start_idx: int | None = None,
+    end_idx: int | None = None,
+    mode: str = "remove",
+    triangular: bool = True,
+) -> dict[str, list[object]]:
+    """Apply subset-fit/full-apply deseasoning to a time series of SHObjects.
+
+    Each element of `sh_list` must have:
+      - .cnm: np.ndarray of shape (L+1, L+1)
+      - .snm: np.ndarray of shape (L+1, L+1)
+      - .date: datetime-like (numpy.datetime64 or datetime.date)
+    """
+    if not sh_list:
+        return {"output": []}
+
+    C0 = np.asarray(sh_list[0].cnm, dtype=float)
+    S0 = np.asarray(sh_list[0].snm, dtype=float)
+    if C0.shape != S0.shape or C0.ndim != 2 or C0.shape[0] != C0.shape[1]:
+        raise ValueError("Each SHObject.cnm/snm must be square arrays with shape (L+1, L+1).")
+    Lp1 = C0.shape[0]
+
+    dates = np.array([obj.date for obj in sh_list])
+    t_days = datetime_to_date_float(dates)
+
+    C = np.stack([np.asarray(obj.cnm, dtype=float) for obj in sh_list], axis=0)  # (T, L+1, L+1)
+    S = np.stack([np.asarray(obj.snm, dtype=float) for obj in sh_list], axis=0)
+    T = C.shape[0]
+
+    C_out = np.full_like(C, np.nan, dtype=float)
+    S_out = np.full_like(S, np.nan, dtype=float)
+
+    cfg = components or FitConfig()
+
+    for ell in range(Lp1):
+        mmax = ell if triangular else Lp1 - 1
+        for m in range(mmax + 1):
+            resC = remove_harmonic_components_extrapolate(
+                t_days, C[:, ell, m], components=cfg,
+                start_idx=start_idx, end_idx=end_idx, mode=mode
+            )
+            resS = remove_harmonic_components_extrapolate(
+                t_days, S[:, ell, m], components=cfg,
+                start_idx=start_idx, end_idx=end_idx, mode=mode
+            )
+            outC = resC["output_full"]
+            outS = resS["output_full"]
+            if isinstance(outC, np.ndarray):
+                C_out[:, ell, m] = outC
+            if isinstance(outS, np.ndarray):
+                S_out[:, ell, m] = outS
+
+    out_list = copy.deepcopy(sh_list)
+    for k in range(T):
+        out_list[k].cnm = C_out[k]
+        out_list[k].snm = S_out[k]
+    return {"output": out_list}
+
+
 def remove_mean(
     times: np.ndarray,
     data: np.ndarray,
@@ -584,63 +649,91 @@ def remove_mean(
     }
 
 
-def apply_harmonic_components_sh(
-    sh_list: list[object],
+def remove_mean_grid(
+    times: np.ndarray,
+    grid_obj: Grid3DObject,
     *,
-    components: FitConfig | None = None,
     start_idx: int | None = None,
     end_idx: int | None = None,
-    mode: str = "remove",
-    triangular: bool = True,
-) -> dict[str, list[object]]:
-    """Apply subset-fit/full-apply deseasoning to a time series of SHObjects.
+) -> dict[str, Any]:
+    """Remove the temporal mean from each grid cell of a 3-D gridded time series.
 
-    Each element of `sh_list` must have:
-      - .cnm: np.ndarray of shape (L+1, L+1)
-      - .snm: np.ndarray of shape (L+1, L+1)
-      - .date: datetime-like (numpy.datetime64 or datetime.date)
+    Applies mean removal independently at each (lat, lon) location across time,
+    returning the grid of mean values and a new Grid3DObject with demeaned values.
+    """
+    data = np.asarray(grid_obj.grid, dtype=float)  # (T, Ny, Nx)
+    T, Ny, Nx = data.shape
+
+    mean_values = np.full((Ny, Nx), np.nan, dtype=float)
+    demeaned = np.empty_like(data)
+
+    for j in range(Ny):
+        for i in range(Nx):
+            res = remove_mean(times, data[:, j, i], start_idx=start_idx, end_idx=end_idx)
+            mean_values[j, i] = res["mean_value"]
+            demeaned[:, j, i] = res["data_demeaned"]
+
+    grid_demeaned = Grid3DObject(
+        grid=demeaned,
+        dates=grid_obj.dates,
+        lon=grid_obj.lon,
+        lat=grid_obj.lat,
+    )
+
+    return {
+        "mean_values": mean_values,
+        "grid_demeaned": grid_demeaned,
+        "fit_window": (0 if start_idx is None else start_idx,
+                       T if end_idx is None else end_idx),
+    }
+
+
+def remove_mean_sh(
+    times: np.ndarray,
+    sh_list: list[SHObject],
+    *,
+    start_idx: int | None = None,
+    end_idx: int | None = None,
+) -> dict[str, Any]:
+    """Remove the temporal mean from spherical harmonic coefficients.
+
+    Computes and subtracts the mean Cnm and Snm values over the selected
+    time window for each (degree, order), returning the mean coefficients
+    and a new list of SHObjects with demeaned coefficients.
     """
     if not sh_list:
-        return {"output": []}
+        return {"mean_values": None, "sh_demeaned": [], "fit_window": (0, 0)}
 
-    C0 = np.asarray(sh_list[0].cnm, dtype=float)
-    S0 = np.asarray(sh_list[0].snm, dtype=float)
-    if C0.shape != S0.shape or C0.ndim != 2 or C0.shape[0] != C0.shape[1]:
-        raise ValueError("Each SHObject.cnm/snm must be square arrays with shape (L+1, L+1).")
-    Lp1 = C0.shape[0]
+    Lp1 = sh_list[0].cnm.shape[0]
+    T = len(sh_list)
 
-    dates = np.array([obj.date for obj in sh_list])
-    t_days = datetime_to_date_float(dates)
+    # Stack coefficients across time
+    C_all = np.stack([sh.cnm for sh in sh_list], axis=0)  # (T, L+1, L+1)
+    S_all = np.stack([sh.snm for sh in sh_list], axis=0)
 
-    C = np.stack([np.asarray(obj.cnm, dtype=float) for obj in sh_list], axis=0)  # (T, L+1, L+1)
-    S = np.stack([np.asarray(obj.snm, dtype=float) for obj in sh_list], axis=0)
-    T = C.shape[0]
-
-    C_out = np.full_like(C, np.nan, dtype=float)
-    S_out = np.full_like(S, np.nan, dtype=float)
-
-    cfg = components or FitConfig()
+    mean_values = np.full((Lp1, Lp1, 2), np.nan)
+    demeaned_C = np.empty_like(C_all)
+    demeaned_S = np.empty_like(S_all)
 
     for ell in range(Lp1):
-        mmax = ell if triangular else Lp1 - 1
-        for m in range(mmax + 1):
-            resC = remove_harmonic_components_extrapolate(
-                t_days, C[:, ell, m], components=cfg,
-                start_idx=start_idx, end_idx=end_idx, mode=mode
-            )
-            resS = remove_harmonic_components_extrapolate(
-                t_days, S[:, ell, m], components=cfg,
-                start_idx=start_idx, end_idx=end_idx, mode=mode
-            )
-            outC = resC["output_full"]
-            outS = resS["output_full"]
-            if isinstance(outC, np.ndarray):
-                C_out[:, ell, m] = outC
-            if isinstance(outS, np.ndarray):
-                S_out[:, ell, m] = outS
+        for m in range(Lp1):
+            res_C = remove_mean(times, C_all[:, ell, m], start_idx=start_idx, end_idx=end_idx)
+            res_S = remove_mean(times, S_all[:, ell, m], start_idx=start_idx, end_idx=end_idx)
 
-    out_list = copy.deepcopy(sh_list)
-    for k in range(T):
-        out_list[k].cnm = C_out[k]
-        out_list[k].snm = S_out[k]
-    return {"output": out_list}
+            mean_values[ell, m, 0] = res_C["mean_value"]
+            mean_values[ell, m, 1] = res_S["mean_value"]
+
+            demeaned_C[:, ell, m] = res_C["data_demeaned"]
+            demeaned_S[:, ell, m] = res_S["data_demeaned"]
+
+    sh_demeaned = [
+        SHObject(date=sh_list[k].date, cnm=demeaned_C[k], snm=demeaned_S[k])
+        for k in range(T)
+    ]
+
+    return {
+        "mean_values": mean_values,
+        "sh_demeaned": sh_demeaned,
+        "fit_window": (0 if start_idx is None else start_idx,
+                       T if end_idx is None else end_idx),
+    }
