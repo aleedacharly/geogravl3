@@ -10,7 +10,7 @@ from copy import deepcopy
 import pytest
 
 from os_l3_publication.config import load_configuration, Config
-from . import path_testdata
+from . import path_testdata, path_def
 
 
 class TestConfig(unittest.TestCase):
@@ -89,7 +89,7 @@ class TestConfig(unittest.TestCase):
         config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['grid'] == "def/grid/grid_parameters_360x180.dat"
+        assert config['optional_settings']['grid'] == os.path.join(path_def, "grid", "grid_parameters_360x180.dat")
 
         # Test invalid value
         config['optional_settings']['grid'] = ""
@@ -97,17 +97,20 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
         # Test invalid content: wrong grid type
-        config['optional_settings']['grid'] = "tests/test_data/invalid/grid_parameters_360x180_inv.dat"
+        config['optional_settings']['grid'] = (
+            os.path.join(path_testdata, "invalid", "grid_parameters_360x180_inv.dat"))
         with pytest.raises(ValueError):
             Config(**config)
 
         # Test invalid content: missing key
-        config['optional_settings']['grid'] = "tests/test_data/invalid/grid_parameters_360x180_inv_key.dat"
+        config['optional_settings']['grid'] = (
+            os.path.join(path_testdata, "invalid", "grid_parameters_360x180_inv_key.dat"))
         with pytest.raises(ValueError):
             Config(**config)
 
         # Test default setting
-        assert config_minimum['optional_settings']['grid'] == "def/grid/grid_parameters_360x180.dat"
+        assert (config_minimum['optional_settings']['grid'] ==
+                os.path.join(path_def, "grid", "grid_parameters_360x180.dat"))
 
     def testLoveNumbers(self):
         """
@@ -137,7 +140,7 @@ class TestConfig(unittest.TestCase):
         config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['love_numbers'] == "def/love/Load_Love2_CF.dat"
+        assert config['optional_settings']['love_numbers'] == os.path.join(path_def, "love", "Load_Love2_CF.dat")
 
         # Test invalid value
         config['optional_settings']['love_numbers'] = ""
@@ -151,20 +154,21 @@ class TestConfig(unittest.TestCase):
 
         # Test invalid file type
         config['optional_settings']['love_numbers'] = \
-            "tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc"
+            os.path.join(path_testdata, "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc")
         with pytest.raises(ValueError) as excinfo:
             Config(**config)
         assert "love_numbers must point to a file with a '.dat' extension." in str(excinfo.value)
 
         # File does not exist at given location
         config['optional_settings']['love_numbers'] = \
-            "def/Load_Love2_CF.dat"
+            os.path.join(path_def, "Load_Love2_CF.dat")
         with pytest.raises(ValueError) as excinfo:
             Config(**config)
         assert "love_numbers file does not exist at the provided path:" in str(excinfo.value)
 
         # Test default setting
-        assert config_minimum['optional_settings']['love_numbers'] == "def/love/Load_Love2_CF.dat"
+        assert (config_minimum['optional_settings']['love_numbers'] ==
+                os.path.join(path_def, "love", "Load_Love2_CF.dat"))
 
     def testLowdegreeCoefficients(self):
         """
@@ -191,7 +195,7 @@ class TestConfig(unittest.TestCase):
 
         # Test default value
         assert (config['optional_settings']['lowdegree_coefficients'] ==
-                "tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat")
+                os.path.join(path_testdata, "GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat"))
 
         # Test Nones
         config['optional_settings']['lowdegree_coefficients'] = None
@@ -213,13 +217,14 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
         # File does not exist at given location
-        config['optional_settings']['lowdegree_coefficients'] = "tests/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat"
+        config['optional_settings']['lowdegree_coefficients'] = (
+            os.path.abspath(os.path.join(path_testdata, "..", "GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat")))
         with pytest.raises(ValueError):
             Config(**config)
 
         # Test invalid file type
         config['optional_settings']['lowdegree_coefficients'] = \
-            "tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc"
+            os.path.join(path_testdata, "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc")
         with pytest.raises(ValueError) as excinfo:
             Config(**config)
         assert "lowdegree_coefficients must point to a file with a '.dat' extension." in str(excinfo.value)
@@ -345,7 +350,8 @@ class TestConfig(unittest.TestCase):
         config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['gia_model'] == "def/gia/ICE-6G_D-STOKES_GraceApprox.sh.nc"
+        assert (config['optional_settings']['gia_model'] ==
+                os.path.join(path_def, "gia", "ICE-6G_D-STOKES_GraceApprox.sh.nc"))
 
         # Test valid value
         config['optional_settings']['gia_model'] = None
@@ -607,16 +613,19 @@ class TestConfig(unittest.TestCase):
 
         # Test default value
         assert (config['optional_settings']['land_ocean_mask'] ==
-                "def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc")
+                os.path.join(path_def, "masks",
+                             "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc"))
 
         # Test invalid value: wrong file type
-        config['optional_settings']['land_ocean_mask'] = "tests/test_data/GRAVIS-2B_GFZOP_GEOCENTER_0003.dat"
+        config['optional_settings']['land_ocean_mask'] = \
+            os.path.join(path_testdata, "GRAVIS-2B_GFZOP_GEOCENTER_0003.dat")
         with pytest.raises(ValueError):
             Config(**config)
 
         # Test default setting
-        assert config_minimum['optional_settings'][
-                   'land_ocean_mask'] == "def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc"
+        assert (config_minimum['optional_settings']['land_ocean_mask'] ==
+                os.path.join(path_def, "masks",
+                             "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc"))
 
         # Test invalid value: empty string
         config['optional_settings']['land_ocean_mask'] = "   "
@@ -644,10 +653,10 @@ class TestConfig(unittest.TestCase):
 
         # Test default value
         assert (config['optional_settings']['land_ice_mask'] ==
-                "def/masks/ice_mask.nc")
+                os.path.join(path_def, "masks", "ice_mask.nc"))
 
         # Test invalid value: wrong file type
-        config['optional_settings']['land_ice_mask'] = "tests/test_data/GRAVIS-2B_GFZOP_GEOCENTER_0003.dat"
+        config['optional_settings']['land_ice_mask'] = os.path.join(path_testdata, "GRAVIS-2B_GFZOP_GEOCENTER_0003.dat")
         with pytest.raises(ValueError):
             Config(**config)
 
