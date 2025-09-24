@@ -14,7 +14,7 @@ from typing import Any, ClassVar, List, Optional
 from pydantic import BaseModel, Field, FieldValidationInfo, field_validator
 
 
-path_def = os.path.abspath(os.path.join(os.path.dirname(__file__), "def"))
+path_def = os.path.abspath(os.path.join(os.path.dirname(__file__), "resources"))
 path_testdata = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "tests", "test_data"))
 
 
@@ -82,7 +82,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         title="Path to land_ocean_mask file.",
         description="Land-ocean mask for the differentiation between the domains land and ocean. If setting is omitted "
                     "land-ocean mask is set to default "
-                    "def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc",
+                    "resources/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc",
         default=os.path.join(path_def, "masks",
                              "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc"),
     )
@@ -127,7 +127,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             5. If no gridtype is provided, "lonlat" is assumed and a Warning issued to the user.
             6. The validated file path is returned if all checks pass.
         """
-        if not os.path.isabs(v) and v.startswith("def"):
+        if not os.path.isabs(v) and v.startswith("resources"):
             v = os.path.abspath(os.path.join(path_def, '..', v))
 
         grid_information = {}
@@ -191,7 +191,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         if not value.endswith(".dat"):
             raise ValueError("love_numbers must point to a file with a '.dat' extension.")
 
-        if not os.path.isabs(value) and value.startswith("def"):
+        if not os.path.isabs(value) and value.startswith("resources"):
             value = os.path.abspath(os.path.join(path_def, '..', value))
 
         # Optionally, check if the file exists.
@@ -364,7 +364,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         if not value.endswith(".nc"):
             raise ValueError("gia_model must point to a file with a '.nc' extension.")
 
-        if not os.path.isabs(value) and value.startswith("def"):
+        if not os.path.isabs(value) and value.startswith("resources"):
             value = os.path.abspath(os.path.join(path_def, '..', value))
 
         # Optionally, check if the file exists.
@@ -638,7 +638,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         if not value.endswith(".nc"):
             raise ValueError("land_ocean_mask must point to a file with a '.nc' extension.")
 
-        if not os.path.isabs(value) and value.startswith("def"):
+        if not os.path.isabs(value) and value.startswith("resources"):
             value = os.path.abspath(os.path.join(path_def, '..', value))
 
         # Optionally, check if the file exists.
@@ -696,7 +696,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         if not value.endswith(".nc"):
             raise ValueError("ice_mask must point to a file with a '.nc' extension.")
 
-        if not os.path.isabs(value) and value.startswith("def"):
+        if not os.path.isabs(value) and value.startswith("resources"):
             value = os.path.abspath(os.path.join(path_def, '..', value))
 
         # Optionally, check if the file exists.
