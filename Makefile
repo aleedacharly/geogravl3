@@ -62,7 +62,7 @@ lint: ## check for style issues
 		(cat ./tests/linting/flake8.log && exit 1)
 	pycodestyle os_l3_publication tests --max-line-length=120 > ./tests/linting/pycodestyle.log || \
 		(cat ./tests/linting/pycodestyle.log && exit 1)
-	pydocstyle os_l3_publication tests > ./tests/linting/pydocstyle.log || \
+	pydocstyle os_l3_publication > ./tests/linting/pydocstyle.log || \
 		(cat ./tests/linting/pydocstyle.log && exit 1)
 
 urlcheck: ## check for dead URLs

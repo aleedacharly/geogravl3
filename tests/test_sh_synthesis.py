@@ -14,6 +14,7 @@ from os_l3_publication.utils import datetime_from_nc_time
 
 class TestShSynthesis:
     """Tests for `sh_synthesis` function."""
+
     root_path = None
     config_file = None
     configuration = None

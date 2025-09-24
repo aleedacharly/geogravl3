@@ -108,7 +108,7 @@ class TestGaussianFilter:
 
     def test_run_gauss_filter(self):
         """
-        Test the run_gaussim_filter function
+        Test the run_gaussian_filter function.
 
         filename_input_shc:
             Path to input data

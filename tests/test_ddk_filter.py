@@ -63,6 +63,7 @@ class TestFiltDDK:
     def fake_filter_data(self):
         """
         Fake read_BIN output with consistent block sizes for lmax=4.
+
         Needs 1 (m=0) + 2*lmax (m>0) blocks = 9 total blocks.
         """
         lmax = 4
@@ -146,6 +147,7 @@ class TestFiltDDK:
         np.testing.assert_array_equal(block, expected)
 
     def test_extract_block_order1_truncates(self, simple_dat):
+        """Test that _extract_block correctly handles truncation for order=1."""
         dat, block_sizes, nstart, nend = simple_dat
         lmax = 4
         # Take the second block (2x2)
@@ -172,7 +174,7 @@ class TestFiltDDK:
     # Test if the filter returns the correct results with real example
     def test_run_ddk_filter(self):
         """
-        Test the run_ddk_filter function
+        Test the run_ddk_filter function.
 
         filename_input_shc:
             Path to input data
