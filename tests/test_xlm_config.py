@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from os_l3_publication.xlm_config import load_xml_configuration
+from os_l3_publication.xml_config import load_xml_configuration
 
 # --- Helpers ---
 def write_temp_xml(content: str) -> Path:
