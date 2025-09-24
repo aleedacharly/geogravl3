@@ -253,4 +253,52 @@ class TestUtils:
         with pytest.raises(ValueError):
             date = (datetime_from_nc_time(time_value, time_attributes))
 
+    def test_standardize_no_grid(self):
+        lons = np.array([0, 90, 180, 270])
+        lats = np.array([90, 0, -90])
+
+        lons_fixed, lats_fixed = standardize_lat_lon_grid(
+            lons, lats, target_lon_format="[-180, 180]", target_lat_order="ascending"
+        )
+
+        # Longitudes should be converted to [-180, 180] and sorted
+        assert np.allclose(lons_fixed, [-180, -90, 0, 90])
+        # Latitudes should be flipped to ascending (-90 → 90)
+        assert np.allclose(lats_fixed, [-90, 0, 90])
+
+    def test_standardize_with_grid_2d(self):
+        lons = np.array([0, 90, 180, 270])
+        lats = np.array([90, 0, -90])
+        grid = np.arange(12).reshape(3, 4)  # (lat, lon)
+
+        grid_fixed, lons_fixed, lats_fixed = standardize_lat_lon_grid(
+            lons, lats, grid, target_lon_format="[-180, 180]", target_lat_order="ascending"
+        )
+
+        # Longitudes should be [-180, -90, 0, 90]
+        assert np.allclose(lons_fixed, [-180, -90, 0, 90])
+        # Latitudes should be [-90, 0, 90]
+        assert np.allclose(lats_fixed, [-90, 0, 90])
+
+        # Grid should be flipped in latitude and reordered in longitude
+        expected = np.flip(grid, axis=0)[:, [2, 3, 0, 1]]
+        assert np.allclose(grid_fixed, expected)
+
+    def test_standardize_with_grid_3d(self):
+        lons = np.array([0, 90, 180, 270])
+        lats = np.array([90, 0, -90])
+        grid = np.arange(24).reshape(2, 3, 4)  # (time, lat, lon)
+
+        grid_fixed, lons_fixed, lats_fixed = standardize_lat_lon_grid(
+            lons, lats, grid, target_lon_format="[-180, 180]", target_lat_order="ascending"
+        )
+
+        # Longitudes should be [-180, -90, 0, 90]
+        assert np.allclose(lons_fixed, [-180, -90, 0, 90])
+        # Latitudes should be [-90, 0, 90]
+        assert np.allclose(lats_fixed, [-90, 0, 90])
+
+        # Grid should be flipped in latitude and reordered in longitude
+        expected = np.flip(grid, axis=1)[:, :, [2, 3, 0, 1]]
+        assert np.allclose(grid_fixed, expected)
 
