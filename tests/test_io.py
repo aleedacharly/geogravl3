@@ -308,8 +308,8 @@ class TestIO:
         assert mask.lon.shape == (360,)
         assert mask.lat.shape == (180,)
 
-        assert mask.grid[90, 200] is True
-        assert mask.grid[90, 0] is False
+        assert mask.grid[90, 200]
+        assert mask.grid[90, 0] is np.False_
 
         file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid.nc'
         with pytest.raises(ValueError):
@@ -330,9 +330,9 @@ class TestIO:
         assert mask.lon.shape == (360,)
         assert mask.lat.shape == (180,)
 
-        assert mask.grid[90, 200] is True
-        assert mask.grid[90, 0] is False
-        assert mask.grid[159, 98] is True
+        assert mask.grid[90, 200]
+        assert mask.grid[90, 0] is np.False_
+        assert mask.grid[159, 98]
 
     def test_read_load_love_numbers(self) -> None:
         """
