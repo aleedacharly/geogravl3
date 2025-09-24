@@ -58,11 +58,11 @@ clean-test: ## remove test and coverage artifacts
 	rm -fr .pytest_cache
 
 lint: ## check for style issues
-	flake8 --max-line-length=120 > ./tests/linting/flake8.log || \
+	flake8 os_l3_publication tests --max-line-length=120 > ./tests/linting/flake8.log || \
 		(cat ./tests/linting/flake8.log && exit 1)
-	pycodestyle --max-line-length=120 > ./tests/linting/pycodestyle.log || \
+	pycodestyle os_l3_publication tests --max-line-length=120 > ./tests/linting/pycodestyle.log || \
 		(cat ./tests/linting/pycodestyle.log && exit 1)
-	pydocstyle > ./tests/linting/pydocstyle.log || \
+	pydocstyle os_l3_publication tests > ./tests/linting/pydocstyle.log || \
 		(cat ./tests/linting/pydocstyle.log && exit 1)
 
 urlcheck: ## check for dead URLs
