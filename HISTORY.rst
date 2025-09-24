@@ -8,6 +8,10 @@
 History
 =======
 
+0.1.6 (coming soon)
+-------------------
+* !35: Fixed typo in module name.
+
 0.1.5 (2025-09-18)
 -----------------
 * add SH Synthesis incl. Legendre polynomials
