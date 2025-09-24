@@ -17,6 +17,7 @@ import datetime as dt
 from os_l3_publication.ddk_filter import filt_ddk, _extract_block
 from os_l3_publication.io import read_shnc_coeff_2_SHObject, SHObject
 from os_l3_publication.run_filter import run_ddk_filter
+from . import path_testdata
 
 
 class TestFiltDDK:
@@ -188,11 +189,11 @@ class TestFiltDDK:
         """
         ddk = 'DDK3'
 
-        filename_input_shc = "tests/test_data/gfz06ml2b_gsm_nofi_10.sh.nc"
+        filename_input_shc = os.path.join(path_testdata, "gfz06ml2b_gsm_nofi_10.sh.nc")
         input_shc = read_shnc_coeff_2_SHObject(filename_input_shc, 'SHM')
         max_deg_input = input_shc[0].get_max_degree()
 
-        filename_output_ref_shc = "tests/test_data/gfz06ml2b_gsm_ddk3.sh.nc"
+        filename_output_ref_shc = os.path.join(path_testdata, "gfz06ml2b_gsm_ddk3.sh.nc")
         output_ref_shc = read_shnc_coeff_2_SHObject(filename_output_ref_shc, 'SHM')
 
         output_shc = run_ddk_filter(input_shc, ddk, None)

@@ -11,6 +11,7 @@ import pytest
 from os_l3_publication.gaussian_filter import filt_gaussian
 from os_l3_publication.io import read_shnc_coeff_2_SHObject
 from os_l3_publication.run_filter import run_gauss_filter
+from . import path_testdata
 
 TOL = 10**-10
 
@@ -93,7 +94,7 @@ class TestGaussianFilter:
         The function tests:
         - Correct filter coefficients for Gaussian 300km filter
         """
-        filename_ref = "tests/test_data/gauss_filter_coeff_300.txt"
+        filename_ref = os.path.join(path_testdata, "gauss_filter_coeff_300.txt")
         degrees = []
         filter_coefficients = []
         with open(filename_ref) as fid:
@@ -120,11 +121,11 @@ class TestGaussianFilter:
         - Correct filtering if lmax is 120 (larger than max degree of input file)
         - Raising ValueError if filter width is invalid
         """
-        filename_input_shc = "tests/test_data/gfz06ml2b_gsm_nofi_10.sh.nc"
+        filename_input_shc = os.path.join(path_testdata, "gfz06ml2b_gsm_nofi_10.sh.nc")
         input_shc = read_shnc_coeff_2_SHObject(filename_input_shc, 'SHM')
         max_deg_input = input_shc[0].get_max_degree()
 
-        filename_output_ref_shc = "tests/test_data/gfz06ml2b_gsm_gauss300_10.sh.nc"
+        filename_output_ref_shc = os.path.join(path_testdata, "gfz06ml2b_gsm_gauss300_10.sh.nc")
         output_ref_shc = read_shnc_coeff_2_SHObject(filename_output_ref_shc, 'SHM')
 
         output_shc = run_gauss_filter(input_shc, 300, None)

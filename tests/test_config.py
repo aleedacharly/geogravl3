@@ -6,10 +6,11 @@
 import os
 import shutil
 import unittest
+from copy import deepcopy
 import pytest
 
 from os_l3_publication.config import load_configuration, Config
-from copy import deepcopy
+from . import path_testdata
 
 
 class TestConfig(unittest.TestCase):
@@ -34,10 +35,10 @@ class TestConfig(unittest.TestCase):
         if os.path.basename(os.getcwd()) == "tests":
             cls.root_path = "../"
 
-        cls.config_file = os.path.abspath(f"{cls.root_path}tests/test_data/default_config.json")
+        cls.config_file = os.path.join(path_testdata, "default_config.json")
         cls.configuration = load_configuration(path=cls.config_file)
 
-        cls.config_file_minimum = os.path.abspath(f"{cls.root_path}tests/test_data/minimum_config.json")
+        cls.config_file_minimum = os.path.join(path_testdata, "minimum_config.json")
         cls.configuration_minimum = load_configuration(path=cls.config_file_minimum)
 
         cls.configuration['default_settings']['output_folder'] = (
