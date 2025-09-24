@@ -10,6 +10,7 @@ History
 
 0.1.6 (coming soon)
 -------------------
+* !35: Fixed typo in module name.
 * !30: Fixed #58 (Tests fail with FileNotFoundError on freshly cloned repository).
 
 
