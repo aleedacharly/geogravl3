@@ -78,7 +78,8 @@ class TestConfig(unittest.TestCase):
         5. 'grid' missing in minimum_config, default set to `"def/grid/grid_parameters_360x180.dat"`.
 
         Test Cases:
-            - **Default value check**: Verifies that the default value of 'grid' points to the correct grid definition file.
+            - **Default value check**: Verifies that the default value of 'grid' points to the correct
+                grid definition file.
             - **Empty value check**: Ensures that an empty string for 'grid' raises a `ValueError`.
             - **Invalid grid type check**: Ensures that a grid file with an incorrect grid type raises a `ValueError`.
             - **Missing key check**: Ensures that a grid file missing required keys raises a `ValueError`.
@@ -180,9 +181,11 @@ class TestConfig(unittest.TestCase):
         6. 'lowdegree_coefficients' missing in minimum_config, default set to `None`.
 
         Test Cases:
-            - **Default value check**: Verifies that the default value of 'lowdegree_coefficients' is the correct file path.
+            - **Default value check**: Verifies that the default value of 'lowdegree_coefficients' is the
+                correct file path.
             - **Empty value check**: Ensures that an empty string for 'lowdegree_coefficients' raises a `ValueError`.
-            - **Invalid file type check**: Verifies that a file path with an incorrect extension (e.g., `.nc`) raises a `ValueError`.
+            - **Invalid file type check**: Verifies that a file path with an incorrect extension (e.g., `.nc`)
+                raises a `ValueError`.
             - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
         config = deepcopy(self.configuration)
@@ -195,11 +198,11 @@ class TestConfig(unittest.TestCase):
         # Test Nones
         config['optional_settings']['lowdegree_coefficients'] = None
         instance = Config(**config)
-        assert instance.optional_settings.lowdegree_coefficients == None
+        assert instance.optional_settings.lowdegree_coefficients is None
 
         config['optional_settings']['lowdegree_coefficients'] = "none"
         instance = Config(**config)
-        assert instance.optional_settings.lowdegree_coefficients == None
+        assert instance.optional_settings.lowdegree_coefficients is None
 
         # Test invalid value
         config['optional_settings']['lowdegree_coefficients'] = ""
@@ -224,7 +227,7 @@ class TestConfig(unittest.TestCase):
         assert "lowdegree_coefficients must point to a file with a '.dat' extension." in str(excinfo.value)
 
         # Test default setting
-        assert config_minimum['optional_settings']['lowdegree_coefficients'] == None
+        assert config_minimum['optional_settings']['lowdegree_coefficients'] is None
 
     def testFilter(self):
         """
@@ -263,7 +266,7 @@ class TestConfig(unittest.TestCase):
         # Test Nones
         config['optional_settings']['filter'] = None
         instance = Config(**config)
-        assert instance.optional_settings.filter == None
+        assert instance.optional_settings.filter is None
 
         # Test valid values list
         config['optional_settings']['filter'] = ["DDK2", "VDK7"]
@@ -318,7 +321,7 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
         # Test default setting
-        assert config_minimum['optional_settings']['filter'] == None
+        assert config_minimum['optional_settings']['filter'] is None
 
         # Test non-list input: should raise ValueError
         config['optional_settings']['filter'] = "DDK3"
@@ -352,7 +355,7 @@ class TestConfig(unittest.TestCase):
         assert instance.optional_settings.gia_model is None
 
         # Test default setting
-        assert config_minimum['optional_settings']['gia_model'] == None
+        assert config_minimum['optional_settings']['gia_model'] is None
 
     def testEarthquake(self):
         """
@@ -408,7 +411,7 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
         # Test default setting
-        assert config_minimum['optional_settings']['earthquake'] == None
+        assert config_minimum['optional_settings']['earthquake'] is None
 
     def testTimeMean(self):
         """
@@ -592,7 +595,8 @@ class TestConfig(unittest.TestCase):
         This test ensures that:
         1. The default value of 'land_ocean_mask' is correctly set to the expected file path.
         2. An invalid file type (e.g., a non-NC file) for 'land_ocean_mask' raises a ValueError.
-        3. 'land_ocean_mask' missing in minimum_config, default set to "def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc".
+        3. 'land_ocean_mask' missing in minimum_config, default set to
+        "def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc".
 
         Test Cases:
             - **Default value check**: Ensures that the default 'land_ocean_mask' is set to the expected
@@ -614,8 +618,8 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
         # Test default setting
-        assert config_minimum['optional_settings'][
-                   'land_ocean_mask'] == "def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc"
+        assert (config_minimum['optional_settings']['land_ocean_mask'] ==
+                "def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc")
 
         # Test invalid value: empty string
         config['optional_settings']['land_ocean_mask'] = "   "
@@ -651,7 +655,7 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
         # Test default setting
-        assert config_minimum['optional_settings']['land_ice_mask'] == None
+        assert config_minimum['optional_settings']['land_ice_mask'] is None
 
     def testReferenceSurface(self):
         """

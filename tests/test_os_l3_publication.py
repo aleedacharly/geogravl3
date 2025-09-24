@@ -8,7 +8,6 @@ import numpy as np
 import pytest
 import datetime as dt
 
-import os_l3_publication
 from os_l3_publication.config import load_configuration
 from os_l3_publication.grid_objects import Grid3DObject
 from os_l3_publication.io import SHObject
@@ -89,7 +88,6 @@ class TestPipelineResults:
         """Run after each test method to clean up."""
         print(f"Tearing down {method.__name__}")
 
-
     def test_add(self):
         """
         Test the add function of the class.
@@ -100,9 +98,9 @@ class TestPipelineResults:
         3. Incorrect category raises a `ValueError`.
         """
         result_dict = PipelineResults()
-        result1_shc = [SHObject(dt.date(2020,1,1), np.ones((3,3)), np.ones((3,3)))]
+        result1_shc = [SHObject(dt.date(2020, 1, 1), np.ones((3, 3)), np.ones((3, 3)))]
         result_dict.add("shc", "step1",  result1_shc)
-        assert result_dict.data["shc"]["step1"][0].date == dt.date(2020,1,1)
+        assert result_dict.data["shc"]["step1"][0].date == dt.date(2020, 1, 1)
         np.testing.assert_array_equal(result_dict.data["shc"]["step1"][0].cnm, result1_shc[0].cnm)
         np.testing.assert_array_equal(result_dict.data["shc"]["step1"][0].snm, result1_shc[0].snm)
 
@@ -113,7 +111,6 @@ class TestPipelineResults:
 
         with pytest.raises(ValueError):
             result_dict.add("invalid", "step1", result1_shc)
-
 
     def test_current(self):
         """

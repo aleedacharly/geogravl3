@@ -103,7 +103,8 @@ class TestIO:
         Test case to validate the functionality of the `write_nc` function.
 
         This test will:
-        - Define test parameters, including filename, dimensions and their names, units, variables, their names, units, and dimensions.
+        - Define test parameters, including filename, dimensions and their names, units, variables, their names,
+            units, and dimensions.
         - Call the `write_nc` function with the defined parameters.
         - Ensure that the NetCDF file is created successfully.
         - Open the generated NetCDF file and verify its contents:
@@ -160,7 +161,9 @@ class TestIO:
         - variable_units: List of units for each variable.
         - variable_dimensions: List mapping each variable to its corresponding dimension names.
 
-        The test asserts that calling the write_nc function with these parameters raises a ValueError, indicating the input is not valid for file creation, typically due to mismatching dimension and variable specifications. It attempts to delete the created file afterwards, even if an error is raised.
+        The test asserts that calling the write_nc function with these parameters raises a ValueError,
+        indicating the input is not valid for file creation, typically due to mismatching dimension and variable
+        specifications. It attempts to delete the created file afterwards, even if an error is raised.
         """
         filename = "test.nc"
         dimensions = [np.arange(10)]
@@ -185,15 +188,19 @@ class TestIO:
         """
         Tests the functionality of reading a grid definition from a file and validating its contents.
 
-        This test reads a grid definition from a specified file and checks if the content is a dictionary with certain keys. It asserts that each key corresponds to a value of type numpy.float64. Furthermore, it verifies that the numerical values for 'xsize', 'ysize', 'xfirst', 'yfirst', 'xinc', and 'yinc' are approximately equal to expected values using pytest's approximation function.
+        This test reads a grid definition from a specified file and checks if the content is a dictionary with
+        certain keys. It asserts that each key corresponds to a value of type numpy.float64. Furthermore, it verifies
+        that the numerical values for 'xsize', 'ysize', 'xfirst', 'yfirst', 'xinc', and 'yinc' are approximately equal
+        to expected values using pytest's approximation function.
 
         Raises:
-            AssertionError: If any of the expected keys are not present in the grid definition, or if any of the retrieved values do not match the expected data type or value.
+            AssertionError: If any of the expected keys are not present in the grid definition, or if any of the
+            retrieved values do not match the expected data type or value.
         """
         file_name = 'tests/test_data/grid_parameters_360x180.dat'
         grid_definition = osio.read_grid_definition(file_name)
 
-        assert isinstance(grid_definition, dict) == True
+        assert isinstance(grid_definition, dict) is True
         keys = ['xsize', 'ysize', 'xfirst', 'yfirst', 'xinc', 'yinc']
         for k in keys:
             assert k in grid_definition
@@ -210,7 +217,9 @@ class TestIO:
         """
         Tests the behavior of the `read_grid_definition` function when a nonexistent file is provided as input.
 
-        This test ensures that the appropriate exception (`FileNotFoundError`) is raised by the function when attempting to read a grid definition from a file that does not exist. The objective is to check the function's robustness in handling missing file scenarios, which is a common edge case in file I/O operations.
+        This test ensures that the appropriate exception (`FileNotFoundError`) is raised by the function when
+        attempting to read a grid definition from a file that does not exist. The objective is to check the
+        function's robustness in handling missing file scenarios, which is a common edge case in file I/O operations.
 
         A nonexistent file path 'test_data/invalid/grid_parameters_360x180_no.dat' is used as input.
         """
@@ -231,7 +240,8 @@ class TestIO:
 
         Assertions:
         - Ensures each list contains 228 items.
-        - Verifies that the first date, c20, c30, c21, and s21 values approximately match expected predetermined values with specified relative tolerance.
+        - Verifies that the first date, c20, c30, c21, and s21 values approximately match expected predetermined
+            values with specified relative tolerance.
         """
         file_name = 'tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat'
 
@@ -282,8 +292,9 @@ class TestIO:
         - The shape of the mask is as expected for a dataset with global coverage at 1-degree resolution
             (180 latitudes, 360 longitudes).
         - The data type of the mask is boolean, indicating binary land-ocean distinction.
-        - Specific locations in the mask are correctly identified as land or ocean. For instance, checks if the location
-            at latitude index 90, longitude index 200 is land, and the location at latitude index 90, longitude index 0 is ocean.
+        - Specific locations in the mask are correctly identified as land or ocean. For instance, checks if the
+            location at latitude index 90, longitude index 200 is land, and the location at latitude index 90,
+            longitude index 0 is ocean.
         - The provided mask does not contain a field which can be understood as mask raises a 'ValueError'
         - The provided mask does not contain dimension lat raises a 'ValueError'
         - The provided mask does not contain dimension lon raises a 'ValueError'
@@ -297,8 +308,8 @@ class TestIO:
         assert mask.lon.shape == (360,)
         assert mask.lat.shape == (180,)
 
-        assert mask.grid[90, 200] == True
-        assert mask.grid[90, 0] == False
+        assert mask.grid[90, 200] is True
+        assert mask.grid[90, 0] is False
 
         file_name = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid.nc'
         with pytest.raises(ValueError):
@@ -319,9 +330,9 @@ class TestIO:
         assert mask.lon.shape == (360,)
         assert mask.lat.shape == (180,)
 
-        assert mask.grid[90, 200] == True
-        assert mask.grid[90, 0] == False
-        assert mask.grid[159, 98] == True
+        assert mask.grid[90, 200] is True
+        assert mask.grid[90, 0] is False
+        assert mask.grid[159, 98] is True
 
     def test_read_load_love_numbers(self) -> None:
         """
@@ -340,7 +351,7 @@ class TestIO:
         file_name = 'tests/test_data/Load_Love2_CF.dat'
 
         lln = osio.read_load_love_numbers(file_name=file_name)
-        assert isinstance(lln, dict) == True
+        assert isinstance(lln, dict) is True
         assert 'degree' in lln
         assert 'h' in lln
         assert 'k' in lln
@@ -378,7 +389,6 @@ class TestIO:
 
         assert shc.get_max_degree() == 2
 
-
     def test_read_shnc_coeff_2_shobject(self):
         """
         Test the reading function for old SHNC tools netcdf file for sh coefficients
@@ -389,12 +399,12 @@ class TestIO:
         """
         testfile = 'tests/test_data/ICE-6G_D-STOKES_GraceApprox.sh.nc'
         gia_SHObject = osio.read_shnc_coeff_2_SHObject(testfile, 'GIA')[0]
-        assert gia_SHObject.date == dt.date(2000,1,1)
-        assert gia_SHObject.cnm[0,0] == 0
-        assert gia_SHObject.cnm[5,20] == 0
-        assert gia_SHObject.snm[0,0] == 0
-        assert gia_SHObject.snm[10,0] == 0
+        assert gia_SHObject.date == dt.date(2000, 1, 1)
+        assert gia_SHObject.cnm[0, 0] == 0
+        assert gia_SHObject.cnm[5, 20] == 0
+        assert gia_SHObject.snm[0, 0] == 0
+        assert gia_SHObject.snm[10, 0] == 0
         assert gia_SHObject.snm[5, 20] == 0
 
-        assert gia_SHObject.cnm[4,2] == pytest.approx(-.559333827000E-11, 10**(-13))
-        assert gia_SHObject.snm[4,2] == pytest.approx(0.521413944000E-12, 10**(-13))
+        assert gia_SHObject.cnm[4, 2] == pytest.approx(-.559333827000E-11, 10**(-13))
+        assert gia_SHObject.snm[4, 2] == pytest.approx(0.521413944000E-12, 10**(-13))

@@ -13,6 +13,7 @@ import pytest
 from os_l3_publication.ddk_filter import unpack_blocks, _decode_str, \
     _unpack_symmetric, read_BIN
 
+
 class TestReadBin:
     """Tests for `ddk_filter read_BIN` part of the package."""
 
@@ -46,39 +47,39 @@ class TestReadBin:
         result = unpack_blocks(dat, type)
         assert "pack1" in result
         assert result["pack1"].shape == (3,)
-        result = unpack_blocks(dat, type, unpack = True)
+        result = unpack_blocks(dat, type, unpack=True)
         # symmetric check
-        assert result["mat1"].shape == (2,2)
+        assert result["mat1"].shape == (2, 2)
         assert result["mat1"][0, 1] == result["mat1"][1, 0]
 
     @pytest.mark.parametrize("type", ["BDSYMV0_", "BDFULLV0"])
     def test_bdsyv0(self, type):
         # Two blocks: sizes 2 and 1 → blockind cumulative = [2,3]
         dat = {
-            "pack1": np.array([1,2,3,4,5,6], dtype=float),  # upper triangle values
+            "pack1": np.array([1, 2, 3, 4, 5, 6], dtype=float),  # upper triangle values
             "blockind": [2, 3]
         }
         result = unpack_blocks(dat, type)
         assert "pack1" in result
         assert result["pack1"].shape == (6,)
 
-        result = unpack_blocks(dat, type, unpack = True)
+        result = unpack_blocks(dat, type, unpack=True)
         assert "mat1" in result
         # The matrix should be square of size 3
-        assert result["mat1"].shape == (3,3)
+        assert result["mat1"].shape == (3, 3)
 
     def test_fullsqv0(self):
-        dat = {"pack1": np.array([1,2,3,4]), "nval1": 2}
+        dat = {"pack1": np.array([1, 2, 3, 4]), "nval1": 2}
         result = unpack_blocks(dat, "FULLSQV0")
         assert "pack1" in result
         assert result["pack1"].shape == (4,)
         result = unpack_blocks(dat, "FULLSQV0", unpack=True)
         assert "mat1" in result
         assert result["mat1"].shape == (2, 2)
-        np.testing.assert_array_equal(result["mat1"], np.array([[1,2],[3,4]]))
+        np.testing.assert_array_equal(result["mat1"], np.array([[1, 2], [3, 4]]))
 
     def test_no_unpack_for_unknown_type(self):
-        dat = {"pack1": np.array([1,2,3]), "nval1": 2}
+        dat = {"pack1": np.array([1, 2, 3]), "nval1": 2}
         result = unpack_blocks(dat, "UNKNOWN")
         # mat1 should not be added
         assert "mat1" not in result
@@ -145,7 +146,6 @@ class TestReadBin:
             assert "pack1" in dat
             np.testing.assert_array_equal(dat["pack1"], np.array([1.0, 2.0, 3.0], dtype=np.float64))
 
-
     @pytest.mark.parametrize("dtype", ["SYMV1___", "SYMV2___", "BDSYMV0_", "BDFULLV0", "FULLSQV0"])
     def test_read_bin_types_exist(self, tmp_path, dtype):
         # We only check that pack1 is read; vec1/vec2 optional
@@ -164,5 +164,4 @@ class TestReadBin:
         # Tests that an Error is raised if some other file is provided
         filename = "non_existent_file.bin"
         with pytest.raises(RuntimeError):
-            dat = read_BIN(filename)
-
+            read_BIN(filename)
