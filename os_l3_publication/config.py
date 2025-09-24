@@ -14,8 +14,8 @@ from typing import Any, ClassVar, List, Optional
 from pydantic import BaseModel, Field, FieldValidationInfo, field_validator
 
 
-path_def = os.path.join(os.path.dirname(__file__), "..", "def")
-path_testdata = os.path.join(os.path.dirname(__file__), "..", "tests", "test_data")
+path_def = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "def"))
+path_testdata = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "tests", "test_data"))
 
 
 class OptionalSettings(BaseModel, extra="forbid"):
