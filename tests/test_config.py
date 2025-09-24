@@ -13,6 +13,8 @@ from copy import deepcopy
 
 
 class TestConfig(unittest.TestCase):
+    """Test the Config class."""
+
     root_path = None
     config_file = None
     config_file_minimum = None
@@ -505,7 +507,6 @@ class TestConfig(unittest.TestCase):
             - **Empty value check**: Verifies that an empty string (or "None") for 'max_degree' defaults back to `96`.
             - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
         """
-
         config = deepcopy(self.configuration)
         config_minimum = deepcopy(self.configuration_minimum)
 
