@@ -9,15 +9,15 @@ History
 =======
 
 0.1.5 (2025-09-18)
------------------
+------------------
 * add SH Synthesis incl. Legendre polynomials
 
 0.1.4 (2025-09-17)
------------------
+------------------
 * add filtering functions
 
 0.1.3 (2025-09-10)
------------------
+------------------
 * Define def with default auxillary input fields
 * adapt config to need of main function
 * add GIA correction
