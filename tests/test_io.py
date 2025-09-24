@@ -12,7 +12,7 @@ import netCDF4
 import pytest
 import os_l3_publication.io as osio
 from os_l3_publication.io import SHObject
-from . import path_testdata, path_def
+from . import path_testdata, path_resources
 
 
 class TestIO:
@@ -92,7 +92,7 @@ class TestIO:
         assert sh_object.cnm.shape == (61, 61)
         assert sh_object.snm.shape == (61, 61)
 
-        file_name = os.path.join(path_def, 'gia', 'ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc')
+        file_name = os.path.join(path_resources, 'gia', 'ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc')
         sh_object = osio.read_gfc(file_name, max_degree=None)
         assert isinstance(sh_object, osio.SHObject)
         assert sh_object.date == dt.datetime(2010, 1, 1, 0, 0)

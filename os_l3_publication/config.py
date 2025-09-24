@@ -14,7 +14,7 @@ from typing import Any, ClassVar, List, Optional
 from pydantic import BaseModel, Field, FieldValidationInfo, field_validator
 
 
-path_def = os.path.abspath(os.path.join(os.path.dirname(__file__), "resources"))
+path_resources = os.path.abspath(os.path.join(os.path.dirname(__file__), "resources"))
 path_testdata = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "tests", "test_data"))
 
 
@@ -27,10 +27,10 @@ class OptionalSettings(BaseModel, extra="forbid"):
                       description="Must contain parameters: xsize, ysize, xfirst, yfirst, xinc "
                                   "and yinc. E.g. grid description provided by CDO griddes of an"
                                   "existing netcdf file.",
-                      default=os.path.join(path_def, "grid", "grid_parameters_360x180.dat"))
+                      default=os.path.join(path_resources, "grid", "grid_parameters_360x180.dat"))
 
     love_numbers: str = Field(title="File path for love numbers file.",
-                              default=os.path.join(path_def, "love", "Load_Love2_CF.dat"))
+                              default=os.path.join(path_resources, "love", "Load_Love2_CF.dat"))
 
     lowdegree_coefficients: Optional[str] = Field(title="Path to lowdegree coefficients file.",
                                                   description="If None is provided or setting is omitted, "
@@ -83,7 +83,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         description="Land-ocean mask for the differentiation between the domains land and ocean. If setting is omitted "
                     "land-ocean mask is set to default "
                     "resources/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc",
-        default=os.path.join(path_def, "masks",
+        default=os.path.join(path_resources, "masks",
                              "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc"),
     )
 
@@ -128,7 +128,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             6. The validated file path is returned if all checks pass.
         """
         if not os.path.isabs(v) and v.startswith("resources"):
-            v = os.path.abspath(os.path.join(path_def, '..', v))
+            v = os.path.abspath(os.path.join(path_resources, '..', v))
 
         grid_information = {}
         # check that the file exists and read key-value pairs
@@ -192,7 +192,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError("love_numbers must point to a file with a '.dat' extension.")
 
         if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_def, '..', value))
+            value = os.path.abspath(os.path.join(path_resources, '..', value))
 
         # Optionally, check if the file exists.
         path = Path(value)
@@ -365,7 +365,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError("gia_model must point to a file with a '.nc' extension.")
 
         if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_def, '..', value))
+            value = os.path.abspath(os.path.join(path_resources, '..', value))
 
         # Optionally, check if the file exists.
         path = Path(value)
@@ -639,7 +639,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError("land_ocean_mask must point to a file with a '.nc' extension.")
 
         if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_def, '..', value))
+            value = os.path.abspath(os.path.join(path_resources, '..', value))
 
         # Optionally, check if the file exists.
         path = Path(value)
@@ -697,7 +697,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError("ice_mask must point to a file with a '.nc' extension.")
 
         if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_def, '..', value))
+            value = os.path.abspath(os.path.join(path_resources, '..', value))
 
         # Optionally, check if the file exists.
         path = Path(value)
