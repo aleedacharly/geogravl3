@@ -13,6 +13,7 @@ import pytest
 import os_l3_publication.l3_processing as l3
 import os_l3_publication.grid_objects as grids
 import os_l3_publication.io as osio
+from . import path_testdata
 
 
 class TestL3Processing:
@@ -62,8 +63,9 @@ class TestL3Processing:
         - no-ice mask: Known land grids are true, known ocean cells are false, known ice cells are false
 
         """
-        file_name_lo_mask = 'tests/test_data/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc'
-        file_name_ice_mask = 'tests/test_data/ice_mask.nc'
+        file_name_lo_mask = os.path.join(path_testdata,
+                                         'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc')
+        file_name_ice_mask = os.path.join(path_testdata, 'ice_mask.nc')
 
         lo_mask = l3.prepare_land_ocean_masks(file_name_lo_mask)
         assert lo_mask.shape == (180,360)

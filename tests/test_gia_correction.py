@@ -1,8 +1,10 @@
 import os
 
+import numpy as np
+
 from os_l3_publication.gia_correction import get_gia_model, reduce_gia_model
 from os_l3_publication.io import read_shnc_coeff_2_SHObject
-import numpy as np
+from . import path_testdata, path_def
 
 
 class TestGiaCorrection:
@@ -45,11 +47,11 @@ class TestGiaCorrection:
         - Correct values of the cnm array.
         - Correct vales of the snm array.
         """
-        filename_gia_trend_reference = "tests/test_data/gia_trend.sh.nc"
+        filename_gia_trend_reference = os.path.join(path_testdata, "gia_trend.sh.nc")
         gia_trend_ref_shc = read_shnc_coeff_2_SHObject(filename_gia_trend_reference, 'GIA')
         time = [g.date for g in gia_trend_ref_shc]
 
-        filename_gia = "def/gia/ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc"
+        filename_gia = os.path.join(path_def, "gia", "ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc")
         gia_trend_shc = get_gia_model(filename_gia, 90, time)
 
         assert [g.date for g in gia_trend_shc] == [g.date for g in gia_trend_ref_shc]
@@ -76,12 +78,12 @@ class TestGiaCorrection:
         - Correct values of the cnm array.
         - Correct vales of the snm array.
         """
-        filename_gia = "def/gia/ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc"
-        filename_shc = "tests/test_data/cst06ml2b_gsm_vdk3.sh.nc"
+        filename_gia = os.path.join(path_def, "gia", "ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc")
+        filename_shc = os.path.join(path_testdata, "cst06ml2b_gsm_vdk3.sh.nc")
         input_ref_shc = read_shnc_coeff_2_SHObject(filename_shc, 'SHM')
         output = reduce_gia_model(filename_gia, input_ref_shc)
 
-        filename_gia_reduced_shc = "tests/test_data/cst06ml2b_gsm_vdk3_gia_removed.sh.nc"
+        filename_gia_reduced_shc = os.path.join(path_testdata, "cst06ml2b_gsm_vdk3_gia_removed.sh.nc")
         output_ref_shc = read_shnc_coeff_2_SHObject(filename_gia_reduced_shc, 'SHM')
 
         assert np.allclose(output[0].cnm, output_ref_shc[0].cnm, atol=1e-12, rtol=0)
