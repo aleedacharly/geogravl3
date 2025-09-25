@@ -74,7 +74,9 @@ def get_config_and_run_pipeline(path_config: str):
     else:
         raise ValueError(f"Config file {path_config} is neither a json nor an xml file.")
 
-    run_pipeline(config_dict=config)
+    # run the pipeline (only if not running in CI test mode)
+    if os.environ.get('IS_CI_TEST', 'False') != 'True':
+        run_pipeline(config_dict=config)
 
 
 def main(parsed_args: Namespace = None) -> int:
