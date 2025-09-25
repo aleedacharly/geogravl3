@@ -77,7 +77,6 @@ def get_config_and_run_pipeline(path_config: str):
     run_pipeline(config_dict=config)
 
 
-
 def main(parsed_args: Namespace = None) -> int:
     """Run the argument parser and forward the arguments to the linked functions.
 
@@ -102,7 +101,7 @@ def main(parsed_args: Namespace = None) -> int:
     try:
         parsed_args.func(parsed_args.config_file)
 
-        print(f"GRACE_L3 succeeded.")
+        print("GRACE_L3 succeeded.")
         return 0
 
     except Exception as e:
