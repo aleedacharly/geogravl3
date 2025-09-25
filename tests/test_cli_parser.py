@@ -34,7 +34,7 @@ class Test_CLIParser(TestCase):
 
     def test_param_acceptance(self):
         with TemporaryDirectory() as td:
-            parsed_args = self.parser_run.parse_args([
+            self.parser_run.parse_args([
                 self.p_test_config
             ])
 
@@ -45,9 +45,12 @@ class Test_CLIParser(TestCase):
             ])
             self.main(parsed_args)
 
-    def test_main_no_args(self):
-        with pytest.raises(ValueError, match="neither a json nor an xml file"):
-            self.main()
+    def test_main_invalid_config(self):
+        with pytest.raises(ValueError, match='neither a json nor an xml file'):
+            parsed_args = self.parser_run.parse_args([
+                self.p_test_config.replace('.json', '.invalid')
+            ])
+            self.main(parsed_args)
 
 if __name__ == '__main__':
     pytest.main()
