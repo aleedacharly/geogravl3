@@ -13,6 +13,7 @@ import re
 import numpy as np
 
 from .global_constants import constants
+from .grid_objects import Grid2DObject, Grid3DObject
 
 
 def get_constant(name: str):
@@ -187,63 +188,103 @@ def datetime_from_nc_time(time_values: Union[np.ndarray, list, float], time_attr
         return transform(time_values, time_attributes)
 
 
-def standardize_lat_lon_grid(longitudes=None, latitudes=None,
-                             target_lon_format="[-180, 180]",
-                             target_lat_order="ascending"):
+def standardize_lat_lon_grid(
+    longitudes=None,
+    latitudes=None,
+    grid: Union[Grid2DObject, Grid3DObject, None] = None,
+    target_lon_format: str = "[-180, 180]",
+    target_lat_order: str = "ascending"
+):
     """
-    Check and reformat longitude and latitude grids to a common format.
+    Check and reformat longitude, latitude, and optionally associated grids.
 
-    Parameters:
+    This function supports Grid2DObject (lat, lon) and Grid3DObject
+    (time, lat, lon) and ensures their longitude and latitude definitions
+    follow the desired conventions.
+
+    Parameters
     ----------
     longitudes : array-like
-        1D or 2D array of longitude values (can be in 0–360 or -180–180 format).
+        1D array of longitude values (can be in 0–360 or -180–180 format).
     latitudes : array-like
-        1D or 2D array of latitude values (can be in 90 to -90 or -90 to 90 format).
-
+        1D array of latitude values (can be in 90 to -90 or -90 to 90 format).
+    grid : Grid2DObject or Grid3DObject, optional
+        The grid of values aligned with lat/lon. If None, only coordinates
+        are standardized.
     target_lon_format : str, optional
         Desired longitude format:
         - "[-180, 180]" (default)
         - "[0, 360]"
-
     target_lat_order : str, optional
         Desired latitude order:
         - "ascending"  → from -90 to 90 (default)
         - "descending" → from 90 to -90
 
-    Returns:
+    Returns
     -------
-    tuple of np.ndarray
-        (longitudes_fixed, latitudes_fixed)
+    tuple
+        If grid is None:
+            (longitudes_fixed, latitudes_fixed)
+        If grid is Grid2DObject:
+            Grid2DObject with updated coords and grid
+        If grid is Grid3DObject:
+            Grid3DObject with updated coords and grid
 
-    Notes:
-    ------
-    - The function converts all input arrays to numpy arrays.
+    Notes
+    -----
     - Longitude values are wrapped if needed to match the target format.
+    - Grid is rearranged accordingly along longitude and/or latitude axes.
     - Latitude arrays are flipped if their order does not match the target.
-    - Either longitude, latitude, or both can be provided.
     """
     longitudes = np.array(longitudes)
     latitudes = np.array(latitudes)
 
-    # Fix longitude range
+    grid_fixed = None
+    dates = None
+    if isinstance(grid, Grid2DObject):
+        grid_fixed = np.array(grid.grid)
+    elif isinstance(grid, Grid3DObject):
+        grid_fixed = np.array(grid.grid)
+        dates = grid.dates
+
+    # --- Fix longitude range ---
     if target_lon_format == "[0, 360]":
         longitudes_fixed = np.mod(longitudes, 360)
     elif target_lon_format == "[-180, 180]":
         longitudes_fixed = ((longitudes + 180) % 360) - 180
     else:
-        raise ValueError("Invalid target_lon_format. Use '[0, 360]' or '[-180, 180]'.")
+        raise ValueError(
+            "Invalid target_lon_format. Use '[0, 360]' or '[-180, 180]'."
+        )
 
-    # Fix latitude order
-    if latitudes.ndim == 1:
-        lat_is_descending = latitudes[0] > latitudes[-1]
-    else:
-        lat_is_descending = latitudes[0, 0] > latitudes[-1, 0]
+    # Sort longitudes and rearrange grid accordingly
+    sort_idx = np.argsort(longitudes_fixed)
+    longitudes_fixed = longitudes_fixed[sort_idx]
+    if grid_fixed is not None:
+        if grid_fixed.ndim == 2:
+            grid_fixed = grid_fixed[:, sort_idx]
+        elif grid_fixed.ndim == 3:
+            grid_fixed = grid_fixed[:, :, sort_idx]
 
+    # --- Fix latitude order ---
+    lat_is_descending = latitudes[0] > latitudes[-1]
     if target_lat_order == "ascending" and lat_is_descending:
         latitudes_fixed = np.flip(latitudes, axis=0)
+        if grid_fixed is not None:
+            grid_fixed = np.flip(grid_fixed, axis=1 if grid_fixed.ndim == 3 else 0)
     elif target_lat_order == "descending" and not lat_is_descending:
         latitudes_fixed = np.flip(latitudes, axis=0)
+        if grid_fixed is not None:
+            grid_fixed = np.flip(grid_fixed, axis=1 if grid_fixed.ndim == 3 else 0)
     else:
         latitudes_fixed = latitudes
 
-    return longitudes_fixed, latitudes_fixed
+    # --- Return result ---
+    if grid is None:
+        return longitudes_fixed, latitudes_fixed
+    if isinstance(grid, Grid2DObject):
+        return Grid2DObject(grid_fixed, longitudes_fixed, latitudes_fixed)
+    if isinstance(grid, Grid3DObject):
+        return Grid3DObject(grid_fixed, dates, longitudes_fixed, latitudes_fixed)
+
+    raise TypeError("grid must be Grid2DObject, Grid3DObject, or None")
