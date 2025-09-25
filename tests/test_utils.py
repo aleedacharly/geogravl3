@@ -318,8 +318,4 @@ class TestUtils:
         time_attributes = {'units': 'seconds since 2000-1-1 00:00:00'}
         time_value = 100
         with pytest.raises(ValueError):
-            date = (datetime_from_nc_time(time_value, time_attributes))
-
-            standardize_lat_lon_grid(
-                lons, lats, target_lon_format="[100,200]"
-            )
+            (datetime_from_nc_time(time_value, time_attributes))
