@@ -15,6 +15,7 @@ from . import path_testdata
 
 class TestShSynthesis:
     """Tests for `sh_synthesis` function."""
+
     root_path = None
     config_file = None
     configuration = None
@@ -44,15 +45,17 @@ class TestShSynthesis:
         # ellipsoidal
         ref_file_ell = str(os.path.join(path_testdata, "gfz06ml2b_gsm_gauss300_ellipsoidal.nc"))
         ref_ell = read_nc(file_name=ref_file_ell)
-        time=datetime_from_nc_time(time_values=ref_ell["time"]["value"], time_attributes=ref_ell["time"]["attributes"])
+        time = datetime_from_nc_time(time_values=ref_ell["time"]["value"],
+                                     time_attributes=ref_ell["time"]["attributes"])
         cls.ref_grid_ell = Grid3DObject(dates=time, grid=ref_ell["SHM"]["value"], lat=ref_ell["lat"]["value"],
-                                    lon=ref_ell["lon"]["value"])
+                                        lon=ref_ell["lon"]["value"])
         # spherical
         ref_file_sph = os.path.join(path_testdata, "gfz06ml2b_gsm_gauss300_spherical.nc")
         ref_sph = read_nc(file_name=ref_file_sph)
-        time = datetime_from_nc_time(time_values=ref_sph["time"]["value"], time_attributes=ref_sph["time"]["attributes"])
+        time = datetime_from_nc_time(time_values=ref_sph["time"]["value"],
+                                     time_attributes=ref_sph["time"]["attributes"])
         cls.ref_grid_sph = Grid3DObject(dates=time, grid=ref_sph["SHM"]["value"], lat=ref_sph["lat"]["value"],
-                                    lon=ref_sph["lon"]["value"])
+                                        lon=ref_sph["lon"]["value"])
 
         # ----------------------------
 
@@ -81,15 +84,16 @@ class TestShSynthesis:
         # Check that the result is a Grid3DObject
         assert isinstance(global_grid, Grid3DObject)
         # Check the output dimensions
-        assert global_grid.shape == (len(self.shc), int(self.sample_gridinfo["ysize"]), int(self.sample_gridinfo["xsize"]))
+        assert global_grid.shape == (len(self.shc), int(self.sample_gridinfo["ysize"]),
+                                     int(self.sample_gridinfo["xsize"]))
         # Check against reference dates
         np.testing.assert_array_equal(global_grid.dates, self.ref_grid_ell.dates)
         # Check against reference lat/lon
         np.testing.assert_array_equal(global_grid.lat, self.ref_grid_ell.lat)
         np.testing.assert_array_equal(global_grid.lon, self.ref_grid_ell.lon)
         # Check against reference grid values
-        # TODO test when testdata is available: np.testing.assert_array_almost_equal(global_grid.grid, self.ref_grid_ell.grid, decimal=6)
-
+        # TODO test when testdata is available:
+        #  np.testing.assert_array_almost_equal(global_grid.grid, self.ref_grid_ell.grid, decimal=6)
 
     def test_sh_synthesis_valid_outputs_spherical(self):
         """Test valid output dimensions of the sh_synthesis function."""
@@ -103,7 +107,8 @@ class TestShSynthesis:
         # Check that the result is a Grid3DObject
         assert isinstance(global_grid, Grid3DObject)
         # Check the output dimensions
-        assert global_grid.shape == (len(self.shc), int(self.sample_gridinfo["ysize"]), int(self.sample_gridinfo["xsize"]))
+        assert global_grid.shape == (len(self.shc), int(self.sample_gridinfo["ysize"]),
+                                     int(self.sample_gridinfo["xsize"]))
         # Check against reference dates
         np.testing.assert_array_equal(global_grid.dates, self.ref_grid_sph.dates)
         # Check against reference lat/lon
@@ -111,7 +116,6 @@ class TestShSynthesis:
         np.testing.assert_array_equal(global_grid.lon, self.ref_grid_sph.lon)
         # Check against reference grid values
         np.testing.assert_array_almost_equal(global_grid.grid, self.ref_grid_sph.grid, decimal=6)
-
 
     def test_sh_synthesis_no_n_max(self):
         """Test valid output dimensions of the sh_synthesis function."""
@@ -125,7 +129,8 @@ class TestShSynthesis:
         # Check that the result is a Grid3DObject
         assert isinstance(global_grid, Grid3DObject)
         # Check the output dimensions
-        assert global_grid.shape == (len(self.shc), int(self.sample_gridinfo["ysize"]), int(self.sample_gridinfo["xsize"]))
+        assert global_grid.shape == (len(self.shc), int(self.sample_gridinfo["ysize"]),
+                                     int(self.sample_gridinfo["xsize"]))
         # Check against reference dates
         np.testing.assert_array_equal(global_grid.dates, self.ref_grid_sph.dates)
         # Check against reference lat/lon

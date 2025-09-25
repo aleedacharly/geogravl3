@@ -98,3 +98,8 @@ namespaces = false
 
 [tool.setuptools.dynamic]
 version = {attr = "os_l3_publication.version.__version__"}
+
+[tool.pydocstyle]
+match = ".*\\.py"   # only .py files
+match-dir = "(?!(\\.venv|build|dist|.git|def|docs)).*"  # excludes
+# ignore = ["D406", "D407"]

@@ -15,6 +15,7 @@ from . import path_testdata
 
 TOL = 10**-10
 
+
 class TestGaussianFilter:
     """Tests for `gaussian_filter` part of the package."""
 
@@ -80,7 +81,7 @@ class TestGaussianFilter:
         assert np.all(b[1:] <= a[1:] + TOL)
 
     @pytest.mark.parametrize("R", [50, 200, 800])
-    def test_no_nan_inf_across_range(self,R):
+    def test_no_nan_inf_across_range(self, R):
         gW = filt_gaussian(lmax=100, r=R)
         assert np.all(np.isfinite(gW))
 
@@ -98,8 +99,8 @@ class TestGaussianFilter:
         degrees = []
         filter_coefficients = []
         with open(filename_ref) as fid:
-            for l in fid:
-                line = l.split()
+            for ln in fid:
+                line = ln.split()
                 degrees.append(int(line[0]))
                 filter_coefficients.append(float(line[1]))
         gW = filt_gaussian(96, 300)
@@ -108,7 +109,7 @@ class TestGaussianFilter:
 
     def test_run_gauss_filter(self):
         """
-        Test the run_gaussim_filter function
+        Test the run_gaussian_filter function.
 
         filename_input_shc:
             Path to input data
@@ -133,8 +134,8 @@ class TestGaussianFilter:
         assert np.allclose(output_shc[0].snm, output_ref_shc[0].snm)
 
         output_shc = run_gauss_filter(input_shc, 300, 60)
-        assert np.allclose(output_shc[0].cnm, output_ref_shc[0].cnm[:61,:61])
-        assert np.allclose(output_shc[0].snm, output_ref_shc[0].snm[:61,:61])
+        assert np.allclose(output_shc[0].cnm, output_ref_shc[0].cnm[:61, :61])
+        assert np.allclose(output_shc[0].snm, output_ref_shc[0].snm[:61, :61])
         assert output_shc[0].cnm.shape == (61, 61)
         assert output_shc[0].snm.shape == (61, 61)
 
@@ -145,6 +146,4 @@ class TestGaussianFilter:
         assert output_shc[0].snm.shape == (max_deg_input + 1, max_deg_input + 1)
 
         with pytest.raises(ValueError):
-            output_shc = run_gauss_filter(input_shc, -300, None)
-
-
+            run_gauss_filter(input_shc, -300, None)
