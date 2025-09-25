@@ -19,7 +19,7 @@ test_os_l3_publication:
   coverage: '/TOTAL\s+\d+\s+\d+\s+(\d+%)/'
   script:
     # update base environment
-    - mamba env remove -n ci_env
+    - mamba env remove -n ci_env -y
     - mamba env create --name ci_env --file tests/CI_docker/context/environment_os_l3_publication.yml
     - source activate ci_env
 
