@@ -10,7 +10,7 @@ from copy import deepcopy
 import pytest
 
 from os_l3_publication.config import load_configuration, Config
-from . import path_testdata, path_def
+from . import path_testdata, path_resources
 
 
 class TestConfig(unittest.TestCase):
@@ -74,11 +74,11 @@ class TestConfig(unittest.TestCase):
         Test the validation and default handling of the 'grid' field in the configuration settings.
 
         This test ensures that:
-        1. The default value of 'grid' points to `"def/grid/grid_parameters_360x180.dat"`.
+        1. The default value of 'grid' points to `"resources/grid/grid_parameters_360x180.dat"`.
         2. An empty value for 'grid' raises a `ValueError`.
         3. A grid file with an invalid grid type raises a `ValueError`.
         4. A grid file with missing required keys raises a `ValueError`.
-        5. 'grid' missing in minimum_config, default set to `"def/grid/grid_parameters_360x180.dat"`.
+        5. 'grid' missing in minimum_config, default set to `"resources/grid/grid_parameters_360x180.dat"`.
 
         Test Cases:
             - **Default value check**: Verifies that the default value of 'grid' points to the correct
@@ -92,7 +92,7 @@ class TestConfig(unittest.TestCase):
         config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['grid'] == os.path.join(path_def, "grid", "grid_parameters_360x180.dat")
+        assert config['optional_settings']['grid'] == os.path.join(path_resources, "grid", "grid_parameters_360x180.dat")
 
         # Test invalid value
         config['optional_settings']['grid'] = ""
@@ -113,7 +113,7 @@ class TestConfig(unittest.TestCase):
 
         # Test default setting
         assert (config_minimum['optional_settings']['grid'] ==
-                os.path.join(path_def, "grid", "grid_parameters_360x180.dat"))
+                os.path.join(path_resources, "grid", "grid_parameters_360x180.dat"))
 
     def testLoveNumbers(self):
         """
@@ -143,7 +143,7 @@ class TestConfig(unittest.TestCase):
         config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['love_numbers'] == os.path.join(path_def, "love", "Load_Love2_CF.dat")
+        assert config['optional_settings']['love_numbers'] == os.path.join(path_resources, "love", "Load_Love2_CF.dat")
 
         # Test invalid value
         config['optional_settings']['love_numbers'] = ""
@@ -164,14 +164,14 @@ class TestConfig(unittest.TestCase):
 
         # File does not exist at given location
         config['optional_settings']['love_numbers'] = \
-            os.path.join(path_def, "Load_Love2_CF.dat")
+            os.path.join(path_resources, "Load_Love2_CF.dat")
         with pytest.raises(ValueError) as excinfo:
             Config(**config)
         assert "love_numbers file does not exist at the provided path:" in str(excinfo.value)
 
         # Test default setting
         assert (config_minimum['optional_settings']['love_numbers'] ==
-                os.path.join(path_def, "love", "Load_Love2_CF.dat"))
+                os.path.join(path_resources, "love", "Load_Love2_CF.dat"))
 
     def testLowdegreeCoefficients(self):
         """
@@ -356,7 +356,7 @@ class TestConfig(unittest.TestCase):
 
         # Test default value
         assert (config['optional_settings']['gia_model'] ==
-                os.path.join(path_def, "gia", "ICE-6G_D-STOKES_GraceApprox.sh.nc"))
+                os.path.join(path_resources, "gia", "ICE-6G_D-STOKES_GraceApprox.sh.nc"))
 
         # Test valid value
         config['optional_settings']['gia_model'] = None
@@ -603,8 +603,7 @@ class TestConfig(unittest.TestCase):
         This test ensures that:
         1. The default value of 'land_ocean_mask' is correctly set to the expected file path.
         2. An invalid file type (e.g., a non-NC file) for 'land_ocean_mask' raises a ValueError.
-        3. 'land_ocean_mask' missing in minimum_config, default set to
-        "def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc".
+        3. 'land_ocean_mask' missing in minimum_config, default set to "resources/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc".
 
         Test Cases:
             - **Default value check**: Ensures that the default 'land_ocean_mask' is set to the expected
@@ -618,7 +617,7 @@ class TestConfig(unittest.TestCase):
 
         # Test default value
         assert (config['optional_settings']['land_ocean_mask'] ==
-                os.path.join(path_def, "masks",
+                os.path.join(path_resources, "masks",
                              "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc"))
 
         # Test invalid value: wrong file type
@@ -629,7 +628,7 @@ class TestConfig(unittest.TestCase):
 
         # Test default setting
         assert (config_minimum['optional_settings']['land_ocean_mask'] ==
-                os.path.join(path_def, "masks",
+                os.path.join(path_resources, "masks",
                              "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc"))
 
         # Test invalid value: empty string
@@ -658,7 +657,7 @@ class TestConfig(unittest.TestCase):
 
         # Test default value
         assert (config['optional_settings']['land_ice_mask'] ==
-                os.path.join(path_def, "masks", "ice_mask.nc"))
+                os.path.join(path_resources, "masks", "ice_mask.nc"))
 
         # Test invalid value: wrong file type
         config['optional_settings']['land_ice_mask'] = os.path.join(path_testdata, "GRAVIS-2B_GFZOP_GEOCENTER_0003.dat")

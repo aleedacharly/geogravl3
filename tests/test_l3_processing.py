@@ -81,5 +81,5 @@ class TestL3Processing:
         assert lo_mask_wo_ice.grid[90, 180] is np.False_  # ocean
         assert lo_mask_wo_ice.grid[175, 10] is np.False_  # Antarctica
 
-    # def test_tws_processing(self):
+    # resources test_tws_processing(self):
     #     assert False
