@@ -13,7 +13,7 @@ import os_l3_publication
 from os_l3_publication.config import load_configuration
 from os_l3_publication.grid_objects import Grid3DObject
 from os_l3_publication.io import SHObject
-from os_l3_publication.os_l3_publication import check_configuration, PipelineResults
+from os_l3_publication.pipeline import check_configuration, PipelineResults
 from . import path_testdata, path_resources
 
 

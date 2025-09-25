@@ -5,19 +5,15 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Main module."""
 
-import json
-import os
-from json import JSONDecodeError
 import re
 from typing import Dict, Union
 import numpy as np
 import datetime as dt
 
-from .config import Config, path_testdata
+from .config import Config
 from .grid_objects import Grid3DObject
 # from .utils import create_logger
 from .io import read_folder_gfc, read_grid_definition, read_mask, SHObject
-from .xml_config import load_xml_configuration
 
 
 class PipelineResults:
@@ -191,59 +187,3 @@ def check_configuration(config_dict: Dict):
     # Check maxDegree of GIA model against maxDegree, tbd when GIA model input has been clarified
 
     return
-
-
-def main(prog_name="GRACE_L3", filename_config=os.path.join(path_testdata, "default_config.json")) -> int:
-    """
-    Start the pipeline.
-
-    Parameters
-    ----------
-    prog_name : str
-        Program name.
-
-    Returns
-    -------
-    int : Successful or not the execution.
-
-    Raises
-    ------
-    OSError
-        Failed to load the configuration JSON file.
-    SystemExit
-        If the GRACE_L3 main process fails to run.
-    """
-    try:
-        # check the current directory
-        print(f"GRACE_L3 Directory: {os.getcwd()}")
-
-        root_path = os.getcwd()
-        config_file_path = os.path.abspath(os.path.join(root_path, filename_config))
-
-        if filename_config.endswith(".json"):
-            try:
-                with open(config_file_path) as config_fp:
-                    config_dict = json.load(config_fp)
-                    config = Config(**config_dict).model_dump(by_alias=True)
-            except JSONDecodeError as e:
-                raise OSError(f"Failed to load the configuration json file => {e}") from e
-        elif filename_config.endswith(".xml"):
-            try:
-                with open(config_file_path) as config_fp:
-                    config = load_xml_configuration(config_file_path)
-            except Exception as e:
-                raise OSError(f"Failed to load the configuration xml file => {e}") from e
-        else:
-            raise ValueError(f"Config file {filename_config} is neither a json nor an xml file.")
-
-        run_pipeline(config_dict=config)
-    except Exception as e:
-        raise SystemExit(f"Exit in {prog_name} function\n{e}") from e
-
-    print(f"{prog_name} succeeded.")
-    return 0
-
-
-if __name__ == "__main__":  # pragma: no cover
-    config_file = os.path.join(path_testdata, "default_config.json")
-    main(prog_name="GRACE_L3", filename_config=config_file)
