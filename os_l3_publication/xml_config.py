@@ -3,9 +3,10 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Load XML configuration module."""
 
-import xmltodict
 from pathlib import Path
-from os_l3_publication.config import Config
+import xmltodict
+
+from .config import Config
 
 
 def load_xml_configuration(path: str) -> dict:

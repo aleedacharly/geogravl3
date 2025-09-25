@@ -6,13 +6,10 @@
 """Tests for `l3_processing` package."""
 
 import os
-import datetime as dt
+
 import numpy as np
-import netCDF4
-import pytest
+
 import os_l3_publication.l3_processing as l3
-import os_l3_publication.grid_objects as grids
-import os_l3_publication.io as osio
 from . import path_testdata
 
 
@@ -68,22 +65,21 @@ class TestL3Processing:
         file_name_ice_mask = os.path.join(path_testdata, 'ice_mask.nc')
 
         lo_mask = l3.prepare_land_ocean_masks(file_name_lo_mask)
-        assert lo_mask.shape == (180,360)
-        assert lo_mask.grid[50,90] == True # land
-        assert lo_mask.grid[90,180] == False # ocean
-        assert lo_mask.grid[175,10] == True # Antarctica
+        assert lo_mask.shape == (180, 360)
+        assert lo_mask.grid[50, 90]  # land
+        assert lo_mask.grid[90, 180] is np.False_  # ocean
+        assert lo_mask.grid[175, 10]  # Antarctica
 
         lo_mask, lo_mask_wo_ice = l3.prepare_land_ocean_masks(file_name_lo_mask, file_name_ice_mask)
-        assert lo_mask.shape == (180,360)
-        assert lo_mask.grid[50, 90] == True  # land
-        assert lo_mask.grid[90, 180] == False  # ocean
-        assert lo_mask.grid[175, 10] == True  # Antarctica
+        assert lo_mask.shape == (180, 360)
+        assert lo_mask.grid[50, 90]  # land
+        assert lo_mask.grid[90, 180] is np.False_  # ocean
+        assert lo_mask.grid[175, 10]  # Antarctica
 
-        assert lo_mask_wo_ice.shape == (180,360)
-        assert lo_mask_wo_ice.grid[50, 90] == True  # land
-        assert lo_mask_wo_ice.grid[90, 180] == False  # ocean
-        assert lo_mask_wo_ice.grid[175, 10] == False  # Antarctica
-
+        assert lo_mask_wo_ice.shape == (180, 360)
+        assert lo_mask_wo_ice.grid[50, 90]  # land
+        assert lo_mask_wo_ice.grid[90, 180] is np.False_  # ocean
+        assert lo_mask_wo_ice.grid[175, 10] is np.False_  # Antarctica
 
     # resources test_tws_processing(self):
     #     assert False

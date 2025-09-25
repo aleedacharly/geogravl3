@@ -5,6 +5,7 @@ import numpy as np
 import os_l3_publication.grid_objects as grids
 import pytest
 
+
 class TestGridObject:
     """Tests for `GridObjects class` part of the package."""
 
@@ -45,27 +46,23 @@ class TestGridObject:
 
         """
         grid2D = grids.Grid2DObject(np.ones((2, 3)), np.arange(1, 4), np.arange(1, 3))
-        grid2D_same = grids.Grid2DObject(2 * np.ones((2, 3)),
-                                         np.arange(1, 4), np.arange(1, 3))
-        grid2D_notsameshape = grids.Grid2DObject(2 * np.ones((3, 4)),
+        grid2D_same = grids.Grid2DObject(2 * np.ones((2, 3)), np.arange(1, 4), np.arange(1, 3))
+        grid2D_notsameshape = grids.Grid2DObject(2 * np.ones((3, 4)), np.arange(1, 5), np.arange(1, 4))
+        grid2D_notsamecoordinates = grids.Grid2DObject(2 * np.ones((3, 4)), np.arange(2, 6), np.arange(1, 4))
+
+        grid3D_same = grids.Grid3DObject(2 * np.ones((5, 2, 3)), np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
+        grid3D_notsameshape = grids.Grid3DObject(2 * np.ones((5, 3, 4)), np.arange(1, 6),
                                                  np.arange(1, 5), np.arange(1, 4))
-        grid2D_notsamecoordinates = grids.Grid2DObject(2 * np.ones((3, 4)),
-                                                        np.arange(2, 6), np.arange(1, 4))
+        grid3D_notsamecoordinates = grids.Grid3DObject(2 * np.ones((5, 3, 4)), np.arange(1, 6),
+                                                       np.arange(2, 6), np.arange(1, 4))
 
-        grid3D_same = grids.Grid3DObject(2 * np.ones((5, 2, 3)),
-                                         np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
-        grid3D_notsameshape = grids.Grid3DObject(2 * np.ones((5, 3, 4)),
-                                            np.arange(1, 6), np.arange(1, 5), np.arange(1, 4))
-        grid3D_notsamecoordinates = grids.Grid3DObject(2 * np.ones((5, 3, 4)),
-                                                 np.arange(1, 6), np.arange(2, 6), np.arange(1, 4))
+        assert grid2D.same_coords(grid2D_same) is True
+        assert grid2D.same_coords(grid2D_notsameshape) is False
+        assert grid2D.same_coords(grid2D_notsamecoordinates) is False
 
-        assert grid2D.same_coords(grid2D_same) == True
-        assert grid2D.same_coords(grid2D_notsameshape) == False
-        assert grid2D.same_coords(grid2D_notsamecoordinates) == False
-
-        assert grid2D.same_coords(grid3D_same) == True
-        assert grid2D.same_coords(grid3D_notsameshape) == False
-        assert grid2D.same_coords(grid3D_notsamecoordinates) == False
+        assert grid2D.same_coords(grid3D_same) is True
+        assert grid2D.same_coords(grid3D_notsameshape) is False
+        assert grid2D.same_coords(grid3D_notsamecoordinates) is False
 
     def test_nlat(self):
         """
@@ -125,8 +122,8 @@ class TestGridObject:
         grid3D_notsame = grids.Grid3DObject(2 * np.ones((5, 2, 3)),
                                             np.arange(2, 7), np.arange(1, 4), np.arange(1, 3))
 
-        assert grid3D.same_time(grid3D_same) == True
-        assert grid3D.same_time(grid3D_notsame) == False
+        assert grid3D.same_time(grid3D_same) is True
+        assert grid3D.same_time(grid3D_notsame) is False
 
     def test_same_grid(self):
         """
@@ -137,18 +134,16 @@ class TestGridObject:
        - Incorrect shape of 3D grid against 3D grid.
 
        """
-        grid3D = grids.Grid3DObject(np.ones((5, 2, 3)),
-                                    np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
-        grid3D_same = grids.Grid3DObject(2 * np.ones((5, 2, 3)),
-                                         np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
-        grid3D_notsameshape = grids.Grid3DObject(2 * np.ones((6, 3, 4)),
-                                            np.arange(1, 7), np.arange(1, 5), np.arange(1, 4))
+        grid3D = grids.Grid3DObject(np.ones((5, 2, 3)), np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
+        grid3D_same = grids.Grid3DObject(2 * np.ones((5, 2, 3)), np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
+        grid3D_notsameshape = grids.Grid3DObject(2 * np.ones((6, 3, 4)), np.arange(1, 7),
+                                                 np.arange(1, 5), np.arange(1, 4))
         grid3D_notsamecoordiantes = grids.Grid3DObject(2 * np.ones((5, 2, 3)),
-                                         np.arange(2, 7), np.arange(2, 5), np.arange(2, 4))
+                                                       np.arange(2, 7), np.arange(2, 5), np.arange(2, 4))
 
-        assert grid3D.same_coords(grid3D_same) == True
-        assert grid3D.same_coords(grid3D_notsameshape) == False
-        assert grid3D.same_coords(grid3D_notsamecoordiantes) == False
+        assert grid3D.same_coords(grid3D_same) is True
+        assert grid3D.same_coords(grid3D_notsameshape) is False
+        assert grid3D.same_coords(grid3D_notsamecoordiantes) is False
 
     def test_ntime(self):
         """
@@ -176,9 +171,7 @@ class TestGridObject:
             grids.Grid2DObject(np.ones((4, 2, 3)), np.arange(1, 4), np.arange(1, 3))
 
         with pytest.raises(ValueError):
-            grids.Grid3DObject(2 * np.ones((2, 3)),
-                                    np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
+            grids.Grid3DObject(2 * np.ones((2, 3)), np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
 
         with pytest.raises(ValueError):
-            grids.Grid3DObject(2 * np.ones((7, 2, 3)),
-                                    np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
+            grids.Grid3DObject(2 * np.ones((7, 2, 3)), np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))

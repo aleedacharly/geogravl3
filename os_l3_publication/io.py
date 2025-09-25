@@ -9,9 +9,9 @@ import datetime as dt
 import os
 import re
 from typing import Union, Tuple, List
-
 import numpy as np
 from netCDF4 import Dataset
+
 from .grid_objects import Grid2DObject
 from .utils import datetime_from_nc_time
 
