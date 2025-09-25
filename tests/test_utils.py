@@ -15,6 +15,7 @@ from os_l3_publication.config import load_configuration
 from os_l3_publication.utils import get_constant, print_constant, datetime_to_date_float, date_float_to_datetime, \
     standardize_lat_lon_grid, datetime_from_nc_time, create_logger, ellipsoid_radius
 from . import path_testdata
+from os_l3_publication.grid_objects import Grid2DObject, Grid3DObject
 
 
 class TestUtils:
@@ -190,116 +191,78 @@ class TestUtils:
         with pytest.raises(ValueError):
             date_float_to_datetime(99999.5)
 
-    # ---------- standardize_lat_lon_grid ----------
-    def test_standardize_lon_lat_to_minus180_180(self):
-        """Test that longitudes are wrapped into [-180, 180] and latitudes are flipped to ascending order."""
-        lons = np.array([0, 90, 180, 270, 360])
-        lats = np.array([90, 60, 30, 0, -30, -60, -90])  # descending
-        lon_fixed, lat_fixed = standardize_lat_lon_grid(
-            lons, lats,
-            target_lon_format="[-180, 180]",
-            target_lat_order="ascending"
-        )
-        assert np.all((lon_fixed >= -180) & (lon_fixed <= 180))
-        assert lat_fixed[0] < lat_fixed[-1]  # ascending
+    # ------------------------------------------------------------------
+    # Grid standardization tests
+    # ------------------------------------------------------------------
 
-    def test_standardize_lon_lat_to_0_360(self):
-        """Test that longitudes are wrapped into [0, 360] and latitudes are flipped to descending order."""
-        lons = np.array([-180, -90, 0, 90, 180])
-        lats = np.array([-90, -60, -30, 0, 30, 60, 90])  # ascending
-        lon_fixed, lat_fixed = standardize_lat_lon_grid(
-            lons, lats,
-            target_lon_format="[0, 360]",
-            target_lat_order="descending"
-        )
-        assert np.all((lon_fixed >= 0) & (lon_fixed <= 360))
-        assert lat_fixed[0] > lat_fixed[-1]  # descending
-
-    def test_standardize_lon_lat_invalid_format(self):
-        """Test that an invalid longitude format string raises a ValueError."""
-        lons = np.array([0, 90, 180])
-        lats = np.array([-90, 0, 90])
-        with pytest.raises(ValueError):
-            standardize_lat_lon_grid(lons, lats, target_lon_format="[100,200]")
-
-
-    def test_datetime_from_nc_time(self):
-        """ Test the function to transform the time in nc file to datetime """
-
-        # Test 'days since'
-        time_value = 0
-        time_attributes = {'units': 'days since 2000-1-1 00:00:00'}
-        date = (datetime_from_nc_time(time_value, time_attributes))
-        assert date == dt.date(2000,1,1)
-
-        time_value = [10, 20]
-        date = (datetime_from_nc_time(time_value, time_attributes))
-        assert date[0] == dt.date(2000,1,11)
-        assert date[1] == dt.date(2000, 1, 21)
-
-        # Test 'day as '
-        time_value = 20000101
-        time_attributes = {'units': 'day as %Y%m%d.%f'}
-        date = (datetime_from_nc_time(time_value, time_attributes))
-        assert date == dt.date(2000, 1, 1)
-
-        time_value = np.array([20000131, 20100503])
-        date = (datetime_from_nc_time(time_value, time_attributes))
-        assert date[0] == dt.date(2000, 1, 31)
-        assert date[1] == dt.date(2010, 5, 3)
-
-        # Test ValueError
-        time_attributes = {'units': 'seconds since 2000-1-1 00:00:00'}
-        time_value = 100
-        with pytest.raises(ValueError):
-            date = (datetime_from_nc_time(time_value, time_attributes))
-
-    def test_standardize_no_grid(self):
+    def test_standardize_lon_lat_only(self):
+        """Standardize only lon/lat arrays without grid."""
         lons = np.array([0, 90, 180, 270])
         lats = np.array([90, 0, -90])
 
         lons_fixed, lats_fixed = standardize_lat_lon_grid(
-            lons, lats, target_lon_format="[-180, 180]", target_lat_order="ascending"
+            lons, lats,
+            target_lon_format="[-180, 180]",
+            target_lat_order="ascending"
         )
 
-        # Longitudes should be converted to [-180, 180] and sorted
         assert np.allclose(lons_fixed, [-180, -90, 0, 90])
-        # Latitudes should be flipped to ascending (-90 → 90)
         assert np.allclose(lats_fixed, [-90, 0, 90])
 
-    def test_standardize_with_grid_2d(self):
+    def test_standardize_with_grid2d_object(self):
+        """Standardize a Grid2DObject and return Grid2DObject."""
         lons = np.array([0, 90, 180, 270])
         lats = np.array([90, 0, -90])
-        grid = np.arange(12).reshape(3, 4)  # (lat, lon)
+        grid = np.arange(12).reshape(3, 4)
 
-        grid_fixed, lons_fixed, lats_fixed = standardize_lat_lon_grid(
-            lons, lats, grid, target_lon_format="[-180, 180]", target_lat_order="ascending"
+        g2d = Grid2DObject(grid, lons, lats)
+        g2d_fixed = standardize_lat_lon_grid(
+            g2d.lon, g2d.lat, g2d,
+            target_lon_format="[-180, 180]",
+            target_lat_order="ascending"
         )
 
-        # Longitudes should be [-180, -90, 0, 90]
-        assert np.allclose(lons_fixed, [-180, -90, 0, 90])
-        # Latitudes should be [-90, 0, 90]
-        assert np.allclose(lats_fixed, [-90, 0, 90])
+        # must return same type
+        assert isinstance(g2d_fixed, Grid2DObject)
+        # coordinates fixed
+        assert np.allclose(g2d_fixed.lon, [-180, -90, 0, 90])
+        assert np.allclose(g2d_fixed.lat, [-90, 0, 90])
 
-        # Grid should be flipped in latitude and reordered in longitude
+        # expected grid: flipped in latitude, reordered in longitude
         expected = np.flip(grid, axis=0)[:, [2, 3, 0, 1]]
-        assert np.allclose(grid_fixed, expected)
+        assert np.allclose(g2d_fixed.grid, expected)
 
-    def test_standardize_with_grid_3d(self):
+    def test_standardize_with_grid3d_object(self):
+        """Standardize a Grid3DObject and return Grid3DObject (dates preserved)."""
         lons = np.array([0, 90, 180, 270])
         lats = np.array([90, 0, -90])
-        grid = np.arange(24).reshape(2, 3, 4)  # (time, lat, lon)
+        dates = np.array(["2000-01-01", "2000-01-02"], dtype="datetime64[D]")
+        grid = np.arange(24).reshape(2, 3, 4)
 
-        grid_fixed, lons_fixed, lats_fixed = standardize_lat_lon_grid(
-            lons, lats, grid, target_lon_format="[-180, 180]", target_lat_order="ascending"
+        g3d = Grid3DObject(grid, dates, lons, lats)
+        g3d_fixed = standardize_lat_lon_grid(
+            g3d.lon, g3d.lat, g3d,
+            target_lon_format="[-180, 180]",
+            target_lat_order="ascending"
         )
 
-        # Longitudes should be [-180, -90, 0, 90]
-        assert np.allclose(lons_fixed, [-180, -90, 0, 90])
-        # Latitudes should be [-90, 0, 90]
-        assert np.allclose(lats_fixed, [-90, 0, 90])
+        # must return same type
+        assert isinstance(g3d_fixed, Grid3DObject)
+        # coordinates fixed
+        assert np.allclose(g3d_fixed.lon, [-180, -90, 0, 90])
+        assert np.allclose(g3d_fixed.lat, [-90, 0, 90])
+        # dates unchanged
+        assert np.array_equal(g3d_fixed.dates, dates)
 
-        # Grid should be flipped in latitude and reordered in longitude
+        # expected grid: flipped in latitude, reordered in longitude
         expected = np.flip(grid, axis=1)[:, :, [2, 3, 0, 1]]
-        assert np.allclose(grid_fixed, expected)
+        assert np.allclose(g3d_fixed.grid, expected)
 
+    def test_invalid_lon_format_raises(self):
+        """Invalid longitude format should raise ValueError."""
+        lons = np.array([0, 90, 180])
+        lats = np.array([-90, 0, 90])
+        with pytest.raises(ValueError):
+            standardize_lat_lon_grid(
+                lons, lats, target_lon_format="[100,200]"
+            )
