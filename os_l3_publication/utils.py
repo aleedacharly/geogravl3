@@ -13,8 +13,7 @@ import re
 import numpy as np
 
 from .global_constants import constants
-from os_l3_publication.global_constants import constants
-from os_l3_publication.grid_objects import Grid2DObject, Grid3DObject
+from .grid_objects import Grid2DObject, Grid3DObject
 
 
 def get_constant(name: str):
