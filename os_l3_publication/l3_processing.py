@@ -83,7 +83,7 @@ def tws_processing(input_ewh_grid: Grid3DObject, land_ocean_mask: Grid2DObject) 
     return tws, std_tws
 
 
-# def obp_processing(input_ewh_grid: np.ndarray, land_ocean_mask: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+# resources obp_processing(input_ewh_grid: np.ndarray, land_ocean_mask: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
 #     # estimate uncertainty in the form of ocean std
 #     ewh_grid_ocean = input_ewh_grid * ~land_ocean_mask
 #     std_per_timestep = np.nanstd(ewh_grid_ocean, dim=[1, 2])
@@ -97,9 +97,9 @@ def tws_processing(input_ewh_grid: Grid3DObject, land_ocean_mask: Grid2DObject) 
 #     return obp, std_obp
 #
 #
-# def ice_processing():
+# resources ice_processing():
 #     # Martins input
 #     return 1
 
 
-# def solve_sea_level_equation(ocean_mask: Grid2DObject, number_iterations: int)
+# resources solve_sea_level_equation(ocean_mask: Grid2DObject, number_iterations: int)

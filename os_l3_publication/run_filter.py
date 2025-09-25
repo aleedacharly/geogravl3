@@ -5,6 +5,7 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Filtering functions for os_l3_publication package."""
 
+import os
 import copy
 from pathlib import Path
 from typing import List
@@ -12,6 +13,7 @@ from typing import List
 from os_l3_publication.ddk_filter import filt_ddk
 from os_l3_publication.gaussian_filter import filt_gaussian
 from os_l3_publication.io import SHObject
+from os_l3_publication.config import path_resources
 
 
 def run_gauss_filter(input_shc: List[SHObject], radius_km: float, lmax: int = None) -> List[SHObject]:
@@ -87,7 +89,7 @@ def run_ddk_filter(input_shc: List[SHObject], ddk_name: str, lmax: int) -> List[
         sh.snm = sh.snm[:lmax+1, :lmax+1]
 
     # Filter with given DDK filter
-    ddk_file = Path('def/DDKfilter') / ddk_name
+    ddk_file = Path(os.path.join(path_resources, 'DDKfilter')) / ddk_name
     filtered_output_shc = filt_ddk(input_copy_shc, ddk_file, lmax)
 
     return filtered_output_shc
