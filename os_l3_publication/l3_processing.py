@@ -4,9 +4,9 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """L3 functions for os_l3_publication package."""
+from typing import Union, Tuple, Optional
 import numpy as np
 
-from typing import Union, Tuple, Optional
 from .io import read_mask
 from .grid_objects import Grid2DObject, Grid3DObject
 

@@ -10,10 +10,10 @@ import copy
 from pathlib import Path
 from typing import List
 
-from os_l3_publication.ddk_filter import filt_ddk
-from os_l3_publication.gaussian_filter import filt_gaussian
-from os_l3_publication.io import SHObject
-from os_l3_publication.config import path_resources
+from .ddk_filter import filt_ddk
+from .gaussian_filter import filt_gaussian
+from .io import SHObject
+from .config import path_resources
 
 
 def run_gauss_filter(input_shc: List[SHObject], radius_km: float, lmax: int = None) -> List[SHObject]:
