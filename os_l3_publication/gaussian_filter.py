@@ -5,7 +5,8 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Gaussian filtering functions for os_l3_publication package."""
 import numpy as np
-from os_l3_publication.utils import get_constant
+
+from .utils import get_constant
 
 
 def filt_gaussian(lmax: int, r: float):
