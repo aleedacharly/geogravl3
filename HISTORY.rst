@@ -12,6 +12,7 @@ History
 -------------------
 * !35: Fixed typo in module name.
 * !30: Fixed #58 (Tests fail with FileNotFoundError on freshly cloned repository).
+* !36: Moved def folder into actual package folder and refactored it into "resources".
 
 
 0.1.5 (2025-09-18)

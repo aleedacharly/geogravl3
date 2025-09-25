@@ -5,15 +5,15 @@
     </default_settings>
 
     <optional_settings>
-        <grid>def/grid/grid_parameters_360x180.dat</grid>
-        <love_numbers>def/love/Load_Love2_CF.dat</love_numbers>
+        <grid>resources/grid/grid_parameters_360x180.dat</grid>
+        <love_numbers>resources/love/Load_Love2_CF.dat</love_numbers>
         <lowdegree_coefficients>tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat</lowdegree_coefficients>
 
         <filter>
             <item>DDK3</item>
         </filter>
 
-        <gia_model>def/gia/ICE-6G_D-STOKES_GraceApprox.sh.nc</gia_model>
+        <gia_model>resources/gia/ICE-6G_D-STOKES_GraceApprox.sh.nc</gia_model>
 
         <earthquake>
             <item>2004</item>
@@ -27,8 +27,8 @@
             <item>all</item>
         </domain>
 
-        <land_ocean_mask>def/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc</land_ocean_mask>
-        <land_ice_mask>def/masks/ice_mask.nc</land_ice_mask>
+        <land_ocean_mask>resources/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc</land_ocean_mask>
+        <land_ice_mask>resources/masks/ice_mask.nc</land_ice_mask>
 
         <logging_level>INFO</logging_level>
     </optional_settings>
