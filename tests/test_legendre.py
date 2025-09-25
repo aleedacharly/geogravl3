@@ -62,7 +62,6 @@ class TestLegendre:
         with pytest.raises(ValueError):
             legendre(lmax, lat_rows, sin_lat)
 
-
     def test_legendre_normalized_valid_input(self):
         """
         Test `legendre_normalized` function with valid inputs.

@@ -64,9 +64,11 @@ class TestUtils:
             print("Successfully deleted the directory %s" % cls.output_data_path)
 
     def setup_method(self, method):
+        """Run before each test method to set up clean state."""
         print(f"Setting up for {method.__name__}")
 
     def teardown_method(self, method):
+        """Run after each test method to clean up."""
         print(f"Tearing down {method.__name__}")
 
     # Tests for constants:
@@ -94,15 +96,18 @@ class TestUtils:
     # Tests for logger:
 
     def test_returns_logger_instance(self):
+        """Test that the create_logger function returns a logger instance."""
         logger = create_logger(self.configuration)
         assert isinstance(logger, logging.Logger)
 
     def test_logger_has_correct_level(self):
+        """Test that the logger has the correct level set."""
         self.configuration["optional_settings"]["logging_level"] = "DEBUG"
         logger = create_logger(self.configuration)
         assert logger.level == logging.DEBUG
 
     def test_logger_handlers(self):
+        """Test that the logger has 2 handlers: file and console."""
         logger = create_logger(self.configuration)
         # should have 2 handlers: file + console
         handler_types = {type(h) for h in logger.handlers}
@@ -110,17 +115,19 @@ class TestUtils:
         assert logging.StreamHandler in handler_types
 
     def test_duplicate_call_does_not_duplicate_handlers(self):
-        logger1 = create_logger(self.configuration)
+        """Test that calling create_logger twice does not duplicate handlers."""
+        logger1 = create_logger(self.configuration)  # noqa: F841
         logger2 = create_logger(self.configuration)  # call twice
         # should still have only 2 handlers, not duplicated
         assert len(logger2.handlers) == 2
 
     def test_logger_writes_to_file(self):
+        """Test that the logger writes to the correct file."""
         logger = create_logger(self.configuration)
         test_message = "Hello test log!"
         logger.info(test_message)
 
-        logfile = os.path.join(self.output_data_path , "os_l3_logfile.log")
+        logfile = os.path.join(self.output_data_path, "os_l3_logfile.log")
         assert os.path.exists(logfile), "Logfile should be created"
         f = open(logfile)
         assert test_message in f.read()
@@ -128,16 +135,34 @@ class TestUtils:
     # Tests for ellipsoid radius:
 
     def test_returns_float(self):
+        """Test that the ellipsoid radius function returns a float."""
         r = ellipsoid_radius(0.0)
         assert isinstance(r, float)
 
     def test_symmetry_about_equator(self):
+        """Test that the ellipsoid radius is symmetric about the equator."""
         lat = math.radians(30)
         r1 = ellipsoid_radius(lat)
         r2 = ellipsoid_radius(-lat)
         assert math.isclose(r1, r2, rel_tol=1e-12)
 
     def test_radius_within_bounds(self):
+        """Test the ellipsoid radius computed at various latitudes.
+
+        Should lie within the expected range defined by the semi-major axis (a) and semi-minor axis (b) of
+        the Earth, given its radius and flattening constants.
+
+        Parameters
+        ----------
+        self : TestCase
+            An instance of the test case class.
+
+        Raises
+        ------
+        AssertionError
+            If the computed ellipsoid radius at any latitude is not between the
+            semi-minor axis (b) and semi-major axis (a).
+        """
         a = get_constant("earths_radius_iers")
         f = get_constant("earths_flattening_iers")
         b = a * (1 - f)
@@ -222,19 +247,17 @@ class TestUtils:
         with pytest.raises(ValueError):
             standardize_lat_lon_grid(lons, lats, target_lon_format="[100,200]")
 
-
     def test_datetime_from_nc_time(self):
-        """ Test the function to transform the time in nc file to datetime """
-
+        """Test the function to transform the time in nc file to datetime."""
         # Test 'days since'
         time_value = 0
         time_attributes = {'units': 'days since 2000-1-1 00:00:00'}
         date = (datetime_from_nc_time(time_value, time_attributes))
-        assert date == dt.date(2000,1,1)
+        assert date == dt.date(2000, 1, 1)
 
         time_value = [10, 20]
         date = (datetime_from_nc_time(time_value, time_attributes))
-        assert date[0] == dt.date(2000,1,11)
+        assert date[0] == dt.date(2000, 1, 11)
         assert date[1] == dt.date(2000, 1, 21)
 
         # Test 'day as '
@@ -253,5 +276,3 @@ class TestUtils:
         time_value = 100
         with pytest.raises(ValueError):
             date = (datetime_from_nc_time(time_value, time_attributes))
-
-
