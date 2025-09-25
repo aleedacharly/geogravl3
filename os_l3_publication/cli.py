@@ -100,14 +100,10 @@ def main(parsed_args: Namespace = None) -> int:
     if not parsed_args:
         parsed_args: Namespace = get_argparser().parse_args()
 
-    try:
-        parsed_args.func(parsed_args.config_file)
+    parsed_args.func(parsed_args.config_file)
 
-        print("GRACE_L3 succeeded.")
-        return 0
-
-    except Exception as e:
-        raise SystemExit(f"Exit in GRACE_L3 function\n{e}") from e
+    print("GRACE_L3 succeeded.")
+    return 0
 
 
 if __name__ == "__main__":

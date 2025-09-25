@@ -46,7 +46,7 @@ class Test_CLIParser(TestCase):
             self.main(parsed_args)
 
     def test_main_no_args(self):
-        with pytest.raises(SystemExit, match="neither a json nor an xml file"):
+        with pytest.raises(ValueError, match="neither a json nor an xml file"):
             self.main()
 
 if __name__ == '__main__':
