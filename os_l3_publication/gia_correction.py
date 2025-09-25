@@ -7,8 +7,8 @@
 
 import datetime as dt
 from typing import Union
-
 import numpy as np
+
 from .io import read_gfc, SHObject
 from .utils import datetime_to_date_float
 
