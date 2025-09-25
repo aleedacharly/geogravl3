@@ -92,7 +92,8 @@ class TestConfig(unittest.TestCase):
         config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['grid'] == os.path.join(path_resources, "grid", "grid_parameters_360x180.dat")
+        assert config['optional_settings']['grid'] == os.path.join(path_resources,
+                                                                   "grid", "grid_parameters_360x180.dat")
 
         # Test invalid value
         config['optional_settings']['grid'] = ""
@@ -603,7 +604,8 @@ class TestConfig(unittest.TestCase):
         This test ensures that:
         1. The default value of 'land_ocean_mask' is correctly set to the expected file path.
         2. An invalid file type (e.g., a non-NC file) for 'land_ocean_mask' raises a ValueError.
-        3. 'land_ocean_mask' missing in minimum_config, default set to "resources/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc".
+        3. 'land_ocean_mask' missing in minimum_config, default set to
+            "resources/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc".
 
         Test Cases:
             - **Default value check**: Ensures that the default 'land_ocean_mask' is set to the expected
