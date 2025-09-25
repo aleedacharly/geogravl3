@@ -19,6 +19,9 @@ test_os_l3_publication:
   coverage: '/TOTAL\s+\d+\s+\d+\s+(\d+%)/'
   script:
     # update base environment
+    - conda update -n base mamba conda
+
+    # create test environment
     - mamba env remove -n ci_env -y
     - mamba env create --name ci_env --file tests/CI_docker/context/environment_os_l3_publication.yml
     - source activate ci_env
@@ -47,7 +50,8 @@ test_os_l3_publication:
 test_styles:
   stage: test
   script:
-    - source activate ci_env
+    - mamba create --name style_env flake8 pycodestyle pydocstyle -y
+    - source activate style_env
 
     # run style checks and save output to file while not blocking a commit if it fails
     - make lint
