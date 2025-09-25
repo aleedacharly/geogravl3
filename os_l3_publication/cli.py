@@ -7,8 +7,7 @@
 """Console script for os_l3_publication."""
 
 
-import argparse
-from argparse import ArgumentParser, Namespace, ArgumentDefaultsHelpFormatter
+from argparse import ArgumentParser, Namespace
 import sys
 import os
 import json
@@ -22,13 +21,28 @@ from os_l3_publication.pipeline import run_pipeline
 default_config_file = os.path.join(path_testdata, "default_config.json")
 
 
-def main(filename_config=default_config_file) -> int:
+def get_argparser():
+    """Get a console argument parser for os_l3_publication."""
+    parser = ArgumentParser(
+        prog='os_l3_publication',
+        description='OS_L3_Publication command line argument parser',
+        epilog="use '>>> os_l3_publication -h' for detailed documentation and usage hints."
+    )
+    parser.add_argument('--version', action='version', version=__version__)
+    parser.add_argument('-c', '--config_file', type=str, default=default_config_file,
+                        help=f'Path to the configuration file (default: {default_config_file}.')
+    parser.set_defaults(func=get_config_and_run_pipeline)
+
+    return parser
+
+
+def get_config_and_run_pipeline(path_config: str):
     """
     Start the pipeline.
 
     Parameters
     ----------
-    filename_config : str
+    path_config : str
         Path to the configuration file.
 
     Returns
@@ -38,39 +52,61 @@ def main(filename_config=default_config_file) -> int:
     Raises
     ------
     OSError
-        Failed to load the configuration JSON file.
+        Failed to load the configuration JSON/XML file.
+    ValueError
+        Wrong file extension of the configuration file.
+    """
+    # check the current directory
+    print(f"GRACE_L3 Directory: {os.getcwd()}")
+
+    if path_config.endswith(".json"):
+        try:
+            with open(path_config) as config_fp:
+                config_dict = json.load(config_fp)
+                config = Config(**config_dict).model_dump(by_alias=True)
+        except JSONDecodeError as e:
+            raise OSError(f"Failed to load the configuration json file => {e}") from e
+    elif path_config.endswith(".xml"):
+        try:
+            config = load_xml_configuration(path_config)
+        except Exception as e:
+            raise OSError(f"Failed to load the configuration xml file => {e}") from e
+    else:
+        raise ValueError(f"Config file {path_config} is neither a json nor an xml file.")
+
+    run_pipeline(config_dict=config)
+
+
+
+def main(parsed_args: Namespace = None) -> int:
+    """Run the argument parser and forward the arguments to the linked functions.
+
+    Parameters
+    ----------
+    parsed_args : Namespace
+        argparse.Namespace instance of already parsed arguments
+        (allows to call main() from test_cli_parser.py while passing specific arguments)
+
+    Returns
+    -------
+    int : exitcode (0: all fine, >=1: failed)
+
+    Raises
+    ------
     SystemExit
         If the GRACE_L3 main process fails to run.
     """
+    if not parsed_args:
+        parsed_args: Namespace = get_argparser().parse_args()
+
     try:
-        # check the current directory
-        print(f"GRACE_L3 Directory: {os.getcwd()}")
+        parsed_args.func(parsed_args.config_file)
 
-        root_path = os.getcwd()
-        config_file_path = os.path.abspath(os.path.join(root_path, filename_config))
+        print(f"GRACE_L3 succeeded.")
+        return 0
 
-        if filename_config.endswith(".json"):
-            try:
-                with open(config_file_path) as config_fp:
-                    config_dict = json.load(config_fp)
-                    config = Config(**config_dict).model_dump(by_alias=True)
-            except JSONDecodeError as e:
-                raise OSError(f"Failed to load the configuration json file => {e}") from e
-        elif filename_config.endswith(".xml"):
-            try:
-                with open(config_file_path) as config_fp:
-                    config = load_xml_configuration(config_file_path)
-            except Exception as e:
-                raise OSError(f"Failed to load the configuration xml file => {e}") from e
-        else:
-            raise ValueError(f"Config file {filename_config} is neither a json nor an xml file.")
-
-        run_pipeline(config_dict=config)
     except Exception as e:
         raise SystemExit(f"Exit in GRACE_L3 function\n{e}") from e
-
-    print(f"GRACE_L3 succeeded.")
-    return 0
 
 
 if __name__ == "__main__":
