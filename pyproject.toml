@@ -77,6 +77,9 @@ dev = [
     "build"         # deployment
 ]
 
+[project.scripts]
+os_l3_publication = "os_l3_publication.cli:main"
+
 [project.urls]
 "Source code" = "https://git.gfz-potsdam.de/boergens/os_l3_publication"
 "Issue Tracker" = "https://git.gfz-potsdam.de/boergens/os_l3_publication/-/issues"
