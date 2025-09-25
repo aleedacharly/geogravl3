@@ -1,3 +1,5 @@
+#!/usr/bin/env python
+
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
@@ -8,15 +10,14 @@ import os
 from json import JSONDecodeError
 import re
 from typing import Dict, Union
-
 import numpy as np
 import datetime as dt
 
-from os_l3_publication.config import Config, path_testdata
-from os_l3_publication.grid_objects import Grid3DObject
-# from os_l3_publication.utils import create_logger
-from os_l3_publication.io import read_folder_gfc, read_grid_definition, read_mask, SHObject
-from os_l3_publication.xml_config import load_xml_configuration
+from .config import Config, path_testdata
+from .grid_objects import Grid3DObject
+# from .utils import create_logger
+from .io import read_folder_gfc, read_grid_definition, read_mask, SHObject
+from .xml_config import load_xml_configuration
 
 
 class PipelineResults:

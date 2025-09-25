@@ -12,8 +12,8 @@ This module defines:
 - Grid3DObject: 3D grids [ntime, nlat, nlon] with time axis
 """
 
-import numpy as np
 from abc import ABC
+import numpy as np
 
 
 class GridBase(ABC):
