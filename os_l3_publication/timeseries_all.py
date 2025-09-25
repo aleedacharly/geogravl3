@@ -11,17 +11,17 @@ full-apply behavior (fit on a window and evaluate over the full time axis).
 """
 
 from __future__ import annotations
-from os_l3_publication.grid_objects import Grid3DObject
-from .utils import datetime_to_date_float
-from os_l3_publication.io import SHObject
 
 import copy
-
 from dataclasses import dataclass
 from typing import Any, Dict, Optional, Tuple, Union
 import datetime as dt
 
 import numpy as np
+
+from .grid_objects import Grid3DObject
+from .utils import datetime_to_date_float
+from .io import SHObject
 
 __all__ = [
     "year_days",

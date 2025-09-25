@@ -7,11 +7,12 @@
 import calendar
 import datetime as dt
 import logging
-import numpy as np
 import sys
 from typing import Dict, Union
 import re
-from os_l3_publication.global_constants import constants
+import numpy as np
+
+from .global_constants import constants
 
 
 def get_constant(name: str):

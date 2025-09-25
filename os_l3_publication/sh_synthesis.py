@@ -4,10 +4,10 @@
 """Module to do Spherical Harmonic (SH) synthesis."""
 
 import numpy as np
-from os_l3_publication.grid_objects import Grid3DObject
-from os_l3_publication.io import SHObject
-from os_l3_publication.legendre import legendre
-from os_l3_publication.utils import get_constant, ellipsoid_radius
+from .grid_objects import Grid3DObject
+from .io import SHObject
+from .legendre import legendre
+from .utils import get_constant, ellipsoid_radius
 
 
 def sh_synthesis(
