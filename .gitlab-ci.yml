@@ -18,10 +18,8 @@ test_os_l3_publication:
   stage: test
   coverage: '/TOTAL\s+\d+\s+\d+\s+(\d+%)/'
   script:
-    - source activate ci_env
 
-    # install missing dependencies on the CI container
-    - mamba env update --name ci_env --file tests/CI_docker/context/environment_os_l3_publication.yml
+    - source activate ci_env
 
     # run tests
     - make pytest
@@ -48,8 +46,7 @@ test_styles:
   stage: test
   script:
     - source activate ci_env
-    # install missing dependencies in the CI container
-    - mamba env update --name ci_env --file tests/CI_docker/context/environment_os_l3_publication.yml
+
     # run style checks and save output to file while not blocking a commit if it fails
     - make lint
   artifacts:
