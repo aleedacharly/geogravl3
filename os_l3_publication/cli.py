@@ -28,9 +28,9 @@ def get_argparser():
         description='OS_L3_Publication command line argument parser',
         epilog="use '>>> os_l3_publication -h' for detailed documentation and usage hints."
     )
+    parser.add_argument('config_file', type=str,
+                        help='Path to the configuration file (JSON or XML format).')
     parser.add_argument('--version', action='version', version=__version__)
-    parser.add_argument('-c', '--config_file', type=str, default=default_config_file,
-                        help=f'Path to the configuration file (default: {default_config_file}.')
     parser.set_defaults(func=get_config_and_run_pipeline)
 
     return parser
