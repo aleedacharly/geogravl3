@@ -30,25 +30,32 @@ class Test_CLIParser(TestCase):
     def setUp(self):
         self.parser_run = run_path(path_run_cli)['get_argparser']()
         self.main = run_path(path_run_cli)['main']
-        self.p_test_config = pjoin(path_testdata, 'default_config.json')
+        self.p_test_config_json = pjoin(path_testdata, 'default_config.json')
+        self.p_test_config_xml = pjoin(path_testdata, 'default_config.xml')
 
-    def test_param_acceptance(self):
+    def test_config_json(self):
         with TemporaryDirectory() as td:
             self.parser_run.parse_args([
-                self.p_test_config
+                self.p_test_config_json
+            ])
+
+    def test_config_xml(self):
+        with TemporaryDirectory() as td:
+            self.parser_run.parse_args([
+                self.p_test_config_xml
             ])
 
     def test_main(self):
         with patch.dict('os.environ', dict(IS_CI_TEST='True')):
             parsed_args = self.parser_run.parse_args([
-                self.p_test_config
+                self.p_test_config_json
             ])
             self.main(parsed_args)
 
     def test_main_invalid_config(self):
         with pytest.raises(ValueError, match='neither a json nor an xml file'):
             parsed_args = self.parser_run.parse_args([
-                self.p_test_config.replace('.json', '.invalid')
+                self.p_test_config_json.replace('.json', '.invalid')
             ])
             self.main(parsed_args)
 
