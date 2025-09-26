@@ -22,4 +22,12 @@ To use os_l3_publication in a project::
 Command line utilities
 **********************
 
+os_l3_publication
+-----------------
 
+At the command line, OS_L3_Publication provides the **os_l3_publication** command:
+
+.. argparse::
+   :filename: ./../os_l3_publication/cli.py
+   :func: get_argparser
+   :prog: os_l3_publication
