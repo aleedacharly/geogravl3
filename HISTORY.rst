@@ -15,6 +15,7 @@ History
 * !36: Moved def folder into actual package folder and refactored it into "resources".
 * !38: Used relative imports where possible and reordered imports (1. pure-Python, 2. third-party, 3. package-internal).
 * !39: Added command line argument parser.
+* !40: Fixed broken URLs.
 
 0.1.5 (2025-09-18)
 ------------------
