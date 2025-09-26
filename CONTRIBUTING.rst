@@ -21,7 +21,7 @@ Types of Contributions
 Report Bugs
 ~~~~~~~~~~~
 
-Report bugs at https://git.gfz-potsdam.de/boergens/os_l3_publication/issues.
+Report bugs at https://git.gfz-potsdam.de/grace_l3/os_l3_publication/issues.
 
 If you are reporting a bug, please include:
 
@@ -51,7 +51,7 @@ articles, and such.
 Submit Feedback
 ~~~~~~~~~~~~~~~
 
-The best way to send feedback is to file an issue at https://git.gfz-potsdam.de/boergens/os_l3_publication/issues.
+The best way to send feedback is to file an issue at https://git.gfz-potsdam.de/grace_l3/os_l3_publication/issues.
 
 If you are proposing a feature:
 
@@ -96,7 +96,7 @@ How to
 
 1. Clone the repository::
 
-    $ git clone git@git.gfz-potsdam.de:boergens/os_l3_publication.git
+    $ git clone git@git.gfz-potsdam.de:grace_l3/os_l3_publication.git
 
 2. Create an environment::
 
@@ -158,7 +158,7 @@ Before you submit a pull request, check that it meets these guidelines:
    your new functionality into a function with a docstring, and add the
    feature to the list in README.rst.
 3. The pull request should work for the latest three Python versions. Check
-   https://git.gfz-potsdam.de/boergens/os_l3_publication/-/merge_requests
+   https://git.gfz-potsdam.de/grace_l3/os_l3_publication/-/merge_requests
    and make sure that the tests pass for all supported Python versions.
 
 Tips

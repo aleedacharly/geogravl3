@@ -12,7 +12,7 @@ os_l3_publication documentation
    :caption: Contents:
 
    readme
-   Source code repository <https://git.gfz-potsdam.de/boergens/os_l3_publication>
+   Source code repository <https://git.gfz-potsdam.de/grace_l3/os_l3_publication>
    installation
    config
    usage

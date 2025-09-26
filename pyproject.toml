@@ -81,10 +81,10 @@ dev = [
 os_l3_publication = "os_l3_publication.cli:main"
 
 [project.urls]
-"Source code" = "https://git.gfz-potsdam.de/boergens/os_l3_publication"
-"Issue Tracker" = "https://git.gfz-potsdam.de/boergens/os_l3_publication/-/issues"
-"Documentation" = "https://fernlab.git-pages.gfz-potsdam.de/boergens/os_l3_publication/doc/"
-"Change log" = "https://git.gfz-potsdam.de/boergens/os_l3_publication/-/blob/main/HISTORY.rst"
+"Source code" = "https://git.gfz-potsdam.de/grace_l3/os_l3_publication"
+"Issue Tracker" = "https://git.gfz-potsdam.de/grace_l3/os_l3_publication/-/issues"
+"Documentation" = "https://fernlab.git-pages.gfz-potsdam.de/grace_l3/os_l3_publication/doc/"
+"Change log" = "https://git.gfz-potsdam.de/grace_l3/os_l3_publication/-/blob/main/HISTORY.rst"
 # "Zenodo" = "https://zenodo.org/record/doi_number"
 
 [tool.setuptools]
