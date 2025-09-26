@@ -55,5 +55,6 @@ class Test_CLIParser(TestCase):
             ])
             self.main(parsed_args)
 
+
 if __name__ == '__main__':
     pytest.main()
