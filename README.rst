@@ -12,20 +12,20 @@ Python Boilerplate contains all the boilerplate you need to create a Python pack
 
 
 * Free software: EUPL-1.2
-* Documentation: https://boergens.git-pages.gfz-potsdam.de/os_l3_publication/doc/
+* Documentation: https://grace_l3.git-pages.gfz-potsdam.de/os_l3_publication/doc/
 
 
 
 Status
 ------
-.. image:: https://git.gfz-potsdam.de/boergens/os_l3_publication/badges/main/pipeline.svg
-        :target: https://git.gfz-potsdam.de/boergens/os_l3_publication/pipelines
+.. image:: https://git.gfz-potsdam.de/grace_l3/os_l3_publication/badges/main/pipeline.svg
+        :target: https://git.gfz-potsdam.de/grace_l3/os_l3_publication/pipelines
         :alt: Pipelines
-.. image:: https://git.gfz-potsdam.de/boergens/os_l3_publication/badges/main/coverage.svg
-        :target: https://boergens.git-pages.gfz-potsdam.de/os_l3_publication/coverage/
+.. image:: https://git.gfz-potsdam.de/grace_l3/os_l3_publication/badges/main/coverage.svg
+        :target: https://grace_l3.git-pages.gfz-potsdam.de/os_l3_publication/coverage/
         :alt: Coverage
 .. image:: https://img.shields.io/static/v1?label=Documentation&message=GitLab%20Pages&color=orange
-        :target: https://boergens.git-pages.gfz-potsdam.de/os_l3_publication/doc/
+        :target: https://grace_l3.git-pages.gfz-potsdam.de/os_l3_publication/doc/
         :alt: Documentation
 
 ..
@@ -49,7 +49,7 @@ History / Changelog
 -------------------
 
 You can find the protocol of recent changes in the os_l3_publication package
-`here <https://git.gfz-potsdam.de/boergens/os_l3_publication/-/blob/main/HISTORY.rst>`__.
+`here <https://git.gfz-potsdam.de/grace_l3/os_l3_publication/-/blob/main/HISTORY.rst>`__.
 
 Credits
 ------------
@@ -58,5 +58,5 @@ This package was created with Cookiecutter_ and the `fernlab/cookiecutter-py-pac
 
 .. _Cookiecutter: https://github.com/audreyr/cookiecutter
 .. _`fernlab/cookiecutter-py-package`: https://github.com/fernlab/cookiecutter-py-package
-.. _coverage: https://boergens.git-pages.gfz-potsdam.de/os_l3_publication/coverage/
-.. _pytest: https://boergens.git-pages.gfz-potsdam.de/os_l3_publication/test_reports/report.html
+.. _coverage: https://grace_l3.git-pages.gfz-potsdam.de/os_l3_publication/coverage/
+.. _pytest: https://grace_l3.git-pages.gfz-potsdam.de/os_l3_publication/test_reports/report.html
