@@ -51,7 +51,7 @@ Using mamba_ (latest version recommended), os_l3_publication is installed as fol
 
    .. code-block:: bash
 
-    $ git clone git@git.gfz-potsdam.de:boergens/os_l3_publication.git
+    $ git clone git@git.gfz-potsdam.de:grace_l3/os_l3_publication.git
     $ cd os_l3_publication
 
 
@@ -108,7 +108,7 @@ Using conda_ (latest version recommended), os_l3_publication is installed as fol
 
    .. code-block:: bash
 
-    $ git clone git@git.gfz-potsdam.de:boergens/os_l3_publication.git
+    $ git clone git@git.gfz-potsdam.de:grace_l3/os_l3_publication.git
     $ cd os_l3_publication
 
 
