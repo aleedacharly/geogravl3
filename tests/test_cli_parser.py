@@ -10,8 +10,6 @@ from unittest import TestCase
 import os
 from os.path import join as pjoin
 from runpy import run_path
-from tempfile import TemporaryDirectory
-from io import StringIO
 from unittest.mock import patch
 
 import pytest
@@ -34,16 +32,14 @@ class Test_CLIParser(TestCase):
         self.p_test_config_xml = pjoin(path_testdata, 'default_config.xml')
 
     def test_config_json(self):
-        with TemporaryDirectory() as td:
-            self.parser_run.parse_args([
-                self.p_test_config_json
-            ])
+        self.parser_run.parse_args([
+            self.p_test_config_json
+        ])
 
     def test_config_xml(self):
-        with TemporaryDirectory() as td:
-            self.parser_run.parse_args([
-                self.p_test_config_xml
-            ])
+        self.parser_run.parse_args([
+            self.p_test_config_xml
+        ])
 
     def test_main(self):
         with patch.dict('os.environ', dict(IS_CI_TEST='True')):
