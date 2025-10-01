@@ -12,7 +12,7 @@ import netCDF4
 import pytest
 
 from os_l3_publication.datamodels.shc import SHObject
-import os_l3_publication.io.readers as osio
+import os_l3_publication.io.readers as rd
 from os_l3_publication.io.writers import write_nc
 from . import path_testdata, path_resources
 
@@ -57,7 +57,7 @@ class TestIO:
         """
         folder_name = os.path.join(path_testdata, 'GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered')
 
-        sh_objects = osio.read_folder_gfc(folder_name)
+        sh_objects = rd.read_folder_gfc(folder_name)
         assert len(sh_objects) == 70
         assert sh_objects[0].date == dt.datetime(2018, 6, 15, 12, 0)
         assert sh_objects[0].cnm.shape == (97, 97)
@@ -83,19 +83,19 @@ class TestIO:
         folder_name = os.path.join(path_testdata, 'GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered')
         file_name = os.path.join(folder_name, "GSM-2_2018152-2018181_GRFO_GFZOP_BB01_0601.gfc")
 
-        sh_object = osio.read_gfc(file_name)
+        sh_object = rd.read_gfc(file_name)
         assert isinstance(sh_object, SHObject)
         assert sh_object.date == dt.datetime(2018, 6, 15, 12, 0)
         assert sh_object.cnm.shape == (97, 97)
         assert sh_object.snm.shape == (97, 97)
         assert sh_object.cnm[1, 0] == sh_object.snm[1, 0]
 
-        sh_object = osio.read_gfc(file_name, max_degree=60)
+        sh_object = rd.read_gfc(file_name, max_degree=60)
         assert sh_object.cnm.shape == (61, 61)
         assert sh_object.snm.shape == (61, 61)
 
         file_name = os.path.join(path_resources, 'gia', 'ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc')
-        sh_object = osio.read_gfc(file_name, max_degree=None)
+        sh_object = rd.read_gfc(file_name, max_degree=None)
         assert isinstance(sh_object, SHObject)
         assert sh_object.date == dt.datetime(2010, 1, 1, 0, 0)
         assert sh_object.cnm.shape == (257, 257)
@@ -148,7 +148,7 @@ class TestIO:
 
     def test_write_nc_exception(self):
         """
-        Tests the write_nc function from the osio module to ensure it raises a ValueError when given incorrect or
+        Tests the write_nc function from the writers module to ensure it raises a ValueError when given incorrect or
         incompatible inputs.
 
         Parameters:
@@ -201,7 +201,7 @@ class TestIO:
             retrieved values do not match the expected data type or value.
         """
         file_name = os.path.join(path_testdata, 'grid_parameters_360x180.dat')
-        grid_definition = osio.read_grid_definition(file_name)
+        grid_definition = rd.read_grid_definition(file_name)
 
         assert isinstance(grid_definition, dict) is True
         keys = ['xsize', 'ysize', 'xfirst', 'yfirst', 'xinc', 'yinc']
@@ -229,7 +229,7 @@ class TestIO:
         nonexistent_file = os.path.join(path_testdata, 'invalid', 'grid_parameters_360x180_no.dat')
 
         with pytest.raises(FileNotFoundError):
-            osio.read_grid_definition(nonexistent_file)
+            rd.read_grid_definition(nonexistent_file)
 
     def test_read_lowdegree_coefficients(self) -> None:
         """
@@ -248,7 +248,7 @@ class TestIO:
         """
         file_name = os.path.join(path_testdata, 'GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat')
 
-        dates, c20, c21, s21, c30 = osio.read_lowdegree_coefficients(file_name)
+        dates, c20, c21, s21, c30 = rd.read_lowdegree_coefficients(file_name)
         assert len(dates) == 228
         assert len(c20) == 228
         assert len(c21) == 228
@@ -282,13 +282,13 @@ class TestIO:
           'spatial_resolution' with the value '1-degree'.
         """
         file_name = os.path.join(path_testdata, 'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc')
-        file_content = osio.read_nc(file_name)
+        file_content = rd.read_nc(file_name)
         assert "land_mask" in file_content
         assert file_content["land_fraction"]["attributes"]["spatial_resolution"] == '1-degree'
 
     def test_read_mask(self) -> None:
         """
-        Tests the functionality of the `read_mask` method from the `osio` module.
+        Tests the functionality of the `read_mask` method from the `readers` module.
 
         This method is designed to verify if a land-ocean mask file is read correctly from the provided file name.
         The test ensures:
@@ -304,7 +304,7 @@ class TestIO:
         - The provided mask does not contain a field labeled with mask, the next variable is read as valid mask
         """
         file_name = os.path.join(path_testdata, 'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc')
-        mask = osio.read_mask(file_name)
+        mask = rd.read_mask(file_name)
 
         assert mask.grid.shape == (180, 360)
         assert mask.grid.dtype == bool
@@ -317,21 +317,21 @@ class TestIO:
         file_name = os.path.join(path_testdata,
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid.nc')
         with pytest.raises(ValueError):
-            osio.read_mask(file_name)
+            rd.read_mask(file_name)
 
         file_name = os.path.join(path_testdata,
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid3.nc')
         with pytest.raises(ValueError):
-            osio.read_mask(file_name)
+            rd.read_mask(file_name)
 
         file_name = os.path.join(path_testdata,
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid4.nc')
         with pytest.raises(ValueError):
-            osio.read_mask(file_name)
+            rd.read_mask(file_name)
 
         file_name = os.path.join(path_testdata,
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid2.nc')
-        mask = osio.read_mask(file_name)
+        mask = rd.read_mask(file_name)
         assert mask.grid.shape == (180, 360)
         assert mask.grid.dtype == bool
         assert mask.lon.shape == (360,)
@@ -343,8 +343,8 @@ class TestIO:
 
     def test_read_load_love_numbers(self) -> None:
         """
-        Tests the function `read_load_love_numbers` from the `osio` module to ensure it reads Load Love numbers from a
-        specified file correctly.
+        Tests the function `read_load_love_numbers` from the `readers` module to ensure it reads Load Love numbers
+        from a specified file correctly.
 
         The test checks the following conditions:
         - The returned object is a dictionary.
@@ -357,7 +357,7 @@ class TestIO:
         """
         file_name = os.path.join(path_testdata, 'Load_Love2_CF.dat')
 
-        lln = osio.read_load_love_numbers(file_name=file_name)
+        lln = rd.read_load_love_numbers(file_name=file_name)
         assert isinstance(lln, dict) is True
         assert 'degree' in lln
         assert 'h' in lln
@@ -378,7 +378,7 @@ class TestIO:
 
     def test_SHObject(self):
         """
-        Tests the class `SHObject` from the `osio` module
+        Tests the class `SHObject` from the `readers` module
 
         The test checks the following conditions:
         - The date is stored correctly.
@@ -405,7 +405,7 @@ class TestIO:
         - cnm and snm are stored correctly
         """
         testfile = os.path.join(path_testdata, 'ICE-6G_D-STOKES_GraceApprox.sh.nc')
-        gia_SHObject = osio.read_shnc_coeff_2_SHObject(testfile, 'GIA')[0]
+        gia_SHObject = rd.read_shnc_coeff_2_SHObject(testfile, 'GIA')[0]
         assert gia_SHObject.date == dt.date(2000, 1, 1)
         assert gia_SHObject.cnm[0, 0] == 0
         assert gia_SHObject.cnm[5, 20] == 0
