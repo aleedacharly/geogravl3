@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Date representations for spherical harmonic coefficients."""
+"""Data representations for spherical harmonic coefficients."""
 
 import datetime as dt
 import numpy as np
