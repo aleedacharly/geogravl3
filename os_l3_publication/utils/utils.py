@@ -12,8 +12,8 @@ from typing import Dict, Union
 import re
 import numpy as np
 
-from os_l3_publication.processing.global_constants import constants
-from os_l3_publication.processing.grid_objects import Grid2DObject, Grid3DObject
+from ..processing.global_constants import constants
+from ..processing.grid_objects import Grid2DObject, Grid3DObject
 
 
 def get_constant(name: str):

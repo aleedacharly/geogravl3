@@ -21,8 +21,8 @@ import datetime as dt
 import numpy as np
 
 from .grid_objects import Grid3DObject, Grid3DIceObject
-from os_l3_publication.utils import datetime_to_date_float
-from os_l3_publication.io import SHObject
+from ..utils.utils import datetime_to_date_float
+from ..io.io import SHObject
 
 __all__ = [
     "year_days",

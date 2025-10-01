@@ -9,8 +9,8 @@ import datetime as dt
 from typing import Union
 import numpy as np
 
-from os_l3_publication.io import read_gfc, SHObject
-from os_l3_publication.utils import datetime_to_date_float
+from ..io.io import read_gfc, SHObject
+from ..utils.utils import datetime_to_date_float
 
 
 def get_gia_model(filename: str, max_degree: int,
