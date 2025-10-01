@@ -4,8 +4,8 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Date representations for spherical harmonic coefficients."""
+
 import datetime as dt
-from abc import ABC
 import numpy as np
 
 
