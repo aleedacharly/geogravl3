@@ -5,70 +5,57 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Main module."""
 
-import re
-from typing import Dict, Union
+from typing import Dict, Union, List
 import numpy as np
-import datetime as dt
 
-from .config import Config
-from .grid_objects import Grid3DObject
+from .l3_processing import tws_processing, prepare_land_ocean_masks, im_processing
+from .sh_synthesis import sh_synthesis
+from .gia_correction import reduce_gia_model
+from .io import read_folder_gfc, read_grid_definition, read_mask, SHObject, read_load_love_numbers
+from .run_filter import run_filter
+from .timeseries import remove_mean_sh
+from .utils import datetime_to_date_float
 # from .utils import create_logger
-from .io import read_folder_gfc, read_grid_definition, read_mask, SHObject
+from .config import Config
+from .grid_objects import Grid3DObject, Grid3DIceObject
 
 
-class PipelineResults:
+class ResultObjects:
     """
-    Define a dictionary to store all intermediate results.
+    Define an object to store all intermediate results.
 
-    Dictionary is divided into results in the spherical harmonic domain 'shc' and in the spatial domain 'grid'.
-    This handles non-mandatory processing steps
+    Attributes
+    ----------
+    type (str): either shc or grid
+    name (str): describing latest processing step
+    value: Value of latest processing step, either List[SHObject], Grid3DObject,
+            or Dict[str, Union[Grid3DObject (for TWS and OBP), Grid3DIceObject (for ice)]]
+    filter_name (str): name of the applied filter for this processing line. None before filtering
+    domain (str): domain name after the domain specific processing
+
     """
 
-    def __init__(self):
+    def __init__(self, type: str = None,
+                 name: str = None,
+                 value: Union[List[SHObject], Grid3DObject, Dict[str, Union[Grid3DObject, Grid3DIceObject]]] = None,
+                 filter_name: str = None,
+                 domain: str = None
+                 ):
         """
-        Initialize a PipelineResults instance.
+        Initialize a ResultObject instance.
 
         Attributes:
-            data (dict): with two nested dicts, "shc" and "grid"
-            current_key (dict): storing for each category ('shc' and 'grid') the latest added results
+        type: Category in which the results fall, either 'shc' or 'grid'
+        name: Specific name related to the processing step, should be self-explanatory
+        filter_name: Name of the applied filter, None before filtering
+        domain: Name of the domain, None before domain specific stuff
+        value: Result to be stored, either list
         """
-        self.data = {
-            "shc": {},
-            "grid": {},
-        }
-        self.current_key = {
-            "shc": None,
-            "grid": None,
-        }
-
-    def add(self, category: str, key: str, value: Union[list[SHObject], Grid3DObject, dict]):
-        """
-        Add results to the result dictionary.
-
-        Parameters
-        ----------
-        category (str): Category in which the results fall, either 'shc' or 'grid'
-        key (str): Specific key related to the processing step, should be self-explanatory
-        value (list[SHObject], Grid3DObject): Result to be stored, for 'shc' list of SHObjects or dictionary storing
-        different filter results, again as a list of SHObjects, for 'grid' Grid3DObject
-        """
-        if category not in self.data:
-            raise ValueError(f"Unknown category '{category}', must be 'shc' or 'grid'")
-        self.data[category][key] = value
-        self.current_key[category] = key  # update pointer
-
-    def current(self, category: str):
-        """
-        Return the latest processing result in a given category.
-
-        Parameters
-        ----------
-        category (str): Either 'shc' or 'grid'
-        """
-        key = self.current_key[category]
-        if key is None:
-            raise RuntimeError(f"No results yet for {category}")
-        return self.data[category][key]
+        self.type = type
+        self.name = name
+        self.value = value
+        self.filter_name = filter_name
+        self.domain = domain
 
 
 def run_pipeline(*, config_dict: dict):
@@ -102,58 +89,152 @@ def run_pipeline(*, config_dict: dict):
     # Check the config for its consistency
     check_configuration(config_dict)
 
-    # Define a dictionary to store all intermediate results, divided into results in the spherical harmonic domain 'shc'
-    # and in the spatial domain 'grid'.
-    result_dict = PipelineResults()
+    results = []
 
     # read input files into a list of SH coefficient Objects
     input_shc = read_folder_gfc(config_dict["default_settings"]["input_folder"],
                                 config_dict["optional_settings"]["max_degree"])
-    result_dict.add('shc', 'input_data', input_shc)
+    # set up a dictionary to store the results
+    results = [ResultObjects('shc', 'input_data', input_shc)]
 
-    # Reduce mean field, tbd Issue #22
+    # Reduce mean field
+    times = datetime_to_date_float(np.array([s.date for s in results[0].value]))
+    mean_field_dict = remove_mean_sh(times, results[0].value)
+    results = [ResultObjects('shc', 'reduced_mean', mean_field_dict['sh_demeaned'])]
 
+    config_dict["optional_settings"]["domain"] = ['all', 'greenland']
+    config_dict["optional_settings"]["filter"] = ['DDK3', 'DDK5']
     # filtering with all filters provided in the config file
-    if config_dict["optional_settings"]["filter"] is not None:
-        result_filter = {}
-        for filter in config_dict["optional_settings"]["filter"]:
-            if 'DDK' in filter:
-                print(f"Apply the {filter} filter")
-                filtered_shc = [SHObject(dt.date(2020, 1, 1), np.ones(3), np.ones(3))]  # dummy result
-                # filtered_shc = apply_ddk_filter(result_dict['shc']['unfiltered'], filter)
-            elif 'Gauss' in filter:
-                filter_width = int(re.fullmatch(r"(Gauss)(\d+)", filter).groups()[1])
-                print(f"Apply the Gaussian filter with filter width of {filter_width} km")
-                filtered_shc = [SHObject(dt.date(2020, 1, 1), np.ones(3), np.ones(3))]  # dummy result
-                # filtered_shc = apply_gauss_filter(result_dict['shc']['unfiltered'], filter_width)
-            elif 'VDK' in filter:
-                print(f"Apply the {filter} filter")
-                filtered_shc = [SHObject(dt.date(2020, 1, 1), np.ones(3), np.ones(3))]  # dummy result
-            result_filter[filter] = filtered_shc
+    flag_nofilt = any(
+        domain in ice
+        for domain in config_dict["optional_settings"]["domain"]
+        for ice in ["ice", "greenland", "antarctica"]
+    )
+
+    filters = config_dict["optional_settings"]["filter"]
+    if filters is not None:
+        new_results = []
+        new_results.extend([ResultObjects('shc', 'filtered',
+                                          run_filter(f,
+                                                     results[0].value,
+                                                     config_dict["optional_settings"]["max_degree"]),
+                                          filter_name=f)
+                            for f in filters])
+
+        if flag_nofilt:
+            new_results.append(ResultObjects('shc', 'filtered',
+                                             results[0].value,
+                                             filter_name='nofilt'))
+        results = new_results
+    elif flag_nofilt:
+        results = [ResultObjects('shc', 'filtered',
+                                 results[0].value,
+                                 filter_name='nofilt')]
 
     # replacement of c20
     # tbd
 
     # substract GIA model
-    # tbd
+    if config_dict["optional_settings"]["gia_model"] is not None:
+
+        new_results = []
+        for r in results:
+            output_shc = reduce_gia_model(config_dict["optional_settings"]["gia_model"],
+                                          r.value)
+            new_results.append(ResultObjects('shc', 'gia_reduced',
+                                             output_shc, filter_name=r.filter_name))
+        results = new_results
 
     # insert coefficients of geocentre motion
-
     # substract aliasing signal 161d period
 
     # SH synthesis
+    if any(domain in land_ocean
+           for domain in config_dict["optional_settings"]["domain"]
+           for land_ocean in ["all", "land", "ocean"]):
+        grid_info = read_grid_definition(config_dict["optional_settings"]["grid"])
+        load_love_numbers = read_load_love_numbers(config_dict["optional_settings"]["love_numbers"])
+
+        new_results = []
+        for r in results:
+            if r.filter_name == 'nofilt':
+                new_results.append(r)
+            else:
+                output_grid = sh_synthesis(r.value,
+                                           grid_info,
+                                           load_love_numbers,
+                                           config_dict["optional_settings"]["max_degree"],
+                                           config_dict["optional_settings"]["reference_surface"])
+                new_results.append(ResultObjects('grid', 'shs',
+                                                 output_grid, filter_name=r.filter_name))
+        results = new_results
 
     # Prepare TWS
+    new_results = []
+    if any(domain in land
+           for domain in config_dict["optional_settings"]["domain"]
+           for land in ["all", "land"]):
+        oo_mask = read_mask(config_dict["optional_settings"]["open_ocean_mask"])
+        if 'land' in config_dict["optional_settings"]["domain"]:
+            lo_mask_all, lo_mask = prepare_land_ocean_masks(config_dict["optional_settings"]["land_ocean_mask"],
+                                                            config_dict["optional_settings"]["land_ice_mask"])
+            for r in results:
+                if r.filter_name == 'nofilt':
+                    continue
+                tws, tws_std = tws_processing(r.value,
+                                              lo_mask,
+                                              oo_mask,
+                                              'land')
+                new_results.append(ResultObjects('grid', 'shs',
+                                                 {'tws': tws, 'tws_std': tws_std},
+                                                 filter_name=r.filter_name,
+                                                 domain='land'))
 
-    # Save TWS
+        elif 'all' in config_dict["optional_settings"]["domain"]:
+            lo_mask = np.ones((results[0].value.nlat, results[0].value.nlat))
+
+            for r in results:
+                if r.filter_name == 'nofilt':
+                    continue
+                tws, tws_std = tws_processing(r.value,
+                                              lo_mask,
+                                              oo_mask,
+                                              'all')
+                new_results.append(ResultObjects('grid', 'shs',
+                                                 {'tws': tws, 'tws_std': tws_std},
+                                                 filter_name=r.filter_name,
+                                                 domain='all'))
 
     # Prepare OBP
 
-    # Save OBP
-
     # Prepare IM
+    if any(domain in ice
+           for domain in config_dict["optional_settings"]["domain"]
+           for ice in ["ice", "greenland", "antarctica"]):
+        result_nofilt = [r for r in results if r.filter_name == "nofilt"][0]
+        load_love = read_load_love_numbers(config_dict["optional_settings"]["love_numbers"])
+        if any(domain in ice
+               for domain in config_dict["optional_settings"]["domain"]
+               for ice in ["ice", "greenland"]):
+            im, im_std = im_processing(result_nofilt.value,
+                                       config_dict["optional_settings"]["sensitivity_kernel_greenland"],
+                                       load_love)
+            new_results.append(ResultObjects('grid', 'shs',
+                                             {'im': im, 'im_std': im_std},
+                                             filter_name='nofilt',
+                                             domain='greenland'))
+        if any(domain in ice
+               for domain in config_dict["optional_settings"]["domain"]
+               for ice in ["ice", "antarctica"]):
+            im, im_std = im_processing(result_nofilt.value,
+                                       config_dict["optional_settings"]["sensitivity_kernel_antarctica"],
+                                       load_love)
+            new_results.append(ResultObjects('grid', 'shs',
+                                             {'im': im, 'im_std': im_std},
+                                             filter_name='nofilt',
+                                             domain='antarctica'))
 
-    # Save IM
+    # result = new_results
 
 
 def check_configuration(config_dict: Dict):

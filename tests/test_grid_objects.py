@@ -175,3 +175,60 @@ class TestGridObject:
 
         with pytest.raises(ValueError):
             grids.Grid3DObject(2 * np.ones((7, 2, 3)), np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
+
+    def test_Grid3DIce(self):
+        """ Tests Grid3DIce Objects.
+        Asserts:
+        * correct init
+        * correct ntime, nx, and ny
+        * correct shape and time comparison between to Grid3DIce Objects
+        * correctly raised errors
+        """
+
+        projection = {
+            "grid_mapping_name": "polar_stereographic",
+            "latitude_of_projection_origin": 90,
+            "longitude_of_prime_meridian": 0,
+            "straight_vertical_longitude_from_pole": -45,
+            "standard_parallel": 70}
+
+        x = np.array([650000, 700000, 750000, 800000])
+        y = np.array([-1700000, -1650000, -1600000])
+        lon = np.array([[-24.0754982550788, -22.6198649480404, -21.1940564815423, -19.7988763545249],
+                        [-23.4985656759521, -22.0112831979194, -20.5560452195835, -19.1336432059055],
+                        [-22.8905516562483, -21.3706222693432, -19.8851651138554, -18.434948822922]])
+        lat = np.array([[73.3130079746507, 73.1461700023956, 72.968894685674, 72.7815256304366],
+                        [73.7348131397651, 73.5634602213933, 73.3814857677292, 73.1892565013253],
+                        [74.1553279230074, 73.9792443646695, 73.7923545254972, 73.5950501091096]])
+
+        im = np.ones((3, 3, 4))
+        grid_ice = grids.Grid3DIceObject(im, np.ones(3), x, y, lon, lat, projection)
+        assert grid_ice.ntime == 3
+        assert grid_ice.nx == 4
+        assert grid_ice.ny == 3
+        assert grid_ice.shape == (3, 3, 4)
+        assert grid_ice.projection['grid_mapping_name'] == "polar_stereographic"
+
+        grid_ice2 = grids.Grid3DIceObject(2 * im, np.ones(3), x, y, lon, lat, projection)
+        assert grid_ice.same_grid(grid_ice2)
+        assert grid_ice.same_time(grid_ice2)
+        im = 3 * np.ones((2, 2, 3))
+        grid_ice3 = grids.Grid3DIceObject(im, np.ones(2), x[0:3], y[0:2], lon[0:2, 0:3], lat[0:2, 0:3], projection)
+        assert grid_ice.same_time(grid_ice3) is False
+        assert grid_ice.same_grid(grid_ice3) is False
+
+        # Raise error wrong x y dimensions
+        with pytest.raises(ValueError):
+            grids.Grid3DIceObject(np.ones((3, 3, 4)),
+                                  np.ones(3), x[0:3], y[0:2],
+                                  lon, lat, projection)
+        # Raise error wrong date shape
+        with pytest.raises(ValueError):
+            grids.Grid3DIceObject(np.ones((3, 3, 4)),
+                                  np.ones(2), x, y,
+                                  lon, lat, projection)
+        # Raise error lon lat grid not fitting
+        with pytest.raises(ValueError):
+            grids.Grid3DIceObject(np.ones((3, 3, 4)),
+                                  np.ones(3), x, y,
+                                  lon[0:2, 0:3], lat[0:2, 0:3], projection)

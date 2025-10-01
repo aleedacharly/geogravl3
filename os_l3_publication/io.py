@@ -251,7 +251,7 @@ def read_nc(file_name: str) -> dict:
             var_data = nc_file.variables[var_name]
 
             # Read variable data and attributes
-            value = var_data[:]
+            value = var_data[:].filled(np.nan)
             attributes = {attr_name: getattr(var_data, attr_name) for attr_name in var_data.ncattrs()}
 
             # Store data in the output dictionary
