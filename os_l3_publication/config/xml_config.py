@@ -6,7 +6,7 @@
 from pathlib import Path
 import xmltodict
 
-from .config import Config
+from os_l3_publication.config import Config
 
 
 def load_xml_configuration(path: str) -> dict:

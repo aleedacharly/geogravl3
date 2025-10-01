@@ -6,9 +6,9 @@ import os
 
 import numpy as np
 from os_l3_publication.config import load_configuration
-from os_l3_publication.grid_objects import Grid3DObject
+from os_l3_publication.processing.grid_objects import Grid3DObject
 from os_l3_publication.io import read_grid_definition, read_load_love_numbers, read_shnc_coeff_2_SHObject, read_nc
-from os_l3_publication.sh_synthesis import sh_synthesis
+from os_l3_publication.processing.sh_synthesis import sh_synthesis
 from os_l3_publication.utils import datetime_from_nc_time
 from . import path_testdata
 

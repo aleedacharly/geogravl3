@@ -10,8 +10,8 @@ from dataclasses import dataclass
 import numpy as np
 import pytest
 
-from os_l3_publication import timeseries as ts
-from os_l3_publication.grid_objects import Grid3DObject
+from os_l3_publication.processing import timeseries as ts
+from os_l3_publication.processing.grid_objects import Grid3DObject
 from os_l3_publication.utils import datetime_to_date_float
 from os_l3_publication.io import SHObject
 
