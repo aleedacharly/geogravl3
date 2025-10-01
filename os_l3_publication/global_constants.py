@@ -45,7 +45,7 @@ class constants:
     standard_gravity_acceleration = 9.80665
 
     # Gravitational constant G (m^3/kg/s^2)
-    gravitational_constant_iers = 6.67259e-11  # IERS Table 1.2 (GRS80)
+    gravitational_constant_iers = 6.67428e-11  # IERS Table 1.1
 
     """
     Mathematical Constants

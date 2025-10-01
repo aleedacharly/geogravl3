@@ -9,9 +9,9 @@ import re
 import datetime as dt
 from json import JSONDecodeError
 from pathlib import Path
-from typing import Any, ClassVar, List, Optional
+from typing import Any, ClassVar, List, Optional, Dict
 
-from pydantic import BaseModel, Field, FieldValidationInfo, field_validator
+from pydantic import BaseModel, Field, FieldValidationInfo, field_validator, model_validator
 
 
 path_resources = os.path.abspath(os.path.join(os.path.dirname(__file__), "resources"))
@@ -78,6 +78,18 @@ class OptionalSettings(BaseModel, extra="forbid"):
         default="all",
     )
 
+    sensitivity_kernel_greenland: Optional[str] = Field(
+        title="Path to greenland sensitivity kernel file.",
+        description="If None is provided or setting is omitted, no sensitivity kernel is applied",
+        default=None,
+    )
+
+    sensitivity_kernel_antarctica: Optional[str] = Field(
+        title="Path to antarctica sensitivity kernel file.",
+        description="If None is provided or setting is omitted, no sensitivity kernel is applied",
+        default=None,
+    )
+
     land_ocean_mask: Optional[str] = Field(
         title="Path to land_ocean_mask file.",
         description="Land-ocean mask for the differentiation between the domains land and ocean. If setting is omitted "
@@ -91,6 +103,13 @@ class OptionalSettings(BaseModel, extra="forbid"):
         title="Path to land_ice_mask file.",
         description="Only needed for land domain, to mask out the ice covered land regions in Greenland and Antarctica."
                     "If set to None or setting is omitted, these regions are not masked out",
+        default=None,
+    )
+
+    open_ocean_mask: Optional[str] = Field(
+        title="Path to open_ocean_mask file.",
+        description="Needed for the estimation of the TWS standard deviations."
+                    "If setting is omitted, set to None",
         default=None,
     )
 
@@ -360,9 +379,9 @@ class OptionalSettings(BaseModel, extra="forbid"):
         if not value:
             raise ValueError("gia_model cannot be an empty string.")
 
-        # Check that the file path ends with '.nc'
-        if not value.endswith(".nc"):
-            raise ValueError("gia_model must point to a file with a '.nc' extension.")
+        # Check that the file path ends with '.gfc'
+        if not value.endswith(".gfc"):
+            raise ValueError("gia_model must point to a file with a '.gfc' extension.")
 
         if not os.path.isabs(value) and value.startswith("resources"):
             value = os.path.abspath(os.path.join(path_resources, '..', value))
@@ -567,7 +586,54 @@ class OptionalSettings(BaseModel, extra="forbid"):
                 return ["all"]
             return items
         else:
-            raise ValueError("domain must be provided as a string or a list of strings.")
+            raise ValueError("domain must be provided as a list of strings.")
+
+    @field_validator("sensitivity_kernel_greenland", "sensitivity_kernel_antarctica", mode="before")
+    def validate_sensitivity_kernel(cls, value: Any, info) -> str:
+        """
+        Validate the "sensitivity_kernel_greenland/antarctica" field to ensure it meets the required criteria.
+
+        The validation ensures that the value is a string, trims extra whitespace, checks that
+        the string ends with '.nc', and optionally verifies if the file exists at the provided
+        path.
+
+        Parameters:
+            value: Any
+                The value provided for the "sensitivity_kernel_x" field.
+
+        Returns:
+            str:
+                The validated and potentially modified string value.
+
+        Raises:
+            ValueError:
+                If the value is not a string, is empty, does not end with '.nc', or if the file
+                does not exist on the provided path.
+
+        """
+        field_name = info.field_name
+        # Ensure the value is a string.
+        if not isinstance(value, str):
+            raise ValueError(f"{field_name} must be a string representing the file path.")
+
+        # Trim any extra whitespace.
+        value = value.strip()
+        if not value:
+            raise ValueError(f"{field_name} cannot be an empty string.")
+
+        # Check that the file path ends with '.nc'
+        if not value.endswith(".nc"):
+            raise ValueError(f"{field_name} must point to a file with a '.nc' extension.")
+
+        # Optionally, check if the file exists.
+        if not os.path.isabs(value) and value.startswith("resources"):
+            value = os.path.abspath(os.path.join(path_resources, '..', value))
+
+        path = Path(value)
+        if not path.exists():
+            raise ValueError(f"{field_name} file does not exist at the provided path: {value}")
+
+        return value
 
     @field_validator("reference_surface", mode="before")
     def validate_reference_surface(cls, value: Any) -> str:
@@ -706,6 +772,47 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
         return value
 
+    @field_validator("open_ocean_mask", mode="before")
+    def validate_open_ocean_mask(cls, value: Any) -> str:
+        """
+        Validate the `land_ocean_mask` field to ensure it meets required criteria.
+
+        Args:
+            value (Any): The input value to be validated, expected to be a file path string.
+
+        Returns:
+            str: The validated and cleaned file path.
+
+        Raises:
+            ValueError: If any of the following conditions are not met:
+                - The value is not a string.
+                - The string is empty or contains only whitespace.
+                - The file path does not have a `.nc` extension.
+                - The file path does not point to an existing file.
+        """
+        # Ensure the value is a string.
+        if not isinstance(value, str):
+            raise ValueError("open_ocean_mask must be a string representing the file path.")
+
+        # Trim any extra whitespace.
+        value = value.strip()
+        if not value:
+            raise ValueError("open_ocean_mask cannot be an empty string.")
+
+        # Check that the file path ends with '.nc'
+        if not value.endswith(".nc"):
+            raise ValueError("open_ocean_mask must point to a file with a '.nc' extension.")
+
+        if not os.path.isabs(value) and value.startswith("resources"):
+            value = os.path.abspath(os.path.join(path_resources, '..', value))
+
+        # Optionally, check if the file exists.
+        path = Path(value)
+        if not path.exists():
+            raise ValueError(f"open_ocean_mask file does not exist at the provided path: {value}")
+
+        return value
+
     @field_validator("logging_level")
     def validate_logging_level(cls, v: str) -> str:  # noqa: N805
         """
@@ -770,8 +877,8 @@ class DefaultSettings(BaseModel, extra="forbid"):
         """
         if v == "":
             raise ValueError("Empty string is not allowed.")
-        if not os.path.isabs(v):
-            v = os.path.realpath(v)
+        if not os.path.isabs(v) and v.startswith("tests"):
+            v = os.path.abspath(os.path.join(path_testdata, '..', '..', v))
         if os.path.isdir(v):
             # check files in the directory
             gfc_files = [file for file in os.listdir(v) if file.endswith(".gfc")]
@@ -804,8 +911,8 @@ class DefaultSettings(BaseModel, extra="forbid"):
         """
         if v == "":
             raise ValueError("Empty string is not allowed.")
-        if not os.path.isabs(v):
-            v = os.path.realpath(v)
+        if not os.path.isabs(v) and v.startswith("tests"):
+            v = os.path.abspath(os.path.join(path_testdata, '..', '..', v))
         return v
 
 
@@ -815,6 +922,40 @@ class Config(BaseModel):
     default_settings: DefaultSettings = Field(title="Default settings.", description="")
 
     optional_settings: OptionalSettings = Field(title="Optional settings.", description="")
+
+    @model_validator(mode="after")
+    def checkDependencyIce_kernel(cls, v: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Validate the model configuration for specific dependencies related to ice domains.
+
+        This function checks if sensitivity kernel settings are provided whenever the domain
+        includes ice-related identifiers.
+        This validation ensures the configuration adheres to necessary requirements for ice
+        domain scenarios.
+
+        Parameters:
+            v (Dict[str, Any]): Input configuration dictionary containing optional settings,
+            including 'domain' and 'sensitivity_kernel_greenland'/'sensitivity_kernel_antarctica'.
+
+        Returns:
+            Dict[str, Any]: The validated configuration dictionary.
+
+        Raises:
+            ValueError: If the domain contains ice-related identifiers (e.g., "ice",
+            "greenland", "antarctica") and no sensitivity kernel is provided.
+        """
+        domain = v.optional_settings.domain
+        sensitivity_kernel_greenland = v.optional_settings.sensitivity_kernel_greenland
+        sensitivity_kernel_antarctica = v.optional_settings.sensitivity_kernel_antarctica
+
+        if "greenland" in domain and sensitivity_kernel_greenland is None:
+            raise ValueError("For greenland domain, sensitivity kernel greenland must be provided")
+        if "antarctica" in domain and sensitivity_kernel_antarctica is None:
+            raise ValueError("For antarctica domain, sensitivity kernel antarctica must be provided")
+        if "ice" in domain and sensitivity_kernel_antarctica is None and sensitivity_kernel_greenland is None:
+            raise ValueError("For ice domain, sensitivity kernel antarctica and greenland must be provided")
+
+        return v
 
 
 def load_configuration(*, path: str) -> dict:

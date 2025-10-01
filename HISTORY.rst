@@ -8,14 +8,13 @@
 History
 =======
 
-0.1.6 (coming soon)
+0.2.0 (2025-09-30)
 -------------------
-* !35: Fixed typo in module name.
-* !30: Fixed #58 (Tests fail with FileNotFoundError on freshly cloned repository).
-* !36: Moved def folder into actual package folder and refactored it into "resources".
-* !38: Used relative imports where possible and reordered imports (1. pure-Python, 2. third-party, 3. package-internal).
-* !39: Added command line argument parser.
-* !40: Fixed broken URLs.
+* Full processing pipeline from L2 to L3 (Ice and TWS) working
+* add ice processing pipeline
+* add tws processing pipeline
+* Moved def folder into actual package folder and refactored it into "resources".
+* Added command line argument parser.
 
 0.1.5 (2025-09-18)
 ------------------

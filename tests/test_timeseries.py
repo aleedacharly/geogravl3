@@ -10,14 +10,14 @@ from dataclasses import dataclass
 import numpy as np
 import pytest
 
-from os_l3_publication import timeseries_all as ts
+from os_l3_publication import timeseries as ts
 from os_l3_publication.grid_objects import Grid3DObject
 from os_l3_publication.utils import datetime_to_date_float
 from os_l3_publication.io import SHObject
 
 
-class TestTimeseriesAll:
-    """End-to-end tests for os_l3_publication.timeseries_all."""
+class TestTimeseries:
+    """End-to-end tests for os_l3_publication.timeseries."""
 
     @classmethod
     def setup_class(cls) -> None:
@@ -206,7 +206,7 @@ class TestTimeseriesAll:
             slope=0.0,
         )
 
-        sh_list: list[TestTimeseriesAll._FakeSHObject] = []
+        sh_list: list[TestTimeseries._FakeSHObject] = []
         for k in range(T):
             Ck = np.full((Lp1, Lp1), np.nan, float)
             Sk = np.full((Lp1, Lp1), np.nan, float)
@@ -338,3 +338,42 @@ class TestRemoveMeanSH:
         for k, obj in enumerate(sh_demeaned):
             expected = (k + 10.0) - mean_vals[0, 0, 0]
             assert np.allclose(obj.cnm[0, 0], expected)
+
+    def test_fit_harmonics_with_quadratic(self):
+        n = 500
+        t = np.arange(n, dtype=float)
+        t0 = float(np.mean(t))
+        y = 2.0 + 0.01 * (t - t0) + 0.001 * 0.5 * (t - t0) ** 2  # mean + trend + quadratic
+        cfg = ts.FitConfig(include_mean=True, trend=True, quadratic=True, annual=False, semiannual=False)
+        res = ts.fit_harmonics(t, y, cfg=cfg)
+        coeffs = res["coefficients"]
+        assert abs(coeffs["mean"] - 2.0) < 1e-8
+        assert abs(coeffs["trend"] - 0.01) < 1e-8
+        assert abs(coeffs["quadratic"] - 0.001) < 1e-8
+        assert np.nanmax(np.abs(res["y_resid"])) < 1e-8
+
+    def test_fit_harmonics_161day(self):
+        n = 322   # two cycles
+        t = np.arange(n, dtype=float)
+        y = 2.0 * np.cos(2*np.pi*t/161.0) + 3.0 * np.sin(2*np.pi*t/161.0)
+        cfg = ts.FitConfig(include_mean=False, trend=False, annual=False, semiannual=False, period161_cos=True,
+                           period161_sin=True)
+        res = ts.fit_harmonics(t, y, cfg=cfg)
+
+        assert abs(res["coefficients"]["period161_cos"] - 2.0) < 1e-8
+        assert abs(res["coefficients"]["period161_sin"] - 3.0) < 1e-8
+        assert np.nanmax(np.abs(res["y_resid"])) < 1e-8
+
+    def test_gaussian_filter_series_constant(self):
+        t = np.arange(100, dtype=float)
+        y = np.ones_like(t) * 5.0
+        y_filt = ts.gaussian_filter_series(t, y, sigma=10.0, cutdist=30.0)
+        assert np.allclose(y_filt, 5.0)
+
+    def test_gaussian_filter_series_smoothing(self):
+        t = np.arange(100, dtype=float)
+        y = np.zeros_like(t)
+        y[50] = 1.0
+        y_filt = ts.gaussian_filter_series(t, y, sigma=5.0, cutdist=15.0)
+        assert y_filt[50] < 1.0 and y_filt[50] > 0.0
+        assert y_filt.sum() == pytest.approx(1.0)
