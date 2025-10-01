@@ -22,7 +22,7 @@ import numpy as np
 
 from .grid_objects import Grid3DObject, Grid3DIceObject
 from ..utils.utils import datetime_to_date_float
-from ..io.io import SHObject
+from ..io.readers import SHObject
 
 __all__ = [
     "year_days",

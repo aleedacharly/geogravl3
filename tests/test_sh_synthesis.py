@@ -7,7 +7,8 @@ import os
 import numpy as np
 from os_l3_publication.config.config import load_configuration
 from os_l3_publication.processing.grid_objects import Grid3DObject
-from os_l3_publication.io.io import read_grid_definition, read_load_love_numbers, read_shnc_coeff_2_SHObject, read_nc
+from os_l3_publication.io.readers import read_grid_definition, \
+    read_load_love_numbers, read_shnc_coeff_2_SHObject, read_nc
 from os_l3_publication.processing.sh_synthesis import sh_synthesis
 from os_l3_publication.utils.utils import datetime_from_nc_time
 from . import path_testdata

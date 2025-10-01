@@ -6,7 +6,7 @@
 import numpy as np
 from .grid_objects import Grid3DObject
 from .legendre import legendre
-from ..io.io import SHObject
+from ..io.readers import SHObject
 from ..utils.utils import get_constant, ellipsoid_radius
 
 

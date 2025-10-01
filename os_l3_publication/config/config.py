@@ -14,7 +14,7 @@ from typing import Any, ClassVar, List, Optional, Dict
 from pydantic import BaseModel, Field, FieldValidationInfo, field_validator, model_validator
 
 from . import path_testdata, path_resources
-from ..io.io import read_mask, read_grid_definition
+from ..io.readers import read_mask, read_grid_definition
 
 
 class OptionalSettings(BaseModel, extra="forbid"):

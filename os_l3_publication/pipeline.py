@@ -14,7 +14,7 @@ from .processing.gia_correction import reduce_gia_model
 from .processing.run_filter import run_filter
 from .processing.timeseries import remove_mean_sh
 from .processing.grid_objects import Grid3DObject, Grid3DIceObject
-from .io.io import read_folder_gfc, read_grid_definition, read_mask, SHObject, read_load_love_numbers
+from .io.readers import read_folder_gfc, read_grid_definition, read_mask, SHObject, read_load_love_numbers
 from .utils.utils import datetime_to_date_float
 # from .utils.utils import create_logger
 from .config.config import Config, check_configuration
