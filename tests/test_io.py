@@ -10,7 +10,7 @@ import datetime as dt
 import numpy as np
 import netCDF4
 import pytest
-import os_l3_publication.io as osio
+import os_l3_publication.io.io as osio
 from os_l3_publication.io.io import SHObject
 from . import path_testdata, path_resources
 
