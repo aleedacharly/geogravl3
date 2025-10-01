@@ -14,6 +14,7 @@ from typing import Any, ClassVar, List, Optional, Dict
 from pydantic import BaseModel, Field, FieldValidationInfo, field_validator, model_validator
 
 from . import path_testdata, path_resources
+from ..io.io import read_mask, read_grid_definition
 
 
 class OptionalSettings(BaseModel, extra="forbid"):
@@ -982,3 +983,36 @@ def load_configuration(*, path: str) -> dict:
     except JSONDecodeError as e:        # pragma: no cover
         raise OSError(f"Failed to load the configuration json file => {e}") from e      # pragma: no cover
     return config
+
+
+def check_configuration(config_dict: Dict):
+    """
+    Check consistency of the config definition prior to further processing.
+
+    Parameters
+    ----------
+    config_dict (dict): dictionary storing the configuration provided by the config file
+
+    """
+    # Check if land_ocean_mask is required, depending on domain
+    # if yes, if its is matching the grid definition in grid
+    if any(domain in config_dict["optional_settings"]['domain'] for domain in ['land', 'ocean']):
+        land_ocean_mask = read_mask(config_dict["optional_settings"]['land_ocean_mask'])
+        grid_definition = read_grid_definition(config_dict["optional_settings"]["grid"])
+        if land_ocean_mask.shape != (grid_definition['xsize'], grid_definition['xsize']):
+            raise ValueError(f"The grid size of the required land-ocean mask"
+                             f" {config_dict["optional_settings"]['land_ocean_mask']} does not match the grid "
+                             f"dimensions for the output provided in {config_dict["optional_settings"]["grid"]}")
+
+    # check if the shape of the optional land-ice mask matches the shape of the land-ocean-mask
+    if config_dict["optional_settings"]['land_ice_mask'] is not None:
+        land_ocean_mask = read_mask(config_dict["optional_settings"]['land_ocean_mask'])
+        land_ice_mask = read_mask(config_dict["optional_settings"]['land_ice_mask'])
+        if land_ocean_mask.shape != land_ice_mask.shape:
+            raise ValueError(f"The grid size of the land-ice mask "
+                             f"{config_dict["optional_settings"]['land_ice_mask']} does not match the grid "
+                             f"size of the land-ocean mask {config_dict["optional_settings"]["land_ocean_mask"]}")
+
+    # Check maxDegree of GIA model against maxDegree, tbd when GIA model input has been clarified
+
+    return
