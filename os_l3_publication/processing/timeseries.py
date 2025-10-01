@@ -20,7 +20,7 @@ import datetime as dt
 
 import numpy as np
 
-from ..datamodels.grid_objects import Grid3DObject, Grid3DIceObject
+from ..datamodels.grids import Grid3DObject, Grid3DIceObject
 from ..datamodels.shc import SHObject
 from ..utils.utils import datetime_to_date_float
 

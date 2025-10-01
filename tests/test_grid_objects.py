@@ -2,7 +2,7 @@ import os
 
 import numpy as np
 
-import os_l3_publication.datamodels.grid_objects as grids
+import os_l3_publication.datamodels.grids as grids
 import pytest
 
 
