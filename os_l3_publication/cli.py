@@ -14,7 +14,7 @@ import json
 from json.decoder import JSONDecodeError
 
 from os_l3_publication import __version__
-from os_l3_publication.config.config import Config, path_testdata
+from os_l3_publication.config import Config, path_testdata
 from os_l3_publication.config.xml_config import load_xml_configuration
 from os_l3_publication.pipeline import run_pipeline
 
