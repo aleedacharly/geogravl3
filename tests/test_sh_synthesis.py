@@ -5,7 +5,7 @@
 import os
 
 import numpy as np
-from os_l3_publication.config.config import load_configuration
+from os_l3_publication.config.config import load_json_configuration
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.io.readers import read_grid_definition, \
     read_load_love_numbers, read_shnc_coeff_2_SHObject, read_nc
@@ -30,7 +30,7 @@ class TestShSynthesis:
             cls.root_path = "../"
 
         cls.config_file = os.path.join(path_testdata, "default_config.json")
-        cls.configuration = load_configuration(path=cls.config_file)
+        cls.configuration = load_json_configuration(path=cls.config_file)
 
         # Set up resources before tests.
         file_name = os.path.join(path_testdata, "gfz06ml2b_gsm_gauss300.sh.nc")

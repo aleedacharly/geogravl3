@@ -957,7 +957,7 @@ class Config(BaseModel):
         return v
 
 
-def load_configuration(*, path: str) -> dict:
+def load_json_configuration(*, path: str) -> dict:
     """
     Load configuration json file.
 

@@ -9,7 +9,7 @@ import unittest
 from copy import deepcopy
 import pytest
 
-from os_l3_publication.config.config import load_configuration, Config
+from os_l3_publication.config.config import load_json_configuration, Config
 from . import path_testdata, path_resources
 
 
@@ -38,10 +38,10 @@ class TestConfig(unittest.TestCase):
             cls.root_path = "../"
 
         cls.config_file = os.path.join(path_testdata, "default_config.json")
-        cls.configuration = load_configuration(path=cls.config_file)
+        cls.configuration = load_json_configuration(path=cls.config_file)
 
         cls.config_file_minimum = os.path.join(path_testdata, "minimum_config.json")
-        cls.configuration_minimum = load_configuration(path=cls.config_file_minimum)
+        cls.configuration_minimum = load_json_configuration(path=cls.config_file_minimum)
 
         cls.configuration['default_settings']['output_folder'] = (
             os.path.abspath(os.path.join(cls.root_path, "tests/temp_results")))
