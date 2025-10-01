@@ -8,7 +8,7 @@ from typing import Union, Tuple, Optional
 import numpy as np
 
 from .timeseries import apply_harmonic_components_grid, FitConfig, gaussian_filter_grid
-from ..datamodels.grid_objects import Grid2DObject, Grid3DObject, Grid3DIceObject
+from ..datamodels.grids import Grid2DObject, Grid3DObject, Grid3DIceObject
 from ..utils.utils import get_constant
 from ..io.readers import read_mask, read_nc
 from ..datamodels.shc import SHObject
