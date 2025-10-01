@@ -13,9 +13,7 @@ from typing import Any, ClassVar, List, Optional, Dict
 
 from pydantic import BaseModel, Field, FieldValidationInfo, field_validator, model_validator
 
-
-path_resources = os.path.abspath(os.path.join(os.path.dirname(__file__), "resources"))
-path_testdata = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "tests", "test_data"))
+from . import path_testdata, path_resources
 
 
 class OptionalSettings(BaseModel, extra="forbid"):
