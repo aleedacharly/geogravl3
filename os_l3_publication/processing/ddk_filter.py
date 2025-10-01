@@ -8,7 +8,7 @@
 from typing import List, Dict, Any
 import numpy as np
 
-from ..io.io import SHObject
+from ..io.readers import SHObject
 
 
 # --- Helper: extract a weight block from file data ---

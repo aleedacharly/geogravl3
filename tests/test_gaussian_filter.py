@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from os_l3_publication.processing.gaussian_filter import filt_gaussian
-from os_l3_publication.io.io import read_shnc_coeff_2_SHObject
+from os_l3_publication.io.readers import read_shnc_coeff_2_SHObject
 from os_l3_publication.processing.run_filter import run_gauss_filter
 from . import path_testdata
 

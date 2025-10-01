@@ -13,7 +13,7 @@ import pytest
 from os_l3_publication.processing import timeseries as ts
 from os_l3_publication.processing.grid_objects import Grid3DObject
 from os_l3_publication.utils.utils import datetime_to_date_float
-from os_l3_publication.io.io import SHObject
+from os_l3_publication.io.readers import SHObject
 
 
 class TestTimeseries:

@@ -13,7 +13,7 @@ from typing import List
 
 from .ddk_filter import filt_ddk
 from .gaussian_filter import filt_gaussian
-from ..io.io import SHObject
+from ..io.readers import SHObject
 from ..config.config import path_resources
 
 

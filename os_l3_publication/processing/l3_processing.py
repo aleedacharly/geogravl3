@@ -10,7 +10,7 @@ import numpy as np
 from .timeseries import apply_harmonic_components_grid, FitConfig, gaussian_filter_grid
 from .grid_objects import Grid2DObject, Grid3DObject, Grid3DIceObject
 from ..utils.utils import get_constant
-from ..io.io import read_mask, SHObject, read_nc
+from ..io.readers import read_mask, SHObject, read_nc
 
 
 def prepare_land_ocean_masks(file_land_ocean_mask: str,

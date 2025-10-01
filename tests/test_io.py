@@ -10,8 +10,9 @@ import datetime as dt
 import numpy as np
 import netCDF4
 import pytest
-import os_l3_publication.io.io as osio
-from os_l3_publication.io.io import SHObject
+import os_l3_publication.io.readers as osio
+import os_l3_publication.io.writers as write_nc
+from os_l3_publication.io.readers import SHObject
 from . import path_testdata, path_resources
 
 
@@ -125,7 +126,7 @@ class TestIO:
         variable_dimensions = [["dim1", "dim2"], ["dim1", "dim2"]]
 
         # Execute the method with test parameters
-        osio.write_nc(
+        write_nc(
             filename=filename, dimensions=dimensions, dimension_names=dimension_names,
             dimension_units=dimension_units, variables=variables,
             variable_names=variable_names, variable_units=variable_units,
@@ -177,7 +178,7 @@ class TestIO:
 
         # Execute the function
         with pytest.raises(ValueError):
-            osio.write_nc(
+            write_nc(
                 filename=filename, dimensions=dimensions, dimension_names=dimension_names,
                 dimension_units=dimension_units, variables=variables,
                 variable_names=variable_names, variable_units=variable_units,
