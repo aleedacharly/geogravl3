@@ -11,8 +11,10 @@ from typing import Any, ClassVar, List, Optional, Dict
 
 from pydantic import BaseModel, Field, FieldValidationInfo, field_validator, model_validator
 
-from . import path_testdata, path_resources
 from ..io.readers import read_mask, read_grid_definition
+from .json_config import load_json_configuration
+from .xml_config import load_xml_configuration
+from . import path_testdata, path_resources
 
 
 class DefaultSettings(BaseModel, extra="forbid"):
@@ -953,6 +955,35 @@ class Config(BaseModel):
             raise ValueError("For ice domain, sensitivity kernel antarctica and greenland must be provided")
 
         return v
+
+
+def load_configuration(path_config: str) -> dict:
+    """
+    Load configuration file in json or xml format.
+
+    Parameters
+    ----------
+    path_config : str
+        Path to the configuration file (JSON or XML format).
+
+    Returns
+    -------
+    : dict
+        A dictionary containing configurations.
+
+    Raises
+    ------
+    OSError
+        Failed to load the configuration file.
+    ValueError
+        If the configuration file is neither a json nor an xml file.
+    """
+    if path_config.endswith(".json"):
+        return load_json_configuration(path_config)
+    elif path_config.endswith(".xml"):
+        return load_xml_configuration(path_config)
+    else:
+        raise ValueError(f"Config file {path_config} is neither a json nor an xml file.")
 
 
 def check_configuration(config_dict: Dict):
