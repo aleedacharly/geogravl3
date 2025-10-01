@@ -11,7 +11,7 @@ import numpy as np
 import datetime as dt
 
 import os_l3_publication.processing.l3_processing as l3
-import os_l3_publication.io.readers as osio
+import os_l3_publication.io.readers as rd
 from os_l3_publication.datamodels.shc import SHObject
 from . import path_testdata, path_resources
 
@@ -106,15 +106,15 @@ class TestL3Processing:
     def test_im_processing(self):
 
         input_file = os.path.join(path_testdata, 'GRAVIS-2B_GFZOP_0603_NFIL_0004.sh.nc')
-        input_shc = osio.read_shnc_coeff_2_SHObject(input_file, 'SHM')
+        input_shc = rd.read_shnc_coeff_2_SHObject(input_file, 'SHM')
 
         ref_output_filename = os.path.join(path_testdata, 'GIS_grid.nc')
-        ref_output_nc = osio.read_nc(ref_output_filename)
+        ref_output_nc = rd.read_nc(ref_output_filename)
 
         # read sensitivity kernel
         filename_sens_kernel = os.path.join(path_resources, "Sensitivity_Kernels", "Eta_and_grid_information_GIS.nc")
         filenname_love = os.path.join(path_resources, "love", "Load_Love2_CF.dat")
-        load_love = osio.read_load_love_numbers(filenname_love)
+        load_love = rd.read_load_love_numbers(filenname_love)
         output_ice, output_ice_std = l3.im_processing(input_shc, filename_sens_kernel, load_love)
 
         assert np.allclose(ref_output_nc['dm']['value'], output_ice.grid, equal_nan=True)
