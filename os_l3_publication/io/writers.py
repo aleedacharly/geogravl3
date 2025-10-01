@@ -9,13 +9,13 @@ from netCDF4 import Dataset
 
 def write_nc(
     filename: str,
-    dimensions: [np.ndarray],
-    dimension_names: [str],
-    dimension_units: [str],
-    variables: [np.ndarray],
-    variable_names: [str],
-    variable_units: [str],
-    variable_dimensions: [[str]],
+    dimensions: list[np.ndarray],
+    dimension_names: list[str],
+    dimension_units: list[str],
+    variables: list[np.ndarray],
+    variable_names: list[str],
+    variable_units: list[str],
+    variable_dimensions: list[list[str]],
 ) -> None:
     """
     Save any generic netcdf file.
