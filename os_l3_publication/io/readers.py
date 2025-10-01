@@ -13,56 +13,8 @@ import numpy as np
 from netCDF4 import Dataset
 
 from ..datamodels.grid_objects import Grid2DObject
+from ..datamodels.shc import SHObject
 from ..utils.utils import datetime_from_nc_time
-
-
-class SHObject:
-    """
-    Represents spherical harmonic coefficients and associated metadata.
-
-    Attributes
-    ----------
-    date : dt.date
-        The date corresponding to the data, derived from the file header.
-    cnm : np.ndarray
-        A 2D array containing the C_nm coefficients (cosine terms).
-    snm : np.ndarray
-        A 2D array containing the S_nm coefficients (sine terms).
-    """
-
-    def __init__(self, date: dt.date, cnm: np.ndarray, snm: np.ndarray):
-        """
-        Initialize an SHObject instance with spherical harmonic coefficients and metadata.
-
-        Args:
-            date (dt.date): The date corresponding to the data, typically derived from the file header.
-            cnm (np.ndarray): A 2D array containing the C_nm coefficients (cosine terms).
-            snm (np.ndarray): A 2D array containing the S_nm coefficients (sine terms).
-
-        Attributes:
-            date (dt.date): The date of the data.
-            cnm (np.ndarray): The cosine terms of the spherical harmonic coefficients.
-            snm (np.ndarray): The sine terms of the spherical harmonic coefficients.
-
-        Raises:
-            ValueError: If the dimensions are not fitting together
-        """
-        if cnm.shape != snm.shape:
-            raise ValueError("cnm and snm do not have the same dimensions")
-
-        self.date = date
-        self.cnm = cnm
-        self.snm = snm
-
-    def get_max_degree(self) -> int:
-        """
-        Return the maximum degree and order of the stored cnm/snm.
-
-        Returns
-        -------
-        max_degree (int): taken from shape of cnm
-        """
-        return int(self.cnm.shape[0] - 1)
 
 
 def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> list[SHObject]:
