@@ -13,7 +13,7 @@ import pytest
 
 from os_l3_publication.datamodels.shc import SHObject
 import os_l3_publication.io.readers as osio
-import os_l3_publication.io.writers as write_nc
+from os_l3_publication.io.writers import write_nc
 from . import path_testdata, path_resources
 
 
