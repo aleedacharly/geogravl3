@@ -6,7 +6,7 @@
 import numpy as np
 
 from ..datamodels.grid_objects import Grid3DObject
-from ..io.readers import SHObject
+from ..datamodels.shc import SHObject
 from ..utils.utils import get_constant, ellipsoid_radius
 from .legendre import legendre
 

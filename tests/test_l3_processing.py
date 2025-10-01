@@ -12,7 +12,7 @@ import datetime as dt
 
 import os_l3_publication.processing.l3_processing as l3
 import os_l3_publication.io.readers as osio
-from os_l3_publication.io.readers import SHObject
+from os_l3_publication.datamodels.shc import SHObject
 from . import path_testdata, path_resources
 
 

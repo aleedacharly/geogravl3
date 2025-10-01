@@ -11,10 +11,10 @@ import re
 from pathlib import Path
 from typing import List
 
+from ..datamodels.shc import SHObject
+from ..config.config import path_resources
 from .ddk_filter import filt_ddk
 from .gaussian_filter import filt_gaussian
-from ..io.readers import SHObject
-from ..config.config import path_resources
 
 
 def run_filter(filter_name: str, input_shc: List[SHObject], lmax: int) -> List[SHObject]:

@@ -10,9 +10,11 @@ import datetime as dt
 import numpy as np
 import netCDF4
 import pytest
+
+import os_l3_publication.datamodels.shc
+from os_l3_publication.datamodels.shc import SHObject
 import os_l3_publication.io.readers as osio
 import os_l3_publication.io.writers as write_nc
-from os_l3_publication.io.readers import SHObject
 from . import path_testdata, path_resources
 
 
@@ -83,7 +85,7 @@ class TestIO:
         file_name = os.path.join(folder_name, "GSM-2_2018152-2018181_GRFO_GFZOP_BB01_0601.gfc")
 
         sh_object = osio.read_gfc(file_name)
-        assert isinstance(sh_object, osio.SHObject)
+        assert isinstance(sh_object, os_l3_publication.datamodels.shc.SHObject)
         assert sh_object.date == dt.datetime(2018, 6, 15, 12, 0)
         assert sh_object.cnm.shape == (97, 97)
         assert sh_object.snm.shape == (97, 97)
@@ -95,7 +97,7 @@ class TestIO:
 
         file_name = os.path.join(path_resources, 'gia', 'ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc')
         sh_object = osio.read_gfc(file_name, max_degree=None)
-        assert isinstance(sh_object, osio.SHObject)
+        assert isinstance(sh_object, os_l3_publication.datamodels.shc.SHObject)
         assert sh_object.date == dt.datetime(2010, 1, 1, 0, 0)
         assert sh_object.cnm.shape == (257, 257)
         assert sh_object.snm.shape == (257, 257)

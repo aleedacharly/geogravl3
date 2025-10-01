@@ -20,9 +20,9 @@ import datetime as dt
 
 import numpy as np
 
-from os_l3_publication.datamodels.grid_objects import Grid3DObject, Grid3DIceObject
+from ..datamodels.grid_objects import Grid3DObject, Grid3DIceObject
+from ..datamodels.shc import SHObject
 from ..utils.utils import datetime_to_date_float
-from ..io.readers import SHObject
 
 __all__ = [
     "year_days",
