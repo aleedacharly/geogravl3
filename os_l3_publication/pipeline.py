@@ -8,16 +8,16 @@
 from typing import Dict, Union, List
 import numpy as np
 
-from .l3_processing import tws_processing, prepare_land_ocean_masks, im_processing
-from .sh_synthesis import sh_synthesis
-from .gia_correction import reduce_gia_model
+from os_l3_publication.processing.l3_processing import tws_processing, prepare_land_ocean_masks, im_processing
+from os_l3_publication.processing.sh_synthesis import sh_synthesis
+from os_l3_publication.processing.gia_correction import reduce_gia_model
 from .io import read_folder_gfc, read_grid_definition, read_mask, SHObject, read_load_love_numbers
-from .run_filter import run_filter
-from .timeseries import remove_mean_sh
+from os_l3_publication.processing.run_filter import run_filter
+from os_l3_publication.processing.timeseries import remove_mean_sh
 from .utils import datetime_to_date_float
 # from .utils import create_logger
 from .config import Config
-from .grid_objects import Grid3DObject, Grid3DIceObject
+from os_l3_publication.processing.grid_objects import Grid3DObject, Grid3DIceObject
 
 
 class ResultObjects:

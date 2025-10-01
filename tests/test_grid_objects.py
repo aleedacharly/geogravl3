@@ -2,7 +2,7 @@ import os
 
 import numpy as np
 
-import os_l3_publication.grid_objects as grids
+import os_l3_publication.processing.grid_objects as grids
 import pytest
 
 

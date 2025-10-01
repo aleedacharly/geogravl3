@@ -13,8 +13,8 @@ from typing import List
 
 from .ddk_filter import filt_ddk
 from .gaussian_filter import filt_gaussian
-from .io import SHObject
-from .config import path_resources
+from os_l3_publication.io import SHObject
+from os_l3_publication.config import path_resources
 
 
 def run_filter(filter_name: str, input_shc: List[SHObject], lmax: int) -> List[SHObject]:

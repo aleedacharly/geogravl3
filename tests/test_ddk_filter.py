@@ -11,9 +11,9 @@ import numpy as np
 import pytest
 import datetime as dt
 
-from os_l3_publication.ddk_filter import filt_ddk, _extract_block
+from os_l3_publication.processing.ddk_filter import filt_ddk, _extract_block
 from os_l3_publication.io import read_shnc_coeff_2_SHObject, SHObject
-from os_l3_publication.run_filter import run_ddk_filter
+from os_l3_publication.processing.run_filter import run_ddk_filter
 from . import path_testdata
 
 
