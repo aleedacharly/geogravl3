@@ -12,7 +12,7 @@ from typing import Union, Tuple, List
 import numpy as np
 from netCDF4 import Dataset
 
-from ..processing.grid_objects import Grid2DObject
+from ..datamodels.grid_objects import Grid2DObject
 from ..utils.utils import datetime_from_nc_time
 
 
