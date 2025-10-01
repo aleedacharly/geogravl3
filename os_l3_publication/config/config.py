@@ -15,6 +15,78 @@ from . import path_testdata, path_resources
 from ..io.readers import read_mask, read_grid_definition
 
 
+class DefaultSettings(BaseModel, extra="forbid"):
+    """Template for necessary settings in config file."""
+
+    input_folder: str = Field(title="Location of the input folder.", description="The Folder of the SH coefficients.")
+
+    output_folder: str = Field(
+        title="Location of the output directory.", description="Define folder where all output data should be stored."
+    )
+
+    @field_validator("input_folder")
+    def check_input_folder(cls, v: str) -> str:  # noqa: N805
+        """
+        Validate that a folder path is defined and is not an empty string and contains data files.
+
+        If the folder path is relative, it will be converted to an absolute path.
+
+        Parameters
+        ----------
+        v : str
+            The folder path to validate.
+
+        Returns
+        -------
+        str
+            The validated folder path, converted to an absolute path if it was relative.
+
+        Raises
+        ------
+        ValueError
+            If the folder path is an empty string.
+        """
+        if v == "":
+            raise ValueError("Empty string is not allowed.")
+        if not os.path.isabs(v) and v.startswith("tests"):
+            v = os.path.abspath(os.path.join(path_testdata, '..', '..', v))
+        if os.path.isdir(v):
+            # check files in the directory
+            gfc_files = [file for file in os.listdir(v) if file.endswith(".gfc")]
+            if not gfc_files:
+                raise ValueError("The directory does not contain valid data files.")
+
+        return v
+
+    @field_validator("output_folder")
+    def check_output_folder(cls, v: str) -> str:  # noqa: N805
+        """
+        Validate that a folder path is defined and is not an empty string.
+
+        If the folder path is relative, it will be converted to an absolute path.
+
+        Parameters
+        ----------
+        v : str
+            The folder path to validate.
+
+        Returns
+        -------
+        str
+            The validated folder path, converted to an absolute path if it was relative.
+
+        Raises
+        ------
+        ValueError
+            If the folder path is an empty string.
+        """
+        if v == "":
+            raise ValueError("Empty string is not allowed.")
+        if not os.path.isabs(v) and v.startswith("tests"):
+            v = os.path.abspath(os.path.join(path_testdata, '..', '..', v))
+        return v
+
+
 class OptionalSettings(BaseModel, extra="forbid"):
     """Template for optional settings in config file."""
 
@@ -838,78 +910,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
         """
         if v not in ["DEBUG", "INFO", "WARN", "ERROR"]:
             raise ValueError("Logging level, it should be one of: DEBUG, INFO, WARN, or ERROR.")
-        return v
-
-
-class DefaultSettings(BaseModel, extra="forbid"):
-    """Template for necessary settings in config file."""
-
-    input_folder: str = Field(title="Location of the input folder.", description="The Folder of the SH coefficients.")
-
-    output_folder: str = Field(
-        title="Location of the output directory.", description="Define folder where all output data should be stored."
-    )
-
-    @field_validator("input_folder")
-    def check_input_folder(cls, v: str) -> str:  # noqa: N805
-        """
-        Validate that a folder path is defined and is not an empty string and contains data files.
-
-        If the folder path is relative, it will be converted to an absolute path.
-
-        Parameters
-        ----------
-        v : str
-            The folder path to validate.
-
-        Returns
-        -------
-        str
-            The validated folder path, converted to an absolute path if it was relative.
-
-        Raises
-        ------
-        ValueError
-            If the folder path is an empty string.
-        """
-        if v == "":
-            raise ValueError("Empty string is not allowed.")
-        if not os.path.isabs(v) and v.startswith("tests"):
-            v = os.path.abspath(os.path.join(path_testdata, '..', '..', v))
-        if os.path.isdir(v):
-            # check files in the directory
-            gfc_files = [file for file in os.listdir(v) if file.endswith(".gfc")]
-            if not gfc_files:
-                raise ValueError("The directory does not contain valid data files.")
-
-        return v
-
-    @field_validator("output_folder")
-    def check_output_folder(cls, v: str) -> str:  # noqa: N805
-        """
-        Validate that a folder path is defined and is not an empty string.
-
-        If the folder path is relative, it will be converted to an absolute path.
-
-        Parameters
-        ----------
-        v : str
-            The folder path to validate.
-
-        Returns
-        -------
-        str
-            The validated folder path, converted to an absolute path if it was relative.
-
-        Raises
-        ------
-        ValueError
-            If the folder path is an empty string.
-        """
-        if v == "":
-            raise ValueError("Empty string is not allowed.")
-        if not os.path.isabs(v) and v.startswith("tests"):
-            v = os.path.abspath(os.path.join(path_testdata, '..', '..', v))
         return v
 
 
