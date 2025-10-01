@@ -9,7 +9,7 @@ import unittest
 from copy import deepcopy
 import pytest
 
-from os_l3_publication.config import load_configuration, Config
+from os_l3_publication.config.config import load_configuration, Config
 from . import path_testdata, path_resources
 
 

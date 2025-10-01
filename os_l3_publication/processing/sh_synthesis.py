@@ -5,9 +5,9 @@
 
 import numpy as np
 from .grid_objects import Grid3DObject
-from os_l3_publication.io import SHObject
 from .legendre import legendre
-from os_l3_publication.utils import get_constant, ellipsoid_radius
+from ..io.io import SHObject
+from ..utils.utils import get_constant, ellipsoid_radius
 
 
 def sh_synthesis(

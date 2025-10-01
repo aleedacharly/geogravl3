@@ -11,8 +11,8 @@ import numpy as np
 import datetime as dt
 
 import os_l3_publication.processing.l3_processing as l3
-import os_l3_publication.io as osio
-from os_l3_publication.io import SHObject
+import os_l3_publication.io.io as osio
+from os_l3_publication.io.io import SHObject
 from . import path_testdata, path_resources
 
 

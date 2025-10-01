@@ -12,8 +12,8 @@ import pytest
 
 from os_l3_publication.processing import timeseries as ts
 from os_l3_publication.processing.grid_objects import Grid3DObject
-from os_l3_publication.utils import datetime_to_date_float
-from os_l3_publication.io import SHObject
+from os_l3_publication.utils.utils import datetime_to_date_float
+from os_l3_publication.io.io import SHObject
 
 
 class TestTimeseries:

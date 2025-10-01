@@ -3,7 +3,7 @@ import os
 import numpy as np
 
 from os_l3_publication.processing.gia_correction import get_gia_model, reduce_gia_model
-from os_l3_publication.io import read_shnc_coeff_2_SHObject
+from os_l3_publication.io.io import read_shnc_coeff_2_SHObject
 from . import path_testdata, path_resources
 
 

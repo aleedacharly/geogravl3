@@ -10,8 +10,12 @@ import tempfile
 
 import numpy as np
 import pytest
-from os_l3_publication.processing.ddk_filter import unpack_blocks, _decode_str, \
-    _unpack_symmetric, read_BIN
+from os_l3_publication.processing.ddk_filter import (
+    unpack_blocks,
+    _decode_str,
+    _unpack_symmetric,
+    read_BIN
+)
 
 
 class TestReadBin:
