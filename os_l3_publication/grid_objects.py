@@ -228,3 +228,141 @@ class Grid3DObject(GridBase):
         int: lengths of time array
         """
         return self.dates.shape[0]
+
+
+class Grid3DIceObject():
+    """
+    Represents 3D grids and associated coordinates.
+
+    Attributes
+    ----------
+    grid : np.ndarray
+        A 3D array containing the grid [t x n x m].
+    dates : np.ndarray
+        A 1D array containing the dates, as datetime.date objects, corresponding to the data [t].
+    x: : np.ndarray
+        A 1D array containing the x coordinates  of the polar stereographic projection [m].
+    y: : np.ndarray
+        A 1D array containing the y coordinates  of the polar stereographic projection [n].
+    lon : np.ndarray
+        A 2D array containing the longitude coordinates of the grid [n x m].
+    lat : np.ndarray
+        A 2D array containing the latitude coordinates of the grid [n x m].
+    projection: dict
+        A dictionary containing the polar stereographic projection parameter in .
+    """
+
+    def __init__(self, grid: np.ndarray,
+                 dates: np.ndarray,
+                 x: np.ndarray,
+                 y: np.ndarray,
+                 lon: np.ndarray,
+                 lat: np.ndarray,
+                 projection: dict) -> None:
+        """
+        Initialize an Grid3DIceObject instance with grid, coordinates (x, y, lon, lat), dates, and projection info.
+
+        Args:
+            grid (dt.date): A 3D array containing the grid [t x n x m].
+            dates (np.ndarray): A 1D array containing the dates of the grid in datetime.date format[t].
+            x (np.ndarray): A 1D array containing the x coordinates [m].
+            y (np.ndarray): A 1D array containing the y coordinates [n].
+            lon (np.ndarray): A 2D array containing the longitude coordinates of the grid [n x m].
+            lat (np.ndarray): A 2D array containing the latitude coordinates of the grid [n x m]
+            projection (dict): Dictionary storing projection parameters
+
+        Raises:
+            ValueError: If the dimensions are not fitting together
+        """
+        self.grid = grid
+        self.dates = dates
+        self.x = x
+        self.y = y
+        self.lon = lon
+        self.lat = lat
+        self.projection = projection
+
+        # Validate x,y dimensions
+        if grid.shape[-1] != x.shape[0] or grid.shape[-2] != y.shape[0]:
+            raise ValueError(
+                f"Grid shape {grid.shape} does not match "
+                f"y ({y.shape[0]}) and x ({x.shape[0]}) lengths"
+            )
+        if grid.shape[0] != dates.shape[0]:
+            raise ValueError(
+                f"Time dimension mismatch: grid time={grid.shape[0]}, dates={dates.shape[0]}"
+            )
+        if grid.shape[1::] != lon.shape or grid.shape[1::] != lat.shape:
+            raise ValueError(
+                f"Grid shape {grid.shape} does not match "
+                f"lon ({lon.shape}) and lat ({lat.shape[0]}) shapes"
+            )
+
+    # Extra comparison for time dimension
+    def same_time(self, other: "Grid3DIceObject") -> bool:
+        """
+        Compare if two 3D grids have the same time coordinates.
+
+        Returns
+        -------
+        Bool: True if same time array, False else
+        """
+        return np.array_equal(self.dates, other.dates)
+
+    def same_grid(self, other: "Grid3DIceObject") -> bool:
+        """
+        Compare if two 3D grids have the same coordinates in all dimensions(lat, lon, time).
+
+        Returns
+        -------
+        Bool: True if same dimension, False else
+        """
+        return (
+            np.array_equal(self.x, other.x)
+            and np.array_equal(self.y, other.y)
+            and np.array_equal(self.dates, other.dates)
+        )
+
+    @property
+    def ntime(self) -> int:
+        """
+        Length of time array.
+
+        Returns
+        -------
+        int: lengths of time array
+        """
+        return self.dates.shape[0]
+
+    @property
+    def ny(self) -> int:
+        """
+        Length of latitude array.
+
+        Returns
+        -------
+        int: lengths of latitude array
+        """
+        return self.y.shape[0]
+
+    @property
+    def nx(self) -> int:
+        """
+        Length of longitude array.
+
+        Returns
+        -------
+        int: lengths of x array
+        """
+        return self.x.shape[0]
+
+    @property
+    def shape(self) -> tuple[int, ...]:
+        """
+        Shape of grid in x and y dimension.
+
+        Returns
+        -------
+        tuple(int,int): (lengths of y array, lengths of x array)
+        """
+        return self.grid.shape

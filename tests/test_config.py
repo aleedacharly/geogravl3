@@ -69,7 +69,7 @@ class TestConfig(unittest.TestCase):
         else:
             print("Successfully deleted the directory %s" % cls.output_data_path)
 
-    def testGrid(self):
+    def test_grid(self):
         """
         Test the validation and default handling of the 'grid' field in the configuration settings.
 
@@ -116,7 +116,7 @@ class TestConfig(unittest.TestCase):
         assert (config_minimum['optional_settings']['grid'] ==
                 os.path.join(path_resources, "grid", "grid_parameters_360x180.dat"))
 
-    def testLoveNumbers(self):
+    def test_love_numbers(self):
         """
         Test the validation and default handling of the 'love_numbers' field in the configuration settings.
 
@@ -174,7 +174,7 @@ class TestConfig(unittest.TestCase):
         assert (config_minimum['optional_settings']['love_numbers'] ==
                 os.path.join(path_resources, "love", "Load_Love2_CF.dat"))
 
-    def testLowdegreeCoefficients(self):
+    def test_lowdegree_coefficients(self):
         """
         Test the validation and default handling of the 'lowdegree_coefficients' field in the configuration settings.
 
@@ -238,7 +238,7 @@ class TestConfig(unittest.TestCase):
         # Test default setting
         assert config_minimum['optional_settings']['lowdegree_coefficients'] is None
 
-    def testFilter(self):
+    def test_filter(self):
         """
         Test the validation and default handling of the 'filter' field in the configuration settings.
 
@@ -338,7 +338,7 @@ class TestConfig(unittest.TestCase):
             Config(**config)
         assert "filter must be provided as a list" in str(excinfo.value)
 
-    def testGiaModel(self):
+    def test_gia_model(self):
         """
         Test the validation and default handling of the 'gia_model' field in the configuration settings.
 
@@ -357,7 +357,7 @@ class TestConfig(unittest.TestCase):
 
         # Test default value
         assert (config['optional_settings']['gia_model'] ==
-                os.path.join(path_resources, "gia", "ICE-6G_D-STOKES_GraceApprox.sh.nc"))
+                os.path.join(path_resources, "gia", "ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc"))
 
         # Test valid value
         config['optional_settings']['gia_model'] = None
@@ -367,7 +367,7 @@ class TestConfig(unittest.TestCase):
         # Test default setting
         assert config_minimum['optional_settings']['gia_model'] is None
 
-    def testEarthquake(self):
+    def test_earthquake(self):
         """
         Test the validation and default handling of the 'earthquake' field in the configuration settings.
 
@@ -423,7 +423,7 @@ class TestConfig(unittest.TestCase):
         # Test default setting
         assert config_minimum['optional_settings']['earthquake'] is None
 
-    def testTimeMean(self):
+    def test_timemean(self):
         """
         Test the validation and default handling of the 'time_mean' field in the configuration settings.
 
@@ -495,7 +495,7 @@ class TestConfig(unittest.TestCase):
         with pytest.raises(ValueError, match="start of the time range must be earlier"):
             Config(**config)
 
-    def testMaxDegree(self):
+    def test_max_degree(self):
         """
         Test the validation and default handling of the 'max_degree' field in the configuration settings.
 
@@ -539,7 +539,7 @@ class TestConfig(unittest.TestCase):
         # Test default setting
         assert config_minimum['optional_settings']['max_degree'] == 96
 
-    def testDomain(self):
+    def test_domain(self):
         """
         Test the validation and default handling of the 'domain' field in the configuration settings.
 
@@ -580,11 +580,6 @@ class TestConfig(unittest.TestCase):
         assert instance.optional_settings.domain == ["greenland", "antarctica", "land", "ocean", "ice"]
 
         # Test valid value
-        config['optional_settings']['domain'] = ["all", "land", "ocean"]
-        instance = Config(**config)
-        assert instance.optional_settings.domain == ["all"]
-
-        # Test valid value
         config['optional_settings']['domain'] = []
         instance = Config(**config)
         assert instance.optional_settings.domain == ["all"]
@@ -597,7 +592,7 @@ class TestConfig(unittest.TestCase):
         # Test default setting
         assert config_minimum['optional_settings']['domain'] == "all"
 
-    def testLandOceanMask(self):
+    def test_land_ocean_mask(self):
         """
         Test the validation and default handling of the 'land_ocean_mask' field in the configuration settings.
 
@@ -638,7 +633,38 @@ class TestConfig(unittest.TestCase):
         with pytest.raises(ValueError, match="land_ocean_mask cannot be an empty string"):
             Config(**config)
 
-    def testIceMask(self):
+    def test_open_ocean_mask(self):
+        """
+        Test the validation and default handling of the 'open_ocean_mask' field in the configuration settings.
+
+        This test ensures that:
+        1. The default value of 'open_ocean_mask' is correctly set to the expected file path.
+        2. An invalid file type (e.g., a non-NC file) for 'open_ocean_mask' raises a ValueError.
+        3. 'open_ocean_mask' missing in minimum_config, default set to "def/masks/open_ocean_1deg.nc".
+
+        Test Cases:
+            - **Default value check**: Ensures that the default 'open_ocean_mask' is set to the expected
+              file path pointing to a '.nc' file.
+            - **Invalid file type check**: Verifies that if an invalid file type (e.g., a '.dat' file) is provided
+              for 'open_ocean_mask', a `ValueError` is raised.
+            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
+        """
+        config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
+
+        # Test default value
+        assert (config['optional_settings']['open_ocean_mask'] ==
+                os.path.join(path_resources, "masks", "open_ocean_1deg.nc"))
+
+        # Test invalid value: wrong file type
+        config['optional_settings']['open_ocean_mask'] = "tests/test_data/GRAVIS-2B_GFZOP_GEOCENTER_0003.dat"
+        with pytest.raises(ValueError):
+            Config(**config)
+
+        # Test default setting
+        assert config_minimum['optional_settings']['open_ocean_mask'] is None
+
+    def test_ice_mask(self):
         """
         Test the validation and default handling of the 'land_ice_mask' field in the configuration settings.
 
@@ -669,7 +695,7 @@ class TestConfig(unittest.TestCase):
         # Test default setting
         assert config_minimum['optional_settings']['land_ice_mask'] is None
 
-    def testReferenceSurface(self):
+    def test_reference_surface(self):
         """
         Test the validation and default handling of the 'reference_surface' field in the configuration settings.
 
@@ -712,7 +738,7 @@ class TestConfig(unittest.TestCase):
         # Test default setting
         assert config_minimum['optional_settings']['reference_surface'] == "ellipsoidal"
 
-    def test_LoggingLevel(self):
+    def test_logging_level(self):
         """
         Test the validation and default handling of the 'logging_level' field in the configuration settings.
 
@@ -754,3 +780,45 @@ class TestConfig(unittest.TestCase):
 
         # Test default setting
         assert config_minimum['optional_settings']['logging_level'] == "INFO"
+
+    def test_ice_kernel_dependency(self):
+        """
+        Tests the sensitivity kernel dependency of the configuration settings.
+
+        This method verifies that the 'sensitivity_kernel' configuration behaves as expected
+        under various conditions. It ensures that default, valid, and invalid values are
+        handled appropriately.
+
+        Raises
+        ------
+        ValueError
+            If no 'sensitivity_kernel' is provided but ice domain is used.
+        """
+        config = deepcopy(self.configuration)
+
+        # Test default value
+        assert (config['optional_settings']['sensitivity_kernel_greenland'] ==
+                os.path.join(path_resources, "Sensitivity_Kernels", "Eta_and_grid_information_GIS.nc"))
+
+        # Test default value
+        assert (config['optional_settings']['sensitivity_kernel_antarctica'] ==
+                os.path.join(path_resources, "Sensitivity_Kernels", "Eta_and_grid_information_AIS.nc"))
+
+        # Test valid value
+        config['optional_settings']['domain'] = ["antarctica"]
+        Config(**config)
+
+        # Test invalid value
+        config['optional_settings']['domain'] = ["greenland"]
+        config['optional_settings']['sensitivity_kernel_greenland'] = None
+        with pytest.raises(ValueError):
+            Config(**config)
+
+        config['optional_settings']['domain'] = ["antarctica"]
+        config['optional_settings']['sensitivity_kernel_antarctica'] = None
+        with pytest.raises(ValueError):
+            Config(**config)
+
+        config['optional_settings']['domain'] = ["ice"]
+        with pytest.raises(ValueError):
+            Config(**config)

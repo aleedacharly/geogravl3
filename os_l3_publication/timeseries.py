@@ -10,6 +10,7 @@ It supports both windowed fits (populate results only inside the fit window) and
 full-apply behavior (fit on a window and evaluate over the full time axis).
 """
 
+
 from __future__ import annotations
 
 import copy
@@ -19,7 +20,7 @@ import datetime as dt
 
 import numpy as np
 
-from .grid_objects import Grid3DObject
+from .grid_objects import Grid3DObject, Grid3DIceObject
 from .utils import datetime_to_date_float
 from .io import SHObject
 
@@ -36,6 +37,9 @@ __all__ = [
     "remove_mean",
     "remove_mean_grid",
     "remove_mean_sh",
+    "gaussian_filter_series",
+    "gaussian_filter_grid",
+    "gaussian_filter_sh",
 ]
 
 year_days = 365.2422
@@ -49,16 +53,36 @@ twopi = 2.0 * np.pi
 
 @dataclass
 class FitConfig:
-    """Flags to include or exclude deterministic components."""
+    """Flags to include or exclude deterministic components.
+
+    Parameters
+    ----------
+    include_mean : bool, default=True
+        Constant offset term.
+    trend : bool, default=True
+        Linear trend term.
+    annual : bool, default=True
+        Annual cosine and sine harmonics.
+    semiannual : bool, default=True
+        Semiannual cosine and sine harmonics.
+    quadratic : bool, default=False
+        Quadratic trend term (years²/2).
+    period161_cos : bool, default=False
+        Cosine harmonic with 161-day period.
+    period161_sin : bool, default=False
+        Sine harmonic with 161-day period.
+    """
 
     include_mean: bool = True
     trend: bool = True
     annual: bool = True
     semiannual: bool = True
+    quadratic: bool = False
+    period161_cos: bool = False
+    period161_sin: bool = False
 
 
 def _num_params(cfg: FitConfig) -> int:
-    """Return the number of parameters implied by the configuration."""
     p = 0
     if cfg.include_mean:
         p += 1
@@ -68,6 +92,12 @@ def _num_params(cfg: FitConfig) -> int:
         p += 2
     if cfg.semiannual:
         p += 2
+    if cfg.quadratic:
+        p += 1
+    if cfg.period161_cos:
+        p += 1
+    if cfg.period161_sin:
+        p += 1
     return p
 
 
@@ -106,6 +136,11 @@ def _design_matrix(
             t_center = float(np.nanmean(t))
         cols.append(t - t_center)
 
+    if cfg.quadratic:
+        if t_center is None or not np.isfinite(t_center):
+            t_center = float(np.nanmean(t))
+        cols.append(0.5 * (t - t_center) ** 2)
+
     if cfg.annual:
         w1 = twopi / year_days
         cols.append(np.cos(w1 * t))
@@ -115,6 +150,13 @@ def _design_matrix(
         w2 = twopi / (year_days / 2.0)
         cols.append(np.cos(w2 * t))
         cols.append(np.sin(w2 * t))
+
+    if cfg.period161_cos or cfg.period161_sin:
+        w161 = twopi / 161.0
+        if cfg.period161_cos:
+            cols.append(np.cos(w161 * t))
+        if cfg.period161_sin:
+            cols.append(np.sin(w161 * t))
 
     if not cols:
         raise ValueError("Design matrix would be empty (no components selected).")
@@ -228,7 +270,7 @@ def fit_harmonics(
     cfg: Optional[FitConfig] = None,
     weights: Optional[np.ndarray] = None,
 ) -> Dict[str, np.ndarray]:
-    """Fit mean, trend, and harmonic components by (weighted) least squares."""
+    """Fit mean, trend, harmonic and quadratic components by (weighted) least squares."""
     cfg = cfg or FitConfig()
 
     t = np.asarray(t, dtype=float)
@@ -299,6 +341,15 @@ def fit_harmonics(
         coeffs["semiannual_cos"] = float(beta[k])
         coeffs["semiannual_sin"] = float(beta[k + 1])
         k += 2
+    if cfg.quadratic:
+        coeffs["quadratic"] = float(beta[k])
+        k += 1
+    if cfg.period161_cos:
+        coeffs["period161_cos"] = float(beta[k])
+        k += 1
+    if cfg.period161_sin:
+        coeffs["period161_sin"] = float(beta[k])
+        k += 1
 
     return {
         "beta": beta,
@@ -464,15 +515,15 @@ def remove_harmonic_components_extrapolate(
 
 
 def apply_harmonic_components_grid(
-    grid3d: Grid3DObject,
+    grid3d: Union[Grid3DObject, Grid3DIceObject],
     *,
     components: Optional[FitConfig] = None,
     start_idx: Optional[Union[int, dt.date]] = None,
     end_idx: Optional[Union[int, dt.date]] = None,
     mode: str = "remove",
     weights: Optional[Union[np.ndarray, float]] = None,
-) -> Dict[str, Grid3DObject]:
-    """Apply subset-fit/full-apply deseasoning directly to a Grid3DObject."""
+) -> Dict[str, Union[Grid3DObject, Grid3DIceObject]]:
+    """Apply subset-fit/full-apply deseasoning directly to a Grid3DObject or Grid3DIceObject."""
     t_days = datetime_to_date_float(grid3d.dates)
 
     T, Ny, Nx = grid3d.grid.shape
@@ -510,12 +561,24 @@ def apply_harmonic_components_grid(
             if isinstance(r, np.ndarray):
                 out[:, j, i] = r
 
-    out_obj = Grid3DObject(
-        grid=out,
-        dates=grid3d.dates,
-        lon=grid3d.lon,
-        lat=grid3d.lat,
-    )
+    if isinstance(grid3d, Grid3DIceObject):
+        out_obj = Grid3DIceObject(
+            grid=out,
+            dates=grid3d.dates,
+            lon=grid3d.lon,
+            lat=grid3d.lat,
+            x=grid3d.x,
+            y=grid3d.y,
+            projection=grid3d.projection
+        )
+    else:
+        out_obj = Grid3DObject(
+            grid=out,
+            dates=grid3d.dates,
+            lon=grid3d.lon,
+            lat=grid3d.lat
+        )
+
     return {"output": out_obj}
 
 
@@ -651,7 +714,7 @@ def remove_mean(
 
 def remove_mean_grid(
     times: np.ndarray,
-    grid_obj: Grid3DObject,
+    grid_obj: Union[Grid3DObject, Grid3DIceObject],
     *,
     start_idx: int | None = None,
     end_idx: int | None = None,
@@ -659,7 +722,7 @@ def remove_mean_grid(
     """Remove the temporal mean from each grid cell of a 3-D gridded time series.
 
     Applies mean removal independently at each (lat, lon) location across time,
-    returning the grid of mean values and a new Grid3DObject with demeaned values.
+    returning the grid of mean values and a new Grid3DObject or Grid3DIceObject with demeaned values.
     """
     data = np.asarray(grid_obj.grid, dtype=float)  # (T, Ny, Nx)
     T, Ny, Nx = data.shape
@@ -673,12 +736,23 @@ def remove_mean_grid(
             mean_values[j, i] = res["mean_value"]
             demeaned[:, j, i] = res["data_demeaned"]
 
-    grid_demeaned = Grid3DObject(
-        grid=demeaned,
-        dates=grid_obj.dates,
-        lon=grid_obj.lon,
-        lat=grid_obj.lat,
-    )
+    if isinstance(grid_obj, Grid3DIceObject):
+        grid_demeaned = Grid3DIceObject(
+            grid=demeaned,
+            dates=grid_obj.dates,
+            lon=grid_obj.lon,
+            lat=grid_obj.lat,
+            x=grid_obj.x,
+            y=grid_obj.y,
+            projection=grid_obj.projection
+        )
+    else:
+        grid_demeaned = Grid3DObject(
+            grid=demeaned,
+            dates=grid_obj.dates,
+            lon=grid_obj.lon,
+            lat=grid_obj.lat,
+        )
 
     return {
         "mean_values": mean_values,
@@ -737,3 +811,107 @@ def remove_mean_sh(
         "fit_window": (0 if start_idx is None else start_idx,
                        T if end_idx is None else end_idx),
     }
+
+
+def gaussian_filter_series(t: np.ndarray, y: np.ndarray, sigma: float, cutdist: float) -> np.ndarray:
+    """Apply Gaussian temporal filter to a 1D series.
+
+    Parameters
+    ----------
+    t [np.ndarray]: time vector of the time series
+    y [np.ndarray]: vector of the time series
+    sigma [float]: 1 sigma filter radius
+    cutdist [float]: distance at which the Gaussian filter hat is cut of
+    """
+    t = np.asarray(t, dtype=float)
+    y = np.asarray(y, dtype=float)
+    n = len(t)
+    out = np.full_like(y, np.nan, dtype=float)
+
+    for i in range(n):
+        mask = (t >= t[i] - cutdist) & (t <= t[i] + cutdist) & np.isfinite(y)
+        if not mask.any():
+            continue
+        g = np.exp(-0.5 * ((t[mask] - t[i]) / sigma) ** 2)
+        g /= g.sum()
+        out[i] = np.sum(y[mask] * g)
+    return out
+
+
+def gaussian_filter_grid(grid3d: Union[Grid3DObject, Grid3DIceObject],
+                         sigma: float, cutdist: float) -> Union[Grid3DObject, Grid3DIceObject]:
+    """Apply a Gaussian temporal filter to each cell in a 3-D gridded time series.
+
+    Parameters
+    ----------
+    grid3d : Union[Grid3DObject, Grid3DIceObject]
+        Input gridded time series with shape (T, Ny, Nx).
+    sigma : float
+        1-sigma filter radius, in the same units as the time axis (typically days).
+    cutdist : float
+        Radius at which the Gaussian kernel is truncated.
+
+    Returns
+    -------
+    Union[Grid3DObject, Grid3DIceObject]
+        New Grid3DObject or Grid3DIceObject with the same metadata as the input, but with
+        each time series filtered in time using the Gaussian kernel.
+    """
+    t = datetime_to_date_float(grid3d.dates)
+    T, Ny, Nx = grid3d.grid.shape
+    out = np.full_like(grid3d.grid, np.nan, dtype=float)
+    for j in range(Ny):
+        for i in range(Nx):
+            out[:, j, i] = gaussian_filter_series(t, grid3d.grid[:, j, i], sigma, cutdist)
+
+    if isinstance(grid3d, Grid3DIceObject):
+        out_grid = Grid3DIceObject(
+            grid=out,
+            dates=grid3d.dates,
+            lon=grid3d.lon,
+            lat=grid3d.lat,
+            x=grid3d.x,
+            y=grid3d.y,
+            projection=grid3d.projection
+        )
+    else:
+        out_grid = Grid3DObject(
+            grid=out,
+            dates=grid3d.dates,
+            lon=grid3d.lon,
+            lat=grid3d.lat,
+        )
+
+    return out_grid
+
+
+def gaussian_filter_sh(sh_list: list[SHObject], sigma: float, cutdist: float) -> list[SHObject]:
+    """Apply a Gaussian temporal filter to a list of spherical harmonic objects.
+
+    Parameters
+    ----------
+    sh_list : list[SHObject]
+        Sequence of SHObjects, each with .cnm, .snm arrays of shape (L+1, L+1).
+    sigma : float
+        1-sigma filter radius, in the same units as the time axis (typically days).
+    cutdist : float
+        Radius at which the Gaussian kernel is truncated.
+
+    Returns
+    -------
+    list[SHObject]
+        New list of SHObjects with the same dates as the input, but with
+        each coefficient time series filtered in time using the Gaussian kernel.
+    """
+    dates = np.array([obj.date for obj in sh_list])
+    t = datetime_to_date_float(dates)
+    T, Lp1, _ = sh_list[0].cnm.shape
+    C = np.stack([obj.cnm for obj in sh_list], axis=0)
+    S = np.stack([obj.snm for obj in sh_list], axis=0)
+    C_out = np.empty_like(C)
+    S_out = np.empty_like(S)
+    for ell in range(Lp1):
+        for m in range(Lp1):
+            C_out[:, ell, m] = gaussian_filter_series(t, C[:, ell, m], sigma, cutdist)
+            S_out[:, ell, m] = gaussian_filter_series(t, S[:, ell, m], sigma, cutdist)
+    return [SHObject(date=sh_list[k].date, cnm=C_out[k], snm=S_out[k]) for k in range(T)]

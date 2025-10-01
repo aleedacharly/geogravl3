@@ -13,7 +13,7 @@
             <item>DDK3</item>
         </filter>
 
-        <gia_model>resources/gia/ICE-6G_D-STOKES_GraceApprox.sh.nc</gia_model>
+        <gia_model>resources/gia/ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc</gia_model>
 
         <earthquake>
             <item>2004</item>

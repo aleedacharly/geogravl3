@@ -62,7 +62,7 @@ def reduce_gia_model(filename_gia_model: str, shc: list[SHObject]) -> list[SHObj
     """
     # get GIA signal
     dates_shc = [s.date for s in shc]
-    accumulated_gia_rates_shc = get_gia_model(filename_gia_model, shc[1].get_max_degree(), dates_shc)
+    accumulated_gia_rates_shc = get_gia_model(filename_gia_model, shc[0].get_max_degree(), dates_shc)
 
     # reduce GIA from the shc
     shc_gia_reduced = [SHObject(dates_shc[i],

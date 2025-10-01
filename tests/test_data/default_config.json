@@ -8,13 +8,16 @@
         "love_numbers": "resources/love/Load_Love2_CF.dat",
         "lowdegree_coefficients": "tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat",
         "filter": ["DDK3"],
-        "gia_model": "resources/gia/ICE-6G_D-STOKES_GraceApprox.sh.nc",
+        "gia_model": "resources/gia/ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc",
         "earthquake": ["2004","2010"],
         "time_mean": "2002/04-2020/03",
         "max_degree": 96,
         "domain": ["all"],
         "land_ocean_mask": "resources/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc",
         "land_ice_mask" : "resources/masks/ice_mask.nc",
+        "open_ocean_mask": "resources/masks/open_ocean_1deg.nc",
+        "sensitivity_kernel_greenland": "resources/Sensitivity_Kernels/Eta_and_grid_information_GIS.nc",
+        "sensitivity_kernel_antarctica": "resources/Sensitivity_Kernels/Eta_and_grid_information_AIS.nc",
         "logging_level": "INFO"
     }
 }
