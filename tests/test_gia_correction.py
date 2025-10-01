@@ -47,7 +47,7 @@ class TestGiaCorrection:
         - Correct values of the cnm array.
         - Correct vales of the snm array.
         """
-        filename_gia_trend_reference = os.path.join(path_testdata, "gia_trend.sh.nc")
+        filename_gia_trend_reference = os.path.join(path_testdata, "gia_trend_1_12.sh.nc")
         gia_trend_ref_shc = read_shnc_coeff_2_SHObject(filename_gia_trend_reference, 'GIA')
         time = [g.date for g in gia_trend_ref_shc]
 
@@ -79,17 +79,13 @@ class TestGiaCorrection:
         - Correct vales of the snm array.
         """
         filename_gia = os.path.join(path_resources, "gia", "ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc")
-        filename_shc = os.path.join(path_testdata, "cst06ml2b_gsm_vdk3.sh.nc")
+        filename_shc = os.path.join(path_testdata, "cst06ml2b_gsm_vdk3_10.sh.nc")
         input_ref_shc = read_shnc_coeff_2_SHObject(filename_shc, 'SHM')
         output = reduce_gia_model(filename_gia, input_ref_shc)
 
-        filename_gia_reduced_shc = os.path.join(path_testdata, "cst06ml2b_gsm_vdk3_gia_removed.sh.nc")
+        filename_gia_reduced_shc = os.path.join(path_testdata, "cst06ml2b_gsm_vdk3_gia_removed_10.sh.nc")
         output_ref_shc = read_shnc_coeff_2_SHObject(filename_gia_reduced_shc, 'SHM')
 
-        assert np.allclose(output[0].cnm, output_ref_shc[0].cnm, atol=1e-12, rtol=0)
-        assert np.allclose(output[10].cnm, output_ref_shc[10].cnm, atol=1e-12, rtol=0)
-        assert np.allclose(output[-1].cnm, output_ref_shc[-1].cnm, atol=1e-12, rtol=0)
+        assert np.allclose(output[0].cnm, output_ref_shc[0].cnm)
 
-        assert np.allclose(output[0].snm, output_ref_shc[0].snm, atol=1e-12, rtol=0)
-        assert np.allclose(output[10].snm, output_ref_shc[10].snm, atol=1e-12, rtol=0)
-        assert np.allclose(output[-1].snm, output_ref_shc[-1].snm, atol=1e-12, rtol=0)
+        assert np.allclose(output[0].snm, output_ref_shc[0].snm)

@@ -7,6 +7,7 @@
 
 import os
 import copy
+import re
 from pathlib import Path
 from typing import List
 
@@ -14,6 +15,37 @@ from .ddk_filter import filt_ddk
 from .gaussian_filter import filt_gaussian
 from .io import SHObject
 from .config import path_resources
+
+
+def run_filter(filter_name: str, input_shc: List[SHObject], lmax: int) -> List[SHObject]:
+    """
+    Run the filter given in filter_name to a list of SHObjects.
+
+    Parameters
+    ----------
+    filter_name (str): name of the filter
+    input_shc (List[SHObject]): List of the SHObjects to be filtered
+    lmax (int=None): Maximum degree and order of  the filter, if None, max Degree of input is used
+
+    Returns
+    -------
+    filtered_output_shc (List[SHObject]): List of the filtered SHObjects
+    """
+    if 'DDK' in filter_name:
+        print(f"Apply the {filter_name} filter")
+        filtered_output_shc = run_ddk_filter(input_shc, filter_name, lmax)
+
+    elif 'Gauss' in filter_name:
+        filter_width = int(re.fullmatch(r"(Gauss)(\d+)", filter_name).groups()[1])
+        print(f"Apply the Gaussian filter with filter width of {filter_width} km")
+        filtered_output_shc = run_gauss_filter(input_shc, filter_width, lmax)
+    # elif 'VDK' in filter:
+    #     print(f"Apply the {filter} filter")
+    #     # tbd by Josi
+    else:
+        raise ValueError("Only DDK and Gaussian filter supported")
+
+    return filtered_output_shc
 
 
 def run_gauss_filter(input_shc: List[SHObject], radius_km: float, lmax: int = None) -> List[SHObject]:

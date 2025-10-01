@@ -24,18 +24,18 @@ def write_temp_xml(content: str) -> Path:
     return Path(path)
 
 
-class TestXlmConfig:
+class TestXmlConfig:
     """Tests for `xlm_config` part of the package."""
 
     @classmethod
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
-        print("Setting up TestXlmConfig class")
+        print("Setting up TestXmlConfig class")
 
     @classmethod
     def teardown_class(cls):
         """Run once after all tests in the class have run."""
-        print("Tearing down TestXlmConfig class")
+        print("Tearing down TestXmlConfig class")
 
     def setup_method(self, method):
         """Run before each test method to set up clean state."""
@@ -50,7 +50,8 @@ class TestXlmConfig:
         # Basic checks
         assert (Path(config["default_settings"]["input_folder"]).resolve() ==
                 Path(os.path.join(path_testdata, "GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered")).resolve())
-        assert Path(config["default_settings"]["output_folder"]).resolve() == Path("tests/output").resolve()
+        assert (Path(config["default_settings"]["output_folder"]).resolve() ==
+                Path(os.path.abspath(os.path.join(path_testdata, '..', '..', "tests/output"))).resolve())
         assert config["optional_settings"]["filter"] == ["DDK3"]
         assert config["optional_settings"]["earthquake"] == ["2004", "2010"]
         assert config["optional_settings"]["domain"] == ["all"]
