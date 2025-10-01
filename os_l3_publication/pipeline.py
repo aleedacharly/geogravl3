@@ -135,7 +135,7 @@ def run_pipeline(*, config_dict: dict):
     # replacement of c20
     # tbd
 
-    # substract GIA model
+    # subtract GIA model
     if config_dict["optional_settings"]["gia_model"] is not None:
 
         new_results = []
@@ -147,7 +147,7 @@ def run_pipeline(*, config_dict: dict):
         results = new_results
 
     # insert coefficients of geocentre motion
-    # substract aliasing signal 161d period
+    # subtract aliasing signal 161d period
 
     # SH synthesis
     if any(domain in land_ocean
