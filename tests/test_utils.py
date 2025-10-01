@@ -11,7 +11,7 @@ import datetime as dt
 import numpy as np
 import pytest
 import logging
-from os_l3_publication.config.config import load_json_configuration
+from os_l3_publication.config.json_config import load_json_configuration
 from os_l3_publication.utils.utils import get_constant, print_constant, datetime_to_date_float, \
     date_float_to_datetime, standardize_lat_lon_grid, datetime_from_nc_time, create_logger, ellipsoid_radius
 from os_l3_publication.datamodels.grids import Grid2DObject, Grid3DObject

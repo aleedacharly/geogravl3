@@ -3,11 +3,9 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Configuration checks."""
 
-import json
 import os
 import re
 import datetime as dt
-from json import JSONDecodeError
 from pathlib import Path
 from typing import Any, ClassVar, List, Optional, Dict
 
@@ -955,34 +953,6 @@ class Config(BaseModel):
             raise ValueError("For ice domain, sensitivity kernel antarctica and greenland must be provided")
 
         return v
-
-
-def load_json_configuration(*, path: str) -> dict:
-    """
-    Load configuration json file.
-
-    Parameters
-    ----------
-    path : str
-        Path to the configuration json file.
-
-    Returns
-    -------
-    : dict
-        A dictionary containing configurations.
-
-    Raises
-    ------
-    OSError
-        Failed to load the configuration json file.
-    """
-    try:
-        with open(path) as config_fp:
-            config = json.load(config_fp)
-            config = Config(**config).model_dump(by_alias=True)
-    except JSONDecodeError as e:        # pragma: no cover
-        raise OSError(f"Failed to load the configuration json file => {e}") from e      # pragma: no cover
-    return config
 
 
 def check_configuration(config_dict: Dict):

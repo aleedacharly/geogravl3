@@ -8,7 +8,8 @@ import os
 from tempfile import TemporaryDirectory
 import pytest
 
-from os_l3_publication.config.config import load_json_configuration, check_configuration
+from os_l3_publication.config.config import check_configuration
+from os_l3_publication.config.json_config import load_json_configuration
 from os_l3_publication.pipeline import run_pipeline
 from . import path_testdata, path_resources
 
