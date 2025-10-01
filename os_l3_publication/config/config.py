@@ -12,9 +12,11 @@ from typing import Any, ClassVar, List, Optional, Dict
 from pydantic import BaseModel, Field, FieldValidationInfo, field_validator, model_validator
 
 from ..io.readers import read_mask, read_grid_definition
-from .json_config import load_json_configuration
-from .xml_config import load_xml_configuration
-from . import path_testdata, path_resources
+from .json_config import load_json_configuration  # import here to avoid circular import
+from .xml_config import load_xml_configuration  # import here to avoid circular import
+
+path_resources = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "resources"))
+path_testdata = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "tests", "test_data"))
 
 
 class DefaultSettings(BaseModel, extra="forbid"):

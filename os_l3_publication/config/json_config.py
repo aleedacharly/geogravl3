@@ -6,8 +6,6 @@
 import json
 from json import JSONDecodeError
 
-from .config import Config
-
 
 def load_json_configuration(path: str) -> dict:
     """
@@ -28,6 +26,8 @@ def load_json_configuration(path: str) -> dict:
     OSError
         Failed to load the configuration json file.
     """
+    from .config import Config  # import here to avoid circular import
+
     try:
         with open(path) as config_fp:
             config = json.load(config_fp)

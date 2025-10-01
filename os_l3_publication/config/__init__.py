@@ -5,7 +5,4 @@
 
 import os
 
-from .config import Config, load_configuration, check_configuration
-
-path_resources = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "resources"))
-path_testdata = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "tests", "test_data"))
+from .config import Config, load_configuration, check_configuration, path_testdata, path_resources

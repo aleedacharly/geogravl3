@@ -6,8 +6,6 @@
 from pathlib import Path
 import xmltodict
 
-from .config import Config
-
 
 def load_xml_configuration(path: str) -> dict:
     """
@@ -30,6 +28,8 @@ def load_xml_configuration(path: str) -> dict:
     ValueError
         If the configuration does not conform to the Pydantic schema.
     """
+    from .config import Config  # import here to avoid circular import
+
     xml_path = Path(path)
     if not xml_path.exists():
         raise OSError(f"XML configuration file '{path}' does not exist.")
