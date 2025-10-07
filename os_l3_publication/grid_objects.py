@@ -175,7 +175,7 @@ class Grid2DObject(GridBase):
         super().__init__(grid, lon, lat)
 
     def to_Grid3DObject(self, date):
-        """ Converts a Grid2DObject to a 3D Object with the provided time"""
+        """Convert a Grid2DObject to a 3D Object with the provided time."""
         return Grid3DObject(grid=np.expand_dims(self.grid, axis=0), dates=np.array([date]), lon=self.lon, lat=self.lat)
 
 
@@ -226,7 +226,7 @@ class Grid3DObject(GridBase):
         self.dates = dates
 
     def to_Grid2DObject(self, index: int) -> Grid2DObject:
-        """Reduce Grid3DObject to Grid2DObject for one given timestep (index)"""
+        """Reduce Grid3DObject to Grid2DObject for one given timestep (index)."""
         return Grid2DObject(grid=np.squeeze(self.grid[index]), lon=self.lon, lat=self.lat)
 
     # Extra comparison for time dimension
