@@ -3,7 +3,6 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Utils module."""
 
-
 import calendar
 import datetime as dt
 import logging
@@ -91,9 +90,49 @@ def ellipsoid_radius(lat: float) -> float:
     a = radius * np.sin(lat)
     b = (radius - radius * flattening) * np.cos(lat)
 
-    r = np.sqrt(a**2 + b**2)
+    r = np.sqrt(a ** 2 + b ** 2)
 
     return r
+
+
+def normal_gravity(lat: float, height_above_geoid: float) -> float:
+    """
+    Compute normal gravity in the exterior space.
+
+    Parameters
+    ----------
+    lat : float
+        Geocentric latitude [radians].
+    height_above_geoid: float
+        Height above the geoid in m
+    Returns
+    -------
+    g_norm : float
+        normal gravity dependent on latitude and height [m]
+    """
+    # Normal gravity at equator and pole
+    g_equator = get_constant('standard_gravity_acceleration_equator')
+    g_pole = get_constant('standard_gravity_acceleration_pole')
+
+    # 1. Gravity flattening
+    beta = (g_pole - g_equator) / g_equator
+
+    # 2. Normal gravity on the ellipsoid
+    g_norm_ellip = g_equator * (1.0 + beta * (np.sin(lat) ** 2))
+
+    # 3. Ratio of centrifugal acceleration to normal gravity at equator
+    rotation_rate = get_constant('earths_rotation_rate_grs80')
+    radius_earth = get_constant('earths_radius_iers')
+    m = (rotation_rate ** 2 * radius_earth) / g_equator
+
+    # 4. Taylor series expansion
+    deriv1 = -2.0 * g_norm_ellip / radius_earth * (
+        1.0 + radius_earth + m - 2.0 * radius_earth * (np.cos(lat) ** 2))
+    deriv2 = 6.0 * g_norm_ellip / (radius_earth ** 2)
+
+    # 5. Normal gravity in exterior space
+    g_norm = g_norm_ellip + deriv1 * height_above_geoid + deriv2 * height_above_geoid  # <-- Fortran has "+ deriv2*h"
+    return g_norm
 
 
 def datetime_to_date_float(date_input):
@@ -111,6 +150,7 @@ def datetime_to_date_float(date_input):
         A float or NumPy array of floats representing the date(s) in decimal year format.
         Example: 2025-07-01 → 2025.4986
     """
+
     def to_float(d):
         year = d.year
         day_of_year = d.timetuple().tm_yday
@@ -139,6 +179,7 @@ def date_float_to_datetime(float_input):
         A dt.date object (or NumPy array of them) corresponding to the float input.
         The result is rounded to the nearest calendar day.
     """
+
     def from_float(f):
         year = int(f)
         fraction = f - year
@@ -153,7 +194,7 @@ def date_float_to_datetime(float_input):
 
 
 def datetime_from_nc_time(time_values: Union[np.ndarray, list, float], time_attributes: Dict) \
-                            -> Union[np.ndarray, dt.date]:
+        -> Union[np.ndarray, dt.date]:
     """
     Return the time variable read from a netcdf file in common datetime format.
 
@@ -167,6 +208,7 @@ def datetime_from_nc_time(time_values: Union[np.ndarray, list, float], time_attr
     array of or single datetime object
 
     """
+
     def transform(time_value: float, time_attributes: Dict) -> dt.date:
         if 'days since' in time_attributes['units']:
             time_units_split = re.split(r' |-|T', time_attributes['units'])
