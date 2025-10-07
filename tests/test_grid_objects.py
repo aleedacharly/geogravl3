@@ -190,10 +190,9 @@ class TestGridObject:
 
     def test_Grid2D_to_Grid3D(self):
         grid2D = grids.Grid2DObject(np.ones((2, 3)), np.arange(1, 4), np.arange(1, 3))
-        grid3D = grid2D.to_Grid3DObject(dt.date(2010,1,1))
+        grid3D = grid2D.to_Grid3DObject(dt.date(2010, 1, 1))
         assert grid3D.shape == (1, 2, 3)
-        assert grid3D.dates == np.array([dt.date(2010,1,1)])
-
+        assert grid3D.dates == np.array([dt.date(2010, 1, 1)])
 
     def test_Grid3DIce(self):
         """ Tests Grid3DIce Objects.
