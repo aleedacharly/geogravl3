@@ -178,6 +178,7 @@ class Grid2DObject(GridBase):
         """ Converts a Grid2DObject to a 3D Object with the provided time"""
         return Grid3DObject(grid=np.expand_dims(self.grid, axis=0), dates=np.array([date]), lon=self.lon, lat=self.lat)
 
+
 class Grid3DObject(GridBase):
     """
     Represents 3D grids and associated coordinates.
