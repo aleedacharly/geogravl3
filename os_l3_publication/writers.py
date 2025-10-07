@@ -1,0 +1,299 @@
+#!/usr/bin/env python
+
+# SPDX-License-Identifier: EUPL-1.2
+# FileType: SOURCE
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+"""Writers for specific NetCDF products (TWS, OBP, ICE)."""
+from __future__ import annotations
+import numpy as np
+from netCDF4 import Dataset
+from .grid_objects import Grid3DObject, Grid3DIceObject
+from os_l3_publication.utils import dates_to_days_since_ref
+
+
+def write_tws_nc(filename: str, tws: Grid3DObject, std_tws: Grid3DObject) -> None:
+    """
+    Write Terrestrial Water Storage (TWS) anomalies NetCDF file.
+
+    Parameters
+    ----------
+    filename : str
+        Path for output NetCDF file.
+    tws : Grid3DObject
+        Grid3DObject containing terrestrial water storage anomalies.
+    std_tws : Grid3DObject
+        Grid3DObject containing standard deviations.
+
+    Raises
+    ------
+    ValueError
+        If tws and std_tws do not have the same shape.
+    """
+    if tws.grid.shape != std_tws.grid.shape:
+        raise ValueError("tws and std_tws must have the same shape.")
+
+    time_days = dates_to_days_since_ref(tws.dates)
+
+    with Dataset(filename, "w", format="NETCDF4") as nc:
+        # ----------------
+        # Dimensions
+        # ----------------
+        nc.createDimension("time", tws.ntime)
+        nc.createDimension("lon", tws.nlon)
+        nc.createDimension("lat", tws.nlat)
+
+        # ----------------
+        # Time variable
+        # ----------------
+        time_var = nc.createVariable("time", "f8", ("time",))
+        time_var[:] = time_days
+        time_var.standard_name = "time"
+        time_var.units = "days since 2002-4-18 00:00:00"
+        time_var.calendar = "proleptic_gregorian"
+        time_var.axis = "T"
+
+        # ----------------
+        # Lon / Lat
+        # ----------------
+        lon_var = nc.createVariable("lon", "f4", ("lon",))
+        lon_var[:] = tws.lon
+        lon_var.standard_name = "longitude"
+        lon_var.long_name = "longitude"
+        lon_var.units = "degrees_east"
+        lon_var.axis = "X"
+
+        lat_var = nc.createVariable("lat", "f4", ("lat",))
+        lat_var[:] = tws.lat
+        lat_var.standard_name = "latitude"
+        lat_var.long_name = "latitude"
+        lat_var.units = "degrees_north"
+        lat_var.axis = "Y"
+
+        # ----------------
+        # Data variables
+        # ----------------
+        v1 = nc.createVariable("tws", "f8", ("time", "lat", "lon"), fill_value=-9e33)
+        v1[:] = tws.grid
+        v1.standard_name = "terrestrial_water_storage"
+        v1.long_name = "gravity-based terrestrial water storage"
+        v1.units = "mm"
+        v1.missing_value = -9e33
+
+        v2 = nc.createVariable("std_tws", "f8", ("time", "lat", "lon"), fill_value=-9e33)
+        v2[:] = std_tws.grid
+        v2.standard_name = "std_terrestrial_water_storage"
+        v2.long_name = "gravity-based terrestrial water storage standard deviations"
+        v2.units = "mm"
+        v2.missing_value = -9e33
+
+        # ----------------
+        # Global attributes
+        # ----------------
+        nc.title = "Globally Gridded Terrestrial Water Storage Anomalies"
+        nc.institution = (
+            "GFZ Helmholtz Centre for Geosciences, Potsdam, Germany, "
+            "Section 1.3: Earth System Modelling"
+        )
+
+
+def write_obp_nc(
+    filename: str,
+    barslv: Grid3DObject,
+    std_barslv: Grid3DObject,
+    resobp: Grid3DObject,
+    std_resobp: Grid3DObject,
+) -> None:
+    """
+    Write Ocean Bottom Pressure (OBP) anomalies NetCDF file.
+
+    Parameters
+    ----------
+    filename : str
+        Path to output NetCDF file.
+    barslv : Grid3DObject
+        Barystatic sea-level pressure.
+    std_barslv : Grid3DObject
+        Uncertainties of barystatic sea-level pressure.
+    resobp : Grid3DObject
+        Residual ocean circulation bottom pressure.
+    std_resobp : Grid3DObject
+        Uncertainties of residual ocean circulation bottom pressure.
+
+    Raises
+    ------
+    ValueError
+        If any of the input objects do not have the same shape.
+    """
+    # ----------------
+    # Validation
+    # ----------------
+    shapes = [barslv.grid.shape, std_barslv.grid.shape, resobp.grid.shape, std_resobp.grid.shape]
+    if not all(s == shapes[0] for s in shapes):
+        raise ValueError("barslv, std_barslv, resobp, and std_resobp must have the same shape.")
+
+    time_days = dates_to_days_since_ref(barslv.dates)
+
+    with Dataset(filename, "w", format="NETCDF4") as nc:
+        # Dimensions
+        nc.createDimension("time", barslv.ntime)
+        nc.createDimension("lon", barslv.nlon)
+        nc.createDimension("lat", barslv.nlat)
+
+        # Time
+        time_var = nc.createVariable("time", "f8", ("time",))
+        time_var[:] = time_days
+        time_var.standard_name = "time"
+        time_var.units = "days since 2002-4-18 00:00:00"
+        time_var.calendar = "proleptic_gregorian"
+        time_var.axis = "T"
+
+        # Lon
+        lon_var = nc.createVariable("lon", "f8", ("lon",))
+        lon_var[:] = barslv.lon
+        lon_var.standard_name = "longitude"
+        lon_var.long_name = "Longitude"
+        lon_var.units = "degrees_east"
+        lon_var.axis = "X"
+
+        # Lat
+        lat_var = nc.createVariable("lat", "f8", ("lat",))
+        lat_var[:] = barslv.lat
+        lat_var.standard_name = "latitude"
+        lat_var.long_name = "Latitude"
+        lat_var.units = "degrees_north"
+        lat_var.axis = "Y"
+
+        # Barslv
+        v1 = nc.createVariable("barslv", "f8", ("time", "lat", "lon"), fill_value=-9e33)
+        v1[:] = barslv.grid
+        v1.standard_name = "barystatic_sealevel_pressure"
+        v1.long_name = "gravity-based barystatic sea-level pressure"
+        v1.units = "hPa"
+        v1.missing_value = -9e33
+
+        # Std Barslv
+        v2 = nc.createVariable("std_barslv", "f8", ("time", "lat", "lon"), fill_value=-9e33)
+        v2[:] = std_barslv.grid
+        v2.standard_name = "std_barystatic_sealevel_pressure"
+        v2.long_name = "gravity-based barystatic sea-level pressure uncertainties"
+        v2.units = "hPa"
+        v2.missing_value = -9e33
+
+        # ResOBP
+        v3 = nc.createVariable("resobp", "f8", ("time", "lat", "lon"), fill_value=-9e33)
+        v3[:] = resobp.grid
+        v3.standard_name = "residual_ocean_circulation_pressure"
+        v3.long_name = "gravity-based residual ocean circulation bottom pressure"
+        v3.units = "hPa"
+        v3.missing_value = -9e33
+
+        # Std ResOBP
+        v4 = nc.createVariable("std_resobp", "f8", ("time", "lat", "lon"), fill_value=-9e33)
+        v4[:] = std_resobp.grid
+        v4.standard_name = "std_residual_ocean_circulation_pressure"
+        v4.long_name = "gravity-based ocean circulation residual bottom pressure uncertainties"
+        v4.units = "hPa"
+        v4.missing_value = -9e33
+
+        # Global attributes
+        nc.title = "Globally Gridded Ocean Bottom Pressure Anomalies"
+        nc.institution = (
+            "GFZ Helmholtz Centre for Geosciences, Potsdam, Germany, "
+            "Section 1.3: Earth System Modelling"
+        )
+
+
+def write_ice_nc(filename: str, dm: Grid3DIceObject, area: np.ndarray) -> None:
+    """
+    Write Gridded GIS Mass Changes (Ice) NetCDF file.
+
+    Parameters
+    ----------
+    filename : str
+        Path to output NetCDF file.
+    dm : Grid3DIceObject
+        Grid3DIceObject containing change in ice mass, coordinates, and projection info.
+    area : np.ndarray
+        Grid cell area on the ellipsoid, shape (y, x).
+
+    Raises
+    ------
+    ValueError
+        If area shape does not match spatial dimensions of dm.grid.
+    """
+    if dm.grid.shape[1:] != area.shape:
+        raise ValueError("area must match the spatial shape (y, x) of dm.grid")
+
+    time_days = dates_to_days_since_ref(dm.dates)
+
+    with Dataset(filename, "w", format="NETCDF4") as nc:
+        # ----------------
+        # Dimensions
+        # ----------------
+        nc.createDimension("time", dm.ntime)
+        nc.createDimension("x", dm.nx)
+        nc.createDimension("y", dm.ny)
+
+        # ----------------
+        # Coordinates
+        # ----------------
+        x_var = nc.createVariable("x", "f8", ("x",))
+        x_var[:] = dm.x
+        x_var.long_name = "x-coordinate"
+        x_var.standard_name = "projection_x_coordinate"
+        x_var.units = "m"
+        x_var.axis = "X"
+
+        y_var = nc.createVariable("y", "f8", ("y",))
+        y_var[:] = dm.y
+        y_var.long_name = "y-coordinate"
+        y_var.standard_name = "projection_y_coordinate"
+        y_var.units = "m"
+        y_var.axis = "Y"
+
+        time_var = nc.createVariable("time", "f8", ("time",))
+        time_var[:] = time_days
+        time_var.long_name = "modified julian date"
+        time_var.standard_name = "time"
+        time_var.units = "days since 2002-04-18"
+        time_var.axis = "T"
+
+        lon_var = nc.createVariable("lon", "f8", ("y", "x"))
+        lon_var[:] = dm.lon
+        lon_var.long_name = "longitude"
+        lon_var.units = "degrees_east"
+
+        lat_var = nc.createVariable("lat", "f8", ("y", "x"))
+        lat_var[:] = dm.lat
+        lat_var.long_name = "latitude"
+        lat_var.units = "degrees_north"
+
+        # ----------------
+        # Data variables
+        # ----------------
+        dm_var = nc.createVariable("dm", "f8", ("time", "y", "x"), fill_value=-9e33)
+        dm_var[:] = dm.grid
+        dm_var.long_name = "change in ice mass"
+        dm_var.units = "kg/m^2"
+
+        area_var = nc.createVariable("area", "f8", ("y", "x"))
+        area_var[:] = area
+        area_var.long_name = "grid cell area on the ellipsoid"
+        area_var.units = "m^2"
+
+        # ----------------
+        # CRS (from dm.projection dict)
+        # ----------------
+        crs = nc.createVariable("crs", "c")
+        for key, value in dm.projection.items():
+            setattr(crs, key, value)
+
+        # ----------------
+        # Global attributes
+        # ----------------
+        nc.title = "Gridded GIS Mass Changes"
+        nc.institution = (
+            "TU Dresden, Chair of Geodetic Earth System Research and "
+            "GFZ Helmholtz Centre for Geosciences, Potsdam, Germany, "
+            "Section 1.3: Earth System Modelling"
+        )

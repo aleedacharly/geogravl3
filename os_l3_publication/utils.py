@@ -288,3 +288,24 @@ def standardize_lat_lon_grid(
         return Grid3DObject(grid_fixed, dates, longitudes_fixed, latitudes_fixed)
 
     raise TypeError("grid must be Grid2DObject, Grid3DObject, or None")
+
+
+def dates_to_days_since_ref(dates, ref: str = "2002-04-18") -> np.ndarray:
+    """Convert a sequence of dates into days since a reference date.
+
+    Parameters
+    ----------
+    dates : sequence of datetime.date or datetime.datetime
+        The dates to convert.
+    ref : str, optional
+        Reference date in ISO format (YYYY-MM-DD). Default is "2002-04-18".
+
+    Returns
+    -------
+    np.ndarray
+        Array of days since the reference date.
+    """
+    ref_date = dt.datetime.strptime(ref, "%Y-%m-%d").date()
+    return np.array([(d.date() if isinstance(d, dt.datetime) else d - ref_date).days
+                     if isinstance(d, (dt.datetime, dt.date)) else None
+                     for d in dates])
