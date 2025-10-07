@@ -44,6 +44,12 @@ class constants:
     # Standard gravity (m/s^2)
     standard_gravity_acceleration = 9.80665
 
+    # Standard gravity at the equator (m/s^2)
+    standard_gravity_acceleration_equator = 9.7803267715
+
+    # Standard gravity at the pole (m/s^2)
+    standard_gravity_acceleration_pole = 9.8321863685
+
     # Gravitational constant G (m^3/kg/s^2)
     gravitational_constant_iers = 6.67428e-11  # IERS Table 1.1
 
