@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for `os_l3_publication` package."""
+"""Tests for ddk filter in `os_l3_publication` package."""
 import os
 from unittest.mock import patch
 
