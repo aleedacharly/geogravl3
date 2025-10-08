@@ -111,7 +111,6 @@ class GridBase(ABC):
         """
         return self.grid.shape
 
-
     def get_grid_area(self, radius: float = None) -> np.ndarray:
         """
         Area of the grid cells.
@@ -123,6 +122,7 @@ class GridBase(ABC):
         area (nd.array): Spherical area of the grid shape (lengths of latitude, lengths of longitude)
         """
         from os_l3_publication.utils import get_constant
+
         def _get_area(lon_ll, lat_ll, lon_ur, lat_ur, R):
             # returns area of rectangular on sphere, defined by corner points lower left ll and upper right ur
             deg_to_rad = get_constant('deg_2_rad')
@@ -145,7 +145,8 @@ class GridBase(ABC):
 
     def get_grid_info_dict(self) -> dict:
         """
-        Get the grid information of self and store it in a grid info dict
+        Get the grid information of self and store it in a grid info dict.
+
         Returns
         -------
         grid_infos (dict)
