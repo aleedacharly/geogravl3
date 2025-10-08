@@ -68,7 +68,7 @@ def calc_sle(
         # by kffSL = kffSL + 3*rhoW/5/rhoE*rotcorr*kffSL
 
     # compute the area of the oceans
-    ocean_area = global_weighted_sum(lo_mask)
+    ocean_area = global_weighted_sum(lo_mask, ellips_radius)
 
     # transform to shc for initial values
     initial_shc = sh_analysis(grid_ocean, love_numbers=love_numbers, n_max=n_max)
@@ -80,7 +80,7 @@ def calc_sle(
                                               lat=grid_ocean.lat)
     for t in range(grid_ocean.ntime):
         # sum over the loading of the current months
-        sum_load = global_weighted_sum(grid_ocean.to_Grid2DObject(t))
+        sum_load = global_weighted_sum(grid_ocean.to_Grid2DObject(t), ellips_radius)
         # initialising all grids for save handling if n_iterations=0
         grid_height_ocean = np.zeros((grid_ocean.nlat, grid_ocean.nlon))
         grid_crust_ocean = np.zeros((grid_ocean.nlat, grid_ocean.nlon))
@@ -151,7 +151,7 @@ def calc_sle(
                 grid_crust_ocean = grid_sea_level * lo_mask.grid
 
             # equation 9: mass conservation in spatial domain
-            sum_crust_ocean = global_weighted_sum(Grid2DObject(grid_crust_ocean, grid_ocean.lon, grid_ocean.lat))
+            sum_crust_ocean = global_weighted_sum(Grid2DObject(grid_crust_ocean, grid_ocean.lon, grid_ocean.lat), ellips_radius)
 
             dphi = - (sum_load + sum_crust_ocean) / ocean_area
 
@@ -168,18 +168,20 @@ def calc_sle(
     return grid_sea_level_pattern_out
 
 
-def global_weighted_sum(grid: Grid2DObject) -> float:
+def global_weighted_sum(grid: Grid2DObject,
+                        radius: float = get_constant('earths_radius_iers')) -> float:
     """
     Compute the global area weighted mean of input grid.
 
     Parameters
     ----------
     grid (Grid2DObject: Grid which is summed up weighted by area
+    radius (float): Reference radius to use with the area function. Default set to earths_radius from constants
 
     Returns
     -------
     weighted sum (float)
     """
-    area = grid.get_grid_area()
+    area = grid.get_grid_area(radius)
     weighted_sum = np.nansum(area * grid.grid)
     return weighted_sum
