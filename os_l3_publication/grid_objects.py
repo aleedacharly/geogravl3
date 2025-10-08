@@ -10,6 +10,7 @@ This module defines:
 - GridBase: a base class with lat/lon coordinate handling
 - Grid2DObject: 2D grids [nlat, nlon]
 - Grid3DObject: 3D grids [ntime, nlat, nlon] with time axis
+- Grid3DIceObject: Polar stereographic projected 3D grids [ntime, nx, ny] with time axis for Ice
 """
 
 from abc import ABC
@@ -137,6 +138,22 @@ class GridBase(ABC):
         ])
         w = np.repeat(a_vals[:, None], self.nlon, axis=1)
         return w
+
+    def get_grid_info_dict(self) -> dict:
+        """
+        Get the grid information of self and store it in a grid info dict
+        Returns
+        -------
+        grid_infos (dict)
+        """
+        grid_info = {}
+        grid_info["xsize"] = self.nlon
+        grid_info["ysize"] = self.nlat
+        grid_info["xfirst"] = self.lon[0]
+        grid_info["xinc"] = self.lon[1] - self.lon[0]
+        grid_info["yfirst"] = self.lat[0]
+        grid_info["yinc"] = self.lat[1] - self.lat[0]
+        return grid_info
 
 
 class Grid2DObject(GridBase):
