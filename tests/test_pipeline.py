@@ -8,8 +8,9 @@ import os
 from tempfile import TemporaryDirectory
 import pytest
 
-from os_l3_publication.config import load_configuration
-from os_l3_publication.pipeline import run_pipeline, check_configuration
+from os_l3_publication.config.config import check_configuration
+from os_l3_publication.config.json_config import load_json_configuration
+from os_l3_publication.pipeline import run_pipeline
 from . import path_testdata, path_resources
 
 
@@ -51,7 +52,7 @@ class Test_Pipeline:
         1. Non-matching grids in land-ocean mask and grid definition raises a `ValueError`.
         2. Non-matching grids in land-ocean mask and land-ice-mask raises a `ValueError`.
         """
-        config = load_configuration(path=os.path.join(path_testdata, 'default_config.json'))
+        config = load_json_configuration(path=os.path.join(path_testdata, 'default_config.json'))
 
         # Test invalid value: mismatch between land-ocean and grid definition
         config['optional_settings']['domain'] = "land"  # have to be set to land to invoke the test
@@ -67,7 +68,7 @@ class Test_Pipeline:
 
     def test_run_pipeline(self):
         """Test the entire pipeline."""
-        config = load_configuration(path=os.path.join(path_testdata, 'default_config.json'))
+        config = load_json_configuration(path=os.path.join(path_testdata, 'default_config.json'))
 
         with TemporaryDirectory() as td:
             config['default_settings']['output_folder'] = td
