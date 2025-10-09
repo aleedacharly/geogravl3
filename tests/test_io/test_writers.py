@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for `os_l3_publication` package."""
+"""Tests for `os_l3_publication.io.writers` package."""
 
 import os
 import numpy as np
@@ -13,18 +13,18 @@ import pytest
 from os_l3_publication.io.writers import write_nc
 
 
-class TestIO:
-    """Tests for `io` part of the package."""
+class TestWriters:
+    """Tests for `io.writers` part of the package."""
 
     @classmethod
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
-        print("Setting up TestIO class")
+        print("Setting up TestWriters class")
 
     @classmethod
     def teardown_class(cls):
         """Run once after all tests in the class have run."""
-        print("Tearing down TestIO class")
+        print("Tearing down TestWriters class")
 
     def setup_method(self, method):
         """Run before each test method to set up clean state."""

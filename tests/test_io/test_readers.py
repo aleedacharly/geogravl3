@@ -15,18 +15,18 @@ import os_l3_publication.io.readers as rd
 from .. import path_testdata, path_resources
 
 
-class TestIO:
-    """Tests for `io` part of the package."""
+class TestReaders:
+    """Tests for `io.readers` part of the package."""
 
     @classmethod
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
-        print("Setting up TestIO class")
+        print("Setting up TestReaders class")
 
     @classmethod
     def teardown_class(cls):
         """Run once after all tests in the class have run."""
-        print("Tearing down TestIO class")
+        print("Tearing down TestReaders class")
 
     def setup_method(self, method):
         """Run before each test method to set up clean state."""
