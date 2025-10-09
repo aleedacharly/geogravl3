@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Writer functions for os_l3_publication package."""
+"""Writers for specific NetCDF products (TWS, OBP, ICE)."""
 
 from __future__ import annotations
 import numpy as np
