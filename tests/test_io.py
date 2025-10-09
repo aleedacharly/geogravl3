@@ -76,7 +76,7 @@ class TestIO:
         3. Ensures the correct reading of a gfc file without date and with max_degree to be read from file
 
         In this test:
-        - The .gfc file is located in the specified folder path 'test_data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered'.
+        - The .gfc file is located in the specified folder path 'data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered'.
         - The specific file being tested is "GSM-2_2018152-2018181_GRFO_GFZOP_BB01_0601.gfc".
         - Asserts are used to check the validity of the data read from the .gfc file.
         """
@@ -224,7 +224,7 @@ class TestIO:
         attempting to read a grid definition from a file that does not exist. The objective is to check the
         function's robustness in handling missing file scenarios, which is a common edge case in file I/O operations.
 
-        A nonexistent file path 'test_data/invalid/grid_parameters_360x180_no.dat' is used as input.
+        A nonexistent file path 'data/invalid/grid_parameters_360x180_no.dat' is used as input.
         """
         nonexistent_file = os.path.join(path_testdata, 'invalid', 'grid_parameters_360x180_no.dat')
 
@@ -353,7 +353,7 @@ class TestIO:
         - The length of 'degree', 'h', 'k', and 'l' lists should be 1025.
         - Specific values in 'h', 'k', and 'l' lists match expected approximate values.
 
-        The file 'test_data/Load_Love2_CF.dat' is used as input for the test.
+        The file 'data/Load_Love2_CF.dat' is used as input for the test.
         """
         file_name = os.path.join(path_testdata, 'Load_Love2_CF.dat')
 

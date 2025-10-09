@@ -16,7 +16,7 @@ from .json_config import load_json_configuration  # import here to avoid circula
 from .xml_config import load_xml_configuration  # import here to avoid circular import
 
 path_resources = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "resources"))
-path_testdata = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "tests", "test_data"))
+path_testdata = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "tests", "data"))
 
 
 class DefaultSettings(BaseModel, extra="forbid"):
