@@ -6,7 +6,7 @@
 """Gaussian filtering functions for os_l3_publication package."""
 import numpy as np
 
-from ..utils.utils import get_constant
+from ...utils.utils import get_constant
 
 
 def filt_gaussian(lmax: int, r: float):

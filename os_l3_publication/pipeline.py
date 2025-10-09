@@ -8,10 +8,10 @@
 from typing import Dict, Union, List
 import numpy as np
 
-from .processing.l3_processing import tws_processing, prepare_land_ocean_masks, im_processing
-from .processing.sh_synthesis import sh_synthesis
-from .processing.gia_correction import reduce_gia_model
-from .processing.run_filter import run_filter
+from os_l3_publication.processing.grid_processing.l3_processing import tws_processing, prepare_land_ocean_masks, im_processing
+from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
+from os_l3_publication.processing.shc_processing.gia_correction import reduce_gia_model
+from os_l3_publication.processing.shc_processing.run_filter import run_filter
 from .processing.timeseries import remove_mean_sh
 from .datamodels.grids import Grid3DObject, Grid3DIceObject
 from .datamodels.shc import SHObject
