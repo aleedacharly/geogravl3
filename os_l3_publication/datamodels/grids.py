@@ -118,7 +118,7 @@ class GridBase(ABC):
         -------
         area (nd.array): Spherical area of the grid shape (lengths of latitude, lengths of longitude)
         """
-        from os_l3_publication.utils import get_constant
+        from ..utils.utils import get_constant  # import here to avoid circular import
 
         def _get_area(lon_ll, lat_ll, lon_ur, lat_ur):
             # returns area of rectangular on sphere, defined by corner points lower left ll and upper right ur
