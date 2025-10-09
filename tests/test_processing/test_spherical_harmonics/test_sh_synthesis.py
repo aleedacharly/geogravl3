@@ -23,7 +23,7 @@ class TestShSynthesis:
     @classmethod
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
-        print("Setting up TestIO class")
+        print("Setting up TestShSynthesis class")
 
         cls.config_file = os.path.join(path_testdata, "default_config.json")
         cls.configuration = load_json_configuration(path=cls.config_file)

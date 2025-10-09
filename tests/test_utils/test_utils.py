@@ -13,7 +13,8 @@ import pytest
 import logging
 from os_l3_publication.config.json_config import load_json_configuration
 from os_l3_publication.utils.utils import get_constant, print_constant, datetime_to_date_float, \
-    date_float_to_datetime, standardize_lat_lon_grid, datetime_from_nc_time, create_logger, ellipsoid_radius
+    date_float_to_datetime, standardize_lat_lon_grid, datetime_from_nc_time, create_logger, ellipsoid_radius, \
+    dates_to_days_since_ref
 from os_l3_publication.datamodels.grids import Grid2DObject, Grid3DObject
 from .. import path_testdata, path_temp_results
 
@@ -313,3 +314,9 @@ class TestUtils:
         time_value = 100
         with pytest.raises(ValueError):
             (datetime_from_nc_time(time_value, time_attributes))
+
+    def test_dates_to_days_since_ref(self):
+        """Test conversion of dates to days since reference date."""
+        dates = [dt.date(2002, 4, 19), dt.date(2002, 4, 20)]
+        result = dates_to_days_since_ref(dates)
+        assert (result == np.array([1, 2])).all()

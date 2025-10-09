@@ -110,6 +110,34 @@ class GridBase(ABC):
         """
         return self.grid.shape
 
+    def get_grid_area(self) -> np.ndarray:
+        """
+        Area of the grid cells.
+
+        Returns
+        -------
+        area (nd.array): Spherical area of the grid shape (lengths of latitude, lengths of longitude)
+        """
+        from os_l3_publication.utils import get_constant
+
+        def _get_area(lon_ll, lat_ll, lon_ur, lat_ur):
+            # returns area of rectangular on sphere, defined by corner points lower left ll and upper right ur
+            deg_to_rad = get_constant('deg_2_rad')
+            a = (np.abs((lon_ll - lon_ur) * deg_to_rad) *
+                 np.abs((np.sin(lat_ll * deg_to_rad) - np.sin(lat_ur * deg_to_rad))) * get_constant(
+                    'earths_radius_iers') ** 2)
+            return a
+
+        delta_lon = np.abs(self.lon[1] - self.lon[0])
+        delta_lat = np.abs(self.lat[1] - self.lat[0])
+        # Compute all band areas at once (vectorized)
+        a_vals = np.array([
+            _get_area(0, lat - delta_lat / 2, delta_lon, lat + delta_lat / 2)
+            for lat in self.lat
+        ])
+        w = np.repeat(a_vals[:, None], self.nlon, axis=1)
+        return w
+
 
 class Grid2DObject(GridBase):
     """
