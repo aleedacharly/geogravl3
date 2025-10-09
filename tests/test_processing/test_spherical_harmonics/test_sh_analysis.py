@@ -9,12 +9,12 @@ import datetime as dt
 
 import pytest
 
-from os_l3_publication.sh_synthesis import sh_synthesis
+from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
 from os_l3_publication.config import load_configuration
-from os_l3_publication.grid_objects import Grid3DObject
-from os_l3_publication.io import read_load_love_numbers, read_shnc_coeff_2_SHObject, read_grid_definition
+from os_l3_publication.datamodels.grids import Grid3DObject
+from os_l3_publication.io.readers import read_load_love_numbers, read_shnc_coeff_2_SHObject, read_grid_definition
 from os_l3_publication.processing.spherical_harmonics.sh_analysis import sh_analysis
-from . import path_testdata
+from ... import path_testdata
 
 
 class TestShAnalysis:
@@ -28,12 +28,12 @@ class TestShAnalysis:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestShAnalysis class")
-        cls.root_path = "./"
+        cls.root_path = "../../"
         if os.path.basename(os.getcwd()) == "tests":
-            cls.root_path = "../"
+            cls.root_path = "../../../"
 
         cls.config_file = os.path.join(path_testdata, "default_config.json")
-        cls.configuration = load_configuration(path=cls.config_file)
+        cls.configuration = load_configuration(path_config=cls.config_file)
 
         # Set up resources before tests.
         file_name = os.path.join(path_testdata, "gfz06ml2b_gsm_gauss300.sh.nc")
