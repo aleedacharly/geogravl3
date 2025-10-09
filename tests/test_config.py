@@ -123,12 +123,12 @@ class TestConfig(unittest.TestCase):
 
         This test ensures that:
         1. The default value of 'love_numbers' is correctly set to
-           `"tests/test_data/Load_Love2_CF.dat"`.
+           `"tests/data/Load_Love2_CF.dat"`.
         2. An empty value for 'love_numbers' raises a `ValueError`.
         3. None string value for 'love_numbers' raises a `ValueError`.
         4. A file path with an incorrect extension (not `.dat`) raises a `ValueError`.
         5. File does not exist at the path raises  a `ValueError`.
-        6. 'love_numbers' missing in minimum_config, default set to `"tests/test_data/Load_Love2_CF.dat"`.
+        6. 'love_numbers' missing in minimum_config, default set to `"tests/data/Load_Love2_CF.dat"`.
 
         Test Cases:
             - **Default value check**: Verifies that the default value of 'love_numbers'
@@ -181,7 +181,7 @@ class TestConfig(unittest.TestCase):
 
         This test ensures that:
         1. The default value of 'lowdegree_coefficients' is correctly set to
-           `"tests/test_data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat"`.
+           `"tests/data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat"`.
         2. None returns none
         2. An empty value for 'lowdegree_coefficients' raises a `ValueError`.
         3. A non string for 'lowdegree_coefficients' raises a `ValueError`.
@@ -658,7 +658,7 @@ class TestConfig(unittest.TestCase):
                 os.path.join(path_resources, "masks", "open_ocean_1deg.nc"))
 
         # Test invalid value: wrong file type
-        config['optional_settings']['open_ocean_mask'] = "tests/test_data/GRAVIS-2B_GFZOP_GEOCENTER_0003.dat"
+        config['optional_settings']['open_ocean_mask'] = "tests/data/GRAVIS-2B_GFZOP_GEOCENTER_0003.dat"
         with pytest.raises(ValueError):
             Config(**config)
 

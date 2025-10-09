@@ -67,7 +67,7 @@ class TestXmlConfig:
         bad_xml_content = """
         <config>
             <default_settings>
-                <input_folder>tests/test_data/input</input_folder>
+                <input_folder>tests/data/input</input_folder>
                 <!-- Missing closing tags below -->
         """
         xml_path = write_temp_xml(bad_xml_content)
@@ -82,7 +82,7 @@ class TestXmlConfig:
         invalid_xml = """
         <config>
             <default_settings>
-                <input_folder>tests/test_data/input</input_folder>
+                <input_folder>tests/data/input</input_folder>
                 <output_folder>tests/output</output_folder>
             </default_settings>
             <optional_settings>
