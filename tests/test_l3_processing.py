@@ -18,7 +18,6 @@ from os_l3_publication.grid_objects import Grid3DObject
 from os_l3_publication.io import SHObject, read_nc, read_mask
 from os_l3_publication.utils import datetime_from_nc_time
 from . import path_testdata, path_resources
-import matplotlib.pyplot as plt
 
 class TestL3Processing:
     """Tests for `l3 processing` part of the package."""

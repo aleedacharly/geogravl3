@@ -14,7 +14,7 @@ import pytest
 
 from os_l3_publication.config import load_configuration
 from os_l3_publication.grid_objects import Grid2DObject, Grid3DObject
-from os_l3_publication.io import read_load_love_numbers, read_mask
+from os_l3_publication.io import read_load_love_numbers, read_mask, read_nc
 from os_l3_publication.utils import get_constant
 from os_l3_publication.calc_sea_level_equation import global_weighted_sum, calc_sle, \
     _init_rotational_correction
@@ -57,37 +57,53 @@ class TestCalcSLE:
         print(f"Tearing down {method.__name__}")
 
     def test_calc_sle(self):
-        grid3D = Grid3DObject(grid=np.ones((2, 180, 360)),
-                              dates=np.array([dt.date(2010, m, 15) for m in range(1, 3)]),
-                              lon=np.arange(0.5, 360, 1),
-                              lat=np.arange(89.5, -90, -1))
+        input_data = read_nc(os.path.join(path_testdata, "sle_in.nc"))
+        grid_sle_input = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
+                                      dates=np.array([dt.date(2010,1,15), dt.date(2010,2,15)]),
+                                      lon = input_data['lon']['value'],
+                                      lat = input_data['lat']['value'])
         ocean_mask = copy.copy(self.sample_lo_mask)
         ocean_mask.grid = ~ocean_mask.grid
-        print('do sle')
-        grid_sle = calc_sle(grid3D, n_iterations=2,
-                            n_max=60,
+
+        # rotational feedback yes, only ocean no:
+        grid_sle = calc_sle(grid_sle_input, n_iterations=2,
+                            n_max=180,
                             love_numbers=self.sample_love_numbers,
-                            rotational_feedback=True,
+                            rotational_feedback=False,
+                            only_ocean=False,
                             lo_mask=ocean_mask)
-        print(grid_sle.shape)
+        import matplotlib.pyplot as plt
+        plt.figure()
+        plt.imshow(grid_sle.grid[0, :, :])
+        plt.show()
+        ref_data = read_nc(os.path.join(path_testdata, "sleout_rotfeedback.nc"))
+        grid_sle_ref = ref_data['SLE']['value']
+        assert np.allclose(grid_sle_rotational_feedback.grid[0,:,:], grid_sle_ref[0,:,:])
+
+        # grid_sle = calc_sle(grid_sle_input, n_iterations=2,
+        #                     n_max=60,
+        #                     love_numbers=self.sample_love_numbers,
+        #                     rotational_feedback=True,
+        #                     lo_mask=ocean_mask)
+        # print(grid_sle.shape)
 
         with pytest.raises(ValueError):
-            calc_sle(grid3D, n_iterations=-1,
+            calc_sle(grid_sle_input, n_iterations=-1,
                      n_max=60,
                      love_numbers=self.sample_love_numbers,
                      rotational_feedback=True,
                      lo_mask=ocean_mask)
         with pytest.raises(ValueError):
-            calc_sle(grid3D, n_iterations=2,
+            calc_sle(grid_sle_input, n_iterations=2,
                      n_max=-2,
                      love_numbers=self.sample_love_numbers,
                      rotational_feedback=True,
                      lo_mask=ocean_mask)
 
     def test_rotational_feedback(self):
-        l_love = self.sample_love_numbers['l']
-        corr_cnm, corr_snm = _init_rotational_correction(True, 60, l_love)
-        factor = (1.0 + l_love[2]) / (0.9667 - 0.2955) * (1.0 + 0.2955 - 0.5984)
+        k_love = self.sample_love_numbers['k']
+        corr_cnm, corr_snm = _init_rotational_correction(True, 60, k_love)
+        factor = (1.0 + k_love[2]) / (0.9667 - 0.2955) * (1.0 + 0.2955 - 0.5984)
         assert corr_cnm[2, 1] == factor
         assert corr_snm[2, 1] == factor
         assert corr_cnm[10, 36] == 0
