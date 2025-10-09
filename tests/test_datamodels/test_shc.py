@@ -1,3 +1,10 @@
+#!/usr/bin/env python
+
+# SPDX-License-Identifier: EUPL-1.2
+# FileType: SOURCE
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+"""Tests for `os_l3_publication.datamodels.shc` package."""
+
 import datetime as dt
 import numpy as np
 import pytest
