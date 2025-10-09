@@ -17,7 +17,6 @@ from .. import path_testdata, path_resources, path_temp_results
 class TestConfig(unittest.TestCase):
     """Test the Config class."""
 
-    root_path = None
     config_file = None
     config_file_minimum = None
     configuration = None

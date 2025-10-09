@@ -4,7 +4,6 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for legendre functions of `os_l3_publication` package."""
-import os
 
 import numpy as np
 import pytest
@@ -18,9 +17,6 @@ class TestLegendre:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestIO class")
-        cls.root_path = "../../"
-        if os.path.basename(os.getcwd()) == "tests":
-            cls.root_path = "../../../"
 
     @classmethod
     def teardown_class(cls):
