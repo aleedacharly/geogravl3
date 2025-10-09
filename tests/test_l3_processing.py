@@ -12,9 +12,13 @@ import datetime as dt
 
 import os_l3_publication.l3_processing as l3
 import os_l3_publication.io as osio
-from os_l3_publication.io import SHObject
-from . import path_testdata, path_resources
 
+from os_l3_publication.config import load_configuration
+from os_l3_publication.grid_objects import Grid3DObject
+from os_l3_publication.io import SHObject, read_nc, read_mask
+from os_l3_publication.utils import datetime_from_nc_time
+from . import path_testdata, path_resources
+import matplotlib.pyplot as plt
 
 class TestL3Processing:
     """Tests for `l3 processing` part of the package."""
@@ -28,6 +32,18 @@ class TestL3Processing:
         cls.root_path = "./"
         if os.path.basename(os.getcwd()) == "tests":
             cls.root_path = "../"
+
+        cls.config_file = os.path.join(path_testdata, "default_config.json")
+        cls.configuration = load_configuration(path=cls.config_file)
+
+        # Set up resources before tests.
+
+        cls.lo_file = str(cls.configuration["optional_settings"]["land_ocean_mask"])
+        cls.sample_lo_mask = read_mask(cls.lo_file)
+        cls.li_file = str(cls.configuration["optional_settings"]["land_ice_mask"])
+        cls.sample_li_mask = read_mask(cls.li_file)
+        cls.oo_file = str(cls.configuration["optional_settings"]["open_ocean_mask"])
+        cls.sample_oo_mask = read_mask(cls.oo_file)
 
     @classmethod
     def teardown_class(cls):
@@ -84,7 +100,20 @@ class TestL3Processing:
         assert lo_mask_wo_ice.grid[90, 180] is np.False_  # ocean
         assert lo_mask_wo_ice.grid[175, 10] is np.False_  # Antarctica
 
-    # resources test_tws_processing(self):
+    def test_tws_processing(self):
+        input_data = read_nc(os.path.join(path_testdata, "gsm_ddk3_gia_spherical.nc"))
+        input_grid = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
+                                  dates=datetime_from_nc_time(input_data['time']['value'], input_data['time']['attributes']),
+                                  lon=input_data['lon']['value'],
+                                  lat=input_data['lat']['value'])
+
+        land_ocean_mask, no_ice_mask = l3.prepare_land_ocean_masks(self.lo_file, self.li_file)
+        tws, tws_std = l3.tws_processing(input_grid, no_ice_mask,
+                                         self.sample_oo_mask, domain='land')
+
+        reference_data = read_nc(os.path.join(path_testdata, "twsa.nc"))
+        tws_ref = reference_data['tws']['value']
+        assert np.allclose(tws.grid, tws_ref, equal_nan=True)
 
     def test_reformat_shc(self):
         c = np.array([[1, 0, 0],
