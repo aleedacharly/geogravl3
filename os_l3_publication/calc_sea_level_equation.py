@@ -51,10 +51,11 @@ def calc_sle(
 
     # Load love numbers
     l_lovenumber = np.asarray(love_numbers["l"])
+    k_lovenumber = np.asarray(love_numbers["k"])
 
     # --- Rotational feedback correction ---
     rotational_corr_cnm, rotational_corr_snm = _init_rotational_correction(
-        rotational_feedback, n_max, l_lovenumber)
+        rotational_feedback, n_max, k_lovenumber)
 
     # compute the area of the oceans
     ocean_area = global_weighted_sum(lo_mask, ellips_radius)
@@ -139,44 +140,45 @@ def _compute_single_timestep(
     # equation 8: update water column
     grid_height_ocean = grid_crust_ocean + dphi * lo_mask.grid
 
-    for interation in range(1, n_iterations + 1):
-        # grid_height_ocean -> shc for equation 11
-        height_ocean_shc = sh_analysis(Grid3DObject(grid=grid_height_ocean[None, :, :],
-                                                    dates=np.array([dt.date(2000, 1, 1)]),
-                                                    lon=grid_ocean.lon, lat=grid_ocean.lat),
-                                       love_numbers=love_numbers, n_max=n_max)
+    for iteration in range(0, n_iterations + 1):
+        if iteration >0:
+            # grid_height_ocean -> shc for equation 11
+            height_ocean_shc = sh_analysis(Grid3DObject(grid=grid_height_ocean[None, :, :],
+                                                        dates=np.array([dt.date(2000, 1, 1)]),
+                                                        lon=grid_ocean.lon, lat=grid_ocean.lat),
+                                           love_numbers=love_numbers, n_max=n_max)
 
-        # equation 11: relative sea-level (sea-level equation)
-        sea_level_shc = SHObject(date=dt.date(2000, 1, 1),
-                                 cnm=initial_shc.cnm + height_ocean_shc[0].cnm,
-                                 snm=initial_shc.snm + height_ocean_shc[0].snm)
+            # equation 11: relative sea-level (sea-level equation)
+            sea_level_shc = SHObject(date=dt.date(2000, 1, 1),
+                                     cnm=initial_shc.cnm + height_ocean_shc[0].cnm,
+                                     snm=initial_shc.snm + height_ocean_shc[0].snm)
 
-        # loading / self-attraction / rotational deformation
-        # Get spherical harmonic coefficients
-        sea_level_cnm = sea_level_shc.cnm.copy()
-        sea_level_snm = sea_level_shc.snm.copy()
+            # loading / self-attraction / rotational deformation
+            # Get spherical harmonic coefficients
+            sea_level_cnm = sea_level_shc.cnm.copy()
+            sea_level_snm = sea_level_shc.snm.copy()
 
-        # Degree-dependent scaling factor: shape (n_max+1, 1)
-        n = np.arange(n_max + 1)[:, None]
-        scaling_factor = (3 * rho_water / rho_earth) * (
-            (1 + k_lovenumber[:n_max + 1] - h_lovenumber[:n_max + 1]) / (2 * n + 1))
+            # Degree-dependent scaling factor: shape (n_max+1, 1)
+            n = np.arange(n_max + 1)[:, None]
+            scaling_factor = (3 * rho_water / rho_earth) * (
+                (1 + k_lovenumber[:n_max + 1] - h_lovenumber[:n_max + 1]) / (2 * n + 1))
 
-        # Apply rotational correction and scale
-        sea_level_cnm[:n_max + 1, :] *= scaling_factor + rotational_corr_cnm[:n_max + 1, :]
-        sea_level_snm[:n_max + 1, :] *= scaling_factor + rotational_corr_snm[:n_max + 1, :]
+            # Apply rotational correction and scale
+            sea_level_cnm[:n_max + 1, :] *= scaling_factor + rotational_corr_cnm[:n_max + 1, :]
+            sea_level_snm[:n_max + 1, :] *= scaling_factor + rotational_corr_snm[:n_max + 1, :]
 
-        # Transform back to grid
-        shs_out = sh_synthesis([SHObject(date=dt.date(2000, 1, 1),
-                                         cnm=sea_level_cnm,
-                                         snm=sea_level_snm)],
-                               gridinfo=grid_info,
-                               love_numbers=love_numbers,
-                               n_max=n_max,
-                               ref_surface="spherical")
-        grid_sea_level = shs_out.grid[0]
+            # Transform back to grid
+            shs_out = sh_synthesis([SHObject(date=dt.date(2000, 1, 1),
+                                             cnm=sea_level_cnm,
+                                             snm=sea_level_snm)],
+                                   gridinfo=grid_info,
+                                   love_numbers=love_numbers,
+                                   n_max=n_max,
+                                   ref_surface="spherical")
+            grid_sea_level = shs_out.grid[0]
 
-        # equation 14: apply ocean function in spatial domain for new ocean surface
-        grid_crust_ocean = grid_sea_level * lo_mask.grid
+            # equation 14: apply ocean function in spatial domain for new ocean surface
+            grid_crust_ocean = grid_sea_level * lo_mask.grid
 
         # equation 9: mass conservation in spatial domain
         sum_crust_ocean = global_weighted_sum(Grid2DObject(grid_crust_ocean, grid_ocean.lon, grid_ocean.lat),
@@ -216,7 +218,7 @@ def global_weighted_sum(grid: Grid2DObject,
     return weighted_sum
 
 
-def _init_rotational_correction(rotational_feedback: bool, n_max: int, l_love: np.ndarray):
+def _init_rotational_correction(rotational_feedback: bool, n_max: int, k_love: np.ndarray):
     """Initialize rotational correction arrays.
 
     rotational deformation correction incl. tidal deformation (1+k_e^L)/(k^s^T-k_e^T)[1 + k_e^T - h_e^T]
@@ -229,7 +231,7 @@ def _init_rotational_correction(rotational_feedback: bool, n_max: int, l_love: n
 
     if rotational_feedback:
         # only for C21, S21
-        coeff = (1.0 + l_love[2]) / (0.9667 - 0.2955) * (1.0 + 0.2955 - 0.5984)
+        coeff = (1.0 + k_love[2]) / (0.9667 - 0.2955) * (1.0 + 0.2955 - 0.5984)
         corr_cnm[2, 1] = coeff
         corr_snm[2, 1] = coeff
     return corr_cnm, corr_snm
