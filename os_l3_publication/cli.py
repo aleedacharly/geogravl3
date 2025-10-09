@@ -10,12 +10,9 @@
 from argparse import ArgumentParser, Namespace
 import sys
 import os
-import json
-from json.decoder import JSONDecodeError
 
 from os_l3_publication import __version__
-from os_l3_publication.config import Config, path_testdata
-from os_l3_publication.xml_config import load_xml_configuration
+from os_l3_publication.config import load_configuration, path_testdata
 from os_l3_publication.pipeline import run_pipeline
 
 default_config_file = os.path.join(path_testdata, "default_config.json")
@@ -43,7 +40,7 @@ def get_config_and_run_pipeline(path_config: str):
     Parameters
     ----------
     path_config : str
-        Path to the configuration file.
+        Path to the configuration file (JSON or XML format).
 
     Returns
     -------
@@ -59,20 +56,7 @@ def get_config_and_run_pipeline(path_config: str):
     # check the current directory
     print(f"GRACE_L3 Directory: {os.getcwd()}")
 
-    if path_config.endswith(".json"):
-        try:
-            with open(path_config) as config_fp:
-                config_dict = json.load(config_fp)
-                config = Config(**config_dict).model_dump(by_alias=True)
-        except JSONDecodeError as e:
-            raise OSError(f"Failed to load the configuration json file => {e}") from e
-    elif path_config.endswith(".xml"):
-        try:
-            config = load_xml_configuration(path_config)
-        except Exception as e:
-            raise OSError(f"Failed to load the configuration xml file => {e}") from e
-    else:
-        raise ValueError(f"Config file {path_config} is neither a json nor an xml file.")
+    config = load_configuration(path_config)
 
     # run the pipeline (only if not running in CI test mode)
     if os.environ.get('IS_CI_TEST', 'False') != 'True':
