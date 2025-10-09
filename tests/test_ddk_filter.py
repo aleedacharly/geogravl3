@@ -90,21 +90,21 @@ class TestFiltDDK:
 
     def test_returns_correct_length(self, dummy_shc, fake_filter_data):
         """Output should have same length as input."""
-        with patch("os_l3_publication.processing.ddk_filter.read_BIN", return_value=fake_filter_data):
+        with patch("os_l3_publication.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
             out = filt_ddk(dummy_shc, "fakefile", lmax=4)
         assert len(out) == len(dummy_shc)
         assert all(isinstance(sh, SHObject) for sh in out)
 
     def test_preserves_dates(self, dummy_shc, fake_filter_data):
         """Dates should be preserved."""
-        with patch("os_l3_publication.processing.ddk_filter.read_BIN", return_value=fake_filter_data):
+        with patch("os_l3_publication.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
             out = filt_ddk(dummy_shc, "fakefile", lmax=4)
         assert out[0].date == dummy_shc[0].date
 
     def test_shapes_of_coefficients(self, dummy_shc, fake_filter_data):
         """cnm/snm arrays must keep correct shape (lmax+1, lmax+1)."""
         lmax = 4
-        with patch("os_l3_publication.processing.ddk_filter.read_BIN", return_value=fake_filter_data):
+        with patch("os_l3_publication.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
             out = filt_ddk(dummy_shc, "fakefile", lmax=lmax)
         assert out[0].cnm.shape == (lmax + 1, lmax + 1)
         assert out[0].snm.shape == (lmax + 1, lmax + 1)
@@ -112,7 +112,7 @@ class TestFiltDDK:
     def test_filter_applies_nontrivial_changes(self, dummy_shc, fake_filter_data):
         """After filtering, coefficients (degree>=2) should change from input."""
         lmax = 4
-        with patch("os_l3_publication.processing.ddk_filter.read_BIN", return_value=fake_filter_data):
+        with patch("os_l3_publication.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
             out = filt_ddk(dummy_shc, "fakefile", lmax=lmax)
         # m=0, l>=2 must be changed
         assert not np.allclose(out[0].cnm[2:, 0], dummy_shc[0].cnm[2:, 0])
@@ -122,7 +122,7 @@ class TestFiltDDK:
         lmax = 4
         zero_shc = [SHObject(dt.date(2010, 1, 1), np.zeros((lmax + 1, lmax + 1)),
                              np.zeros((lmax + 1, lmax + 1)))]
-        with patch("os_l3_publication.processing.ddk_filter.read_BIN", return_value=fake_filter_data):
+        with patch("os_l3_publication.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
             out = filt_ddk(zero_shc, "fakefile", lmax=lmax)
         assert np.allclose(out[0].cnm, 0)
         assert np.allclose(out[0].snm, 0)
