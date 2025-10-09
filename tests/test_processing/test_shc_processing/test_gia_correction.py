@@ -4,7 +4,7 @@ import numpy as np
 
 from os_l3_publication.processing.shc_processing.gia_correction import get_gia_model, reduce_gia_model
 from os_l3_publication.io.readers import read_shnc_coeff_2_SHObject
-from . import path_testdata, path_resources
+from ... import path_testdata, path_resources
 
 
 class TestGiaCorrection:
@@ -16,9 +16,9 @@ class TestGiaCorrection:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestGiaCorrection class")
-        cls.root_path = "./"
+        cls.root_path = "../../"
         if os.path.basename(os.getcwd()) == "tests":
-            cls.root_path = "../"
+            cls.root_path = "../../../"
 
     @classmethod
     def teardown_class(cls):

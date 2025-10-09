@@ -14,7 +14,7 @@ import pytest
 from os_l3_publication.datamodels.shc import SHObject
 import os_l3_publication.io.readers as rd
 from os_l3_publication.io.writers import write_nc
-from . import path_testdata, path_resources
+from .. import path_testdata, path_resources
 
 
 class TestIO:
@@ -26,9 +26,9 @@ class TestIO:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestIO class")
-        cls.root_path = "./"
+        cls.root_path = "../"
         if os.path.basename(os.getcwd()) == "tests":
-            cls.root_path = "../"
+            cls.root_path = "../../"
 
     @classmethod
     def teardown_class(cls):
