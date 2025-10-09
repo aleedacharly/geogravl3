@@ -99,7 +99,7 @@ class TestIO:
 
         The test asserts that calling the write_nc function with these parameters raises a ValueError,
         indicating the input is not valid for file creation, typically due to mismatching dimension and variable
-        specifications. It attempts to delete the created file afterwards, even if an error is raised.
+        specifications. It attempts to delete the created file afterward, even if an error is raised.
         """
         filename = "test.nc"
         dimensions = [np.arange(10)]
