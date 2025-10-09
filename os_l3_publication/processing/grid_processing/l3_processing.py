@@ -84,18 +84,20 @@ def tws_processing(input_ewh_grid: Grid3DObject,
     ewh_grid_ocean_reduced = ewh_grid_ocean_reduced_dict['output'].grid
     std_per_timestep = np.nanstd(ewh_grid_ocean_reduced, axis=(1, 2))
     std_tws = np.broadcast_to(std_per_timestep[:, np.newaxis, np.newaxis], input_ewh_grid.shape)
-    masked_std_tws = np.where(land_mask.grid, std_tws, np.nan)
-    std_tws_grid = Grid3DObject(masked_std_tws * 1000,  # units mm
-                                input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
 
     if domain == 'land':
         # mask out ocean and possible ice
         masked_ewh = np.where(land_mask.grid, input_ewh_grid.grid, np.nan)
         tws = Grid3DObject(masked_ewh * 1000,  # units mm
                            input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
+        masked_std_tws = np.where(land_mask.grid, std_tws, np.nan)
+        std_tws_grid = Grid3DObject(masked_std_tws * 1000,  # units mm
+                                    input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
     else:
         tws = Grid3DObject((input_ewh_grid.grid) * 1000,  # units mm
                            input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
+        std_tws_grid = Grid3DObject(std_tws * 1000,  # units mm
+                                    input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
     return tws, std_tws_grid
 
 

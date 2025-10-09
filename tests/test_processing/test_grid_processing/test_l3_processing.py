@@ -12,7 +12,10 @@ import datetime as dt
 
 import os_l3_publication.processing.grid_processing.l3_processing as l3
 import os_l3_publication.io.readers as rd
+from os_l3_publication.config import load_configuration
+from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.datamodels.shc import SHObject
+from os_l3_publication.utils.utils import datetime_from_nc_time
 from ... import path_testdata, path_resources
 
 class TestL3Processing:
@@ -22,18 +25,21 @@ class TestL3Processing:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestL3Processing class")
+        cls.root_path = "../../"
+        if os.path.basename(os.getcwd()) == "tests":
+            cls.root_path = "../../../"
 
         cls.config_file = os.path.join(path_testdata, "default_config.json")
-        cls.configuration = load_configuration(path=cls.config_file)
+        cls.configuration = load_configuration(path_config=cls.config_file)
 
         # Set up resources before tests.
 
         cls.lo_file = str(cls.configuration["optional_settings"]["land_ocean_mask"])
-        cls.sample_lo_mask = read_mask(cls.lo_file)
+        cls.sample_lo_mask = rd.read_mask(cls.lo_file)
         cls.li_file = str(cls.configuration["optional_settings"]["land_ice_mask"])
-        cls.sample_li_mask = read_mask(cls.li_file)
+        cls.sample_li_mask = rd.read_mask(cls.li_file)
         cls.oo_file = str(cls.configuration["optional_settings"]["open_ocean_mask"])
-        cls.sample_oo_mask = read_mask(cls.oo_file)
+        cls.sample_oo_mask = rd.read_mask(cls.oo_file)
 
     @classmethod
     def teardown_class(cls):
@@ -91,7 +97,7 @@ class TestL3Processing:
         assert lo_mask_wo_ice.grid[175, 10] is np.False_  # Antarctica
 
     def test_tws_processing(self):
-        input_data = read_nc(os.path.join(path_testdata, "gsm_ddk3_gia_spherical.nc"))
+        input_data = rd.read_nc(os.path.join(path_testdata, "gsm_ddk3_gia_spherical.nc"))
         input_grid = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
                                   dates=datetime_from_nc_time(input_data['time']['value'], input_data['time']['attributes']),
                                   lon=input_data['lon']['value'],
@@ -101,7 +107,7 @@ class TestL3Processing:
         tws, tws_std = l3.tws_processing(input_grid, no_ice_mask,
                                          self.sample_oo_mask, domain='land')
 
-        reference_data = read_nc(os.path.join(path_testdata, "twsa.nc"))
+        reference_data = rd.read_nc(os.path.join(path_testdata, "twsa.nc"))
         tws_ref = reference_data['tws']['value']
         assert np.allclose(tws.grid, tws_ref, equal_nan=True)
 

@@ -6,13 +6,12 @@
 import numpy as np
 import datetime as dt
 
-from os_l3_publication.io import SHObject
+from os_l3_publication.datamodels.shc import SHObject
+from os_l3_publication.datamodels.grids import Grid3DObject, Grid2DObject
+from os_l3_publication.processing.spherical_harmonics.sh_analysis import sh_analysis
+from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
+from os_l3_publication.utils.utils import get_constant, ellipsoid_radius
 
-from os_l3_publication.sh_analysis import sh_analysis
-from os_l3_publication.sh_synthesis import sh_synthesis
-from os_l3_publication.utils import get_constant
-from os_l3_publication.grid_objects import Grid3DObject, Grid2DObject
-from os_l3_publication.utils import ellipsoid_radius
 
 
 def calc_sle(
