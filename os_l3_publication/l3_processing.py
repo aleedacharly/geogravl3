@@ -73,20 +73,24 @@ def tws_processing(input_ewh_grid: Grid3DObject,
     std_tws: Grid3DObject, tws standard deviation
     """
     # estimate uncertainty in the form of ocean std
-    ewh_grid_ocean = Grid3DObject(input_ewh_grid.grid * ocean_mask.grid, input_ewh_grid.dates,
+    masked_ewh_ocean = np.where(ocean_mask.grid, input_ewh_grid.grid, np.nan)
+    ewh_grid_ocean = Grid3DObject(masked_ewh_ocean,
+                                  input_ewh_grid.dates,
                                   input_ewh_grid.lon, input_ewh_grid.lat)
 
-    cfg = FitConfig(include_mean=True, trend=True, annual=True, semiannual=True)
+    cfg = FitConfig(include_mean=False, trend=True, annual=True, semiannual=True)
     ewh_grid_ocean_reduced_dict = apply_harmonic_components_grid(ewh_grid_ocean, components=cfg)
     ewh_grid_ocean_reduced = ewh_grid_ocean_reduced_dict['output'].grid
     std_per_timestep = np.nanstd(ewh_grid_ocean_reduced, axis=(1, 2))
     std_tws = np.broadcast_to(std_per_timestep[:, np.newaxis, np.newaxis], input_ewh_grid.shape)
-    std_tws_grid = Grid3DObject(std_tws * 1000,  # units mm
+    masked_std_tws = np.where(land_mask.grid, std_tws, np.nan)
+    std_tws_grid = Grid3DObject(masked_std_tws * 1000,  # units mm
                                 input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
 
     if domain == 'land':
         # mask out ocean and possible ice
-        tws = Grid3DObject((input_ewh_grid.grid * land_mask.grid) * 1000,  # units mm
+        masked_ewh = np.where(land_mask.grid, input_ewh_grid.grid, np.nan)
+        tws = Grid3DObject(masked_ewh * 1000,  # units mm
                            input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
     else:
         tws = Grid3DObject((input_ewh_grid.grid) * 1000,  # units mm
