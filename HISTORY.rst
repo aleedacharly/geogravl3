@@ -8,8 +8,13 @@
 History
 =======
 
-0.2.0 (2025-09-30)
+0.3.0 (coming soon)
 -------------------
+
+* Revised the entire package structure and also reflected the new structure in the tests.
+
+0.2.0 (2025-09-30)
+------------------
 * Full processing pipeline from L2 to L3 (Ice and TWS) working
 * add ice processing pipeline
 * add tws processing pipeline
