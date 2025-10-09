@@ -17,7 +17,6 @@ from ... import path_testdata
 class TestShSynthesis:
     """Tests for `sh_synthesis` function."""
 
-    root_path = None
     config_file = None
     configuration = None
 
@@ -25,9 +24,6 @@ class TestShSynthesis:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestIO class")
-        cls.root_path = "../../"
-        if os.path.basename(os.getcwd()) == "tests":
-            cls.root_path = "../../../"
 
         cls.config_file = os.path.join(path_testdata, "default_config.json")
         cls.configuration = load_json_configuration(path=cls.config_file)

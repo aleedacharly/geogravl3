@@ -5,7 +5,6 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for `os_l3_publication` package."""
 
-import os
 import tempfile
 
 import numpy as np
@@ -21,15 +20,10 @@ from os_l3_publication.processing.shc_processing.ddk_filter import (
 class TestReadBin:
     """Tests for `ddk_filter read_BIN` part of the package."""
 
-    root_path = None
-
     @classmethod
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestReadBin class")
-        cls.root_path = "../../"
-        if os.path.basename(os.getcwd()) == "tests":
-            cls.root_path = "../../../"
 
     @classmethod
     def teardown_class(cls):

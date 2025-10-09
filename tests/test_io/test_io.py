@@ -20,15 +20,10 @@ from .. import path_testdata, path_resources
 class TestIO:
     """Tests for `io` part of the package."""
 
-    root_path = None
-
     @classmethod
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestIO class")
-        cls.root_path = "../"
-        if os.path.basename(os.getcwd()) == "tests":
-            cls.root_path = "../../"
 
     @classmethod
     def teardown_class(cls):

@@ -1,5 +1,3 @@
-import os
-
 import numpy as np
 
 import os_l3_publication.datamodels.grids as grids
@@ -9,15 +7,10 @@ import pytest
 class TestGridObject:
     """Tests for `GridObjects class` part of the package."""
 
-    root_path = None
-
     @classmethod
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestGridObject class")
-        cls.root_path = "../"
-        if os.path.basename(os.getcwd()) == "tests":
-            cls.root_path = "../../"
 
     @classmethod
     def teardown_class(cls):
