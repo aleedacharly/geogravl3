@@ -169,6 +169,11 @@ class TestGridObject:
         with pytest.raises(ValueError):
             grids.Grid3DObject(2 * np.ones((7, 2, 3)), np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
 
+    def test_grid_area(self):
+        grid = grids.Grid2DObject(np.ones((180, 360)), np.arange(0.5, 360), np.arange(89.5, -90, -1))
+        area = grid.get_grid_area()
+        assert area.shape == grid.shape
+
     def test_Grid3DIce(self):
         """ Tests Grid3DIce Objects.
         Asserts:

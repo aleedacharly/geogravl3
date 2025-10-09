@@ -28,7 +28,7 @@ def sh_synthesis(
     supports spherical or ellipsoidal reference surfaces for the final computations.
 
     Parameters:
-        shc : spheric harmonic coefficients stored in a list of SHObjects
+        shc : spherical harmonic coefficients stored in a list of SHObjects
         gridinfo (dict): Information regarding the geographical grid, containing keys like
         'xfirst', 'xsize', 'xinc', 'yfirst', 'ysize', 'yinc'.
         love_numbers (dict): Dictionary of Love number series, where 'k' corresponds to the
@@ -62,52 +62,51 @@ def sh_synthesis(
     sinj = np.sin(lat * rad).astype(np.float64)
     lon_rad = lon * rad
 
-    mat_cosm = np.zeros((n_max + 1, num_longitudes))
-    mat_sinm = np.zeros((n_max + 1, num_longitudes))
-    for i in range(num_longitudes):
-        for n in range(n_max + 1):
-            mat_cosm[n, i] = np.cos(n * lon_rad[i])
-            mat_sinm[n, i] = np.sin(n * lon_rad[i])
+    # Precompute trigonometric matrices (vectorized) ---
+    m = np.arange(n_max + 1)[:, None]  # (n_max+1, 1)
+    mat_cosm = np.cos(m * lon_rad)  # (n_max+1, nlon)
+    mat_sinm = np.sin(m * lon_rad)  # (n_max+1, nlon)
 
-    # 2. Legendre polynomials
+    # Legendre polynomials
     polynomials = legendre(lmax=n_max, lat_rows=num_latitudes, sin_lat=sinj)
 
-    # 4. matrix factor
-    mat_fact = np.zeros(n_max + 1)
+    # Determine reference latitude
+    reflat = 45 * rad if ref_surface == "ellipsoidal" else 0
 
-    reflat = 0
-    if ref_surface == "ellipsoidal":
-        reflat = 45 * rad
+    # Precompute constants
     ellips_radius = ellipsoid_radius(reflat)
-    factor = ellips_radius * mean_earth_density / 3.0 / water_density
-    for n in range(n_max + 1):
-        lln = love_numbers["k"][n] + 1
-        mat_fact[n] = (2 * n + 1) / lln
-        mat_fact[n] *= factor
+    factor = ellips_radius * mean_earth_density / (3.0 * water_density)
 
-    # 5. approximation
+    # Vectorized computation of mat_fact
+    n = np.arange(n_max + 1)
+    lln = np.array(love_numbers["k"][:n_max + 1]) + 1
+    mat_fact = (2 * n + 1) / lln * factor
+
+    # approximation
     mat_appr = np.ones((n_max + 1, num_latitudes))
 
     if ref_surface == "ellipsoidal":
-        for j in range(num_latitudes):
-            lat_rad = float(lat[j] * rad)
-            ellip = ellipsoid_radius(lat_rad)
-            for n in range(n_max + 1):
-                mat_appr[n, j] = (ellips_radius / ellip) ** (n + 2)
+        lat_rad = lat * rad  # shape (num_latitudes,)
+        ellip = ellipsoid_radius(lat_rad)  # shape (num_latitudes,)
+
+        n = np.arange(n_max + 1).reshape(-1, 1)  # shape (n_max+1, 1)
+        mat_appr = (ellips_radius / ellip) ** (n + 2)
 
     print('Do SH Synthesis ....')
-    # 6. Time loop
+    # Time loop
     grid = np.zeros((n_time, num_latitudes, num_longitudes))
     for t, shc_t in enumerate(shc):
-        print(f'Processing timestep {t} of {n_time}')
         cnm = shc_t.cnm
         snm = shc_t.snm
-        # 7. geographical loop
+
+        # mat_PNMdC and mat_PNMdS: shape (n_max+1, n_max+1, num_latitudes)
+        mat_PNMdC = cnm[:, :, np.newaxis] * polynomials  # broadcast over latitudes
+        mat_PNMdS = snm[:, :, np.newaxis] * polynomials
+
+        # geographical loop
         for j in range(num_latitudes):
-            mat_PNMdC = cnm * polynomials[:, :, j]
-            mat_PNMdS = snm * polynomials[:, :, j]
-            mat_term1 = mat_PNMdC @ mat_cosm
-            mat_term2 = mat_PNMdS @ mat_sinm
+            mat_term1 = mat_PNMdC[:, :, j] @ mat_cosm
+            mat_term2 = mat_PNMdS[:, :, j] @ mat_sinm
 
             a = mat_fact * mat_appr[:, j]
             b = mat_term1 + mat_term2
