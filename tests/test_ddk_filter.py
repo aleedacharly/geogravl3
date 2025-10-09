@@ -11,10 +11,10 @@ import numpy as np
 import pytest
 import datetime as dt
 
-from os_l3_publication.processing.ddk_filter import filt_ddk, _extract_block
+from os_l3_publication.processing.shc_processing.ddk_filter import filt_ddk, _extract_block
 from os_l3_publication.io.readers import read_shnc_coeff_2_SHObject
 from os_l3_publication.datamodels.shc import SHObject
-from os_l3_publication.processing.run_filter import run_ddk_filter
+from os_l3_publication.processing.shc_processing.run_filter import run_ddk_filter
 from . import path_testdata
 
 

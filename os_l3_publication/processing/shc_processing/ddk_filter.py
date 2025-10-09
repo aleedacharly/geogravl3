@@ -8,7 +8,7 @@
 from typing import List, Dict, Any
 import numpy as np
 
-from ..datamodels.shc import SHObject
+from ...datamodels.shc import SHObject
 
 
 # --- Helper: extract a weight block from file data ---

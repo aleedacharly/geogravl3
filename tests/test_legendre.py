@@ -8,7 +8,7 @@ import os
 
 import numpy as np
 import pytest
-from os_l3_publication.processing.legendre import legendre, legendre_normalized
+from os_l3_publication.processing.spherical_harmonics.legendre import legendre, legendre_normalized
 
 
 class TestLegendre:

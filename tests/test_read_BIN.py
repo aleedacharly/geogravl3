@@ -10,7 +10,7 @@ import tempfile
 
 import numpy as np
 import pytest
-from os_l3_publication.processing.ddk_filter import (
+from os_l3_publication.processing.shc_processing.ddk_filter import (
     unpack_blocks,
     _decode_str,
     _unpack_symmetric,

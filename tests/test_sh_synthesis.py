@@ -9,7 +9,7 @@ from os_l3_publication.config.json_config import load_json_configuration
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.io.readers import read_grid_definition, \
     read_load_love_numbers, read_shnc_coeff_2_SHObject, read_nc
-from os_l3_publication.processing.sh_synthesis import sh_synthesis
+from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
 from os_l3_publication.utils.utils import datetime_from_nc_time
 from . import path_testdata
 

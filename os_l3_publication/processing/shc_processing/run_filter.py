@@ -11,8 +11,8 @@ import re
 from pathlib import Path
 from typing import List
 
-from ..datamodels.shc import SHObject
-from ..config.config import path_resources
+from ...datamodels.shc import SHObject
+from ...config import path_resources
 from .ddk_filter import filt_ddk
 from .gaussian_filter import filt_gaussian
 
