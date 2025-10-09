@@ -11,7 +11,7 @@ from os_l3_publication.io.readers import read_grid_definition, \
     read_load_love_numbers, read_shnc_coeff_2_SHObject, read_nc
 from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
 from os_l3_publication.utils.utils import datetime_from_nc_time
-from . import path_testdata
+from ... import path_testdata
 
 
 class TestShSynthesis:
@@ -25,9 +25,9 @@ class TestShSynthesis:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestIO class")
-        cls.root_path = "./"
+        cls.root_path = "../../"
         if os.path.basename(os.getcwd()) == "tests":
-            cls.root_path = "../"
+            cls.root_path = "../../../"
 
         cls.config_file = os.path.join(path_testdata, "default_config.json")
         cls.configuration = load_json_configuration(path=cls.config_file)

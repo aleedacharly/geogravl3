@@ -13,7 +13,7 @@ import datetime as dt
 import os_l3_publication.processing.grid_processing.l3_processing as l3
 import os_l3_publication.io.readers as rd
 from os_l3_publication.datamodels.shc import SHObject
-from . import path_testdata, path_resources
+from ... import path_testdata, path_resources
 
 
 class TestL3Processing:
@@ -25,9 +25,9 @@ class TestL3Processing:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestL3Processing class")
-        cls.root_path = "./"
+        cls.root_path = "../../"
         if os.path.basename(os.getcwd()) == "tests":
-            cls.root_path = "../"
+            cls.root_path = "../../../"
 
     @classmethod
     def teardown_class(cls):

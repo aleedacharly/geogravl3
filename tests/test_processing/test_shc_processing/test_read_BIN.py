@@ -27,9 +27,9 @@ class TestReadBin:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestReadBin class")
-        cls.root_path = "./"
+        cls.root_path = "../../"
         if os.path.basename(os.getcwd()) == "tests":
-            cls.root_path = "../"
+            cls.root_path = "../../../"
 
     @classmethod
     def teardown_class(cls):

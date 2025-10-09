@@ -11,7 +11,7 @@ import pytest
 
 from os_l3_publication.config import Config
 from os_l3_publication.config.json_config import load_json_configuration
-from . import path_testdata, path_resources
+from .. import path_testdata, path_resources, path_temp_results
 
 
 class TestConfig(unittest.TestCase):
@@ -34,19 +34,13 @@ class TestConfig(unittest.TestCase):
         OSError
             Failed to load the configuration json file.
         """
-        cls.root_path = "./"
-        if os.path.basename(os.getcwd()) == "tests":
-            cls.root_path = "../"
-
         cls.config_file = os.path.join(path_testdata, "default_config.json")
         cls.configuration = load_json_configuration(path=cls.config_file)
 
         cls.config_file_minimum = os.path.join(path_testdata, "minimum_config.json")
         cls.configuration_minimum = load_json_configuration(path=cls.config_file_minimum)
 
-        cls.configuration['default_settings']['output_folder'] = (
-            os.path.abspath(os.path.join(cls.root_path, "tests/temp_results")))
-
+        cls.configuration['default_settings']['output_folder'] = path_temp_results
         cls.output_data_path = cls.configuration['default_settings']['output_folder']
 
         try:
