@@ -13,7 +13,7 @@ from os_l3_publication.sh_synthesis import sh_synthesis
 from os_l3_publication.config import load_configuration
 from os_l3_publication.grid_objects import Grid3DObject
 from os_l3_publication.io import read_load_love_numbers, read_shnc_coeff_2_SHObject, read_grid_definition
-from os_l3_publication.sh_analysis import sh_analysis
+from os_l3_publication.processing.spherical_harmonics.sh_analysis import sh_analysis
 from . import path_testdata
 
 
