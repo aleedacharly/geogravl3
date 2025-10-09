@@ -3,17 +3,15 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for `os_l3_publication` package."""
+"""Tests for `os_l3_publication.io.readers` package."""
 
 import os
 import datetime as dt
 import numpy as np
-import netCDF4
 import pytest
 
 from os_l3_publication.datamodels.shc import SHObject
 import os_l3_publication.io.readers as rd
-from os_l3_publication.io.writers import write_nc
 from .. import path_testdata, path_resources
 
 
@@ -95,92 +93,6 @@ class TestIO:
         assert sh_object.date == dt.datetime(2010, 1, 1, 0, 0)
         assert sh_object.cnm.shape == (257, 257)
         assert sh_object.snm.shape == (257, 257)
-
-    def test_write_nc_ok(self):
-        """
-        Test case to validate the functionality of the `write_nc` function.
-
-        This test will:
-        - Define test parameters, including filename, dimensions and their names, units, variables, their names,
-            units, and dimensions.
-        - Call the `write_nc` function with the defined parameters.
-        - Ensure that the NetCDF file is created successfully.
-        - Open the generated NetCDF file and verify its contents:
-            - Check that all variable and dimension names are present in the file.
-            - Assert that the data for each variable matches the expected data.
-            - Assert that the data for each dimension matches the expected data.
-        - Remove the created file after validation.
-        """
-        # Enter test parameters
-        filename = "test.nc"
-        dimensions = [np.arange(10), np.arange(20)]
-        dimension_names = ["dim1", "dim2"]
-        dimension_units = ["meters", "seconds"]
-        variables = [np.ones((10, 20)), np.zeros((10, 20))]
-        variable_names = ["var1", "var2"]
-        variable_units = ["unit1", "unit2"]
-        variable_dimensions = [["dim1", "dim2"], ["dim1", "dim2"]]
-
-        # Execute the method with test parameters
-        write_nc(
-            filename=filename, dimensions=dimensions, dimension_names=dimension_names,
-            dimension_units=dimension_units, variables=variables,
-            variable_names=variable_names, variable_units=variable_units,
-            variable_dimensions=variable_dimensions
-        )
-
-        # Check that the file got created
-        assert os.path.isfile(filename)
-
-        # Read the file back in and validate contents
-        with netCDF4.Dataset(filename) as ds:
-            assert set(ds.variables.keys()) == set(variable_names + dimension_names)
-            for name in variable_names:
-                assert ds.variables[name][:].tolist() == variables[variable_names.index(name)].tolist()
-            for name in dimension_names:
-                assert ds.variables[name][:].tolist() == dimensions[dimension_names.index(name)].tolist()
-        os.remove(filename)
-
-    def test_write_nc_exception(self):
-        """
-        Tests the write_nc function from the writers module to ensure it raises a ValueError when given incorrect or
-        incompatible inputs.
-
-        Parameters:
-          None
-
-        Sets up variables including:
-        - filename: Name of the output NetCDF file to be created.
-        - dimensions: List containing arrays representing the dimensions of the data.
-        - dimension_names: List of names for each dimension, intentionally left empty to trigger the exception.
-        - dimension_units: List of units corresponding to each dimension.
-        - variables: List of arrays representing variables to be stored in the NetCDF file.
-        - variable_names: List of names for each variable.
-        - variable_units: List of units for each variable.
-        - variable_dimensions: List mapping each variable to its corresponding dimension names.
-
-        The test asserts that calling the write_nc function with these parameters raises a ValueError,
-        indicating the input is not valid for file creation, typically due to mismatching dimension and variable
-        specifications. It attempts to delete the created file afterwards, even if an error is raised.
-        """
-        filename = "test.nc"
-        dimensions = [np.arange(10)]
-        dimension_names = []
-        dimension_units = ["meters"]
-        variables = [np.ones(10)]
-        variable_names = ["var1"]
-        variable_units = ["unit1"]
-        variable_dimensions = [["dim1"]]
-
-        # Execute the function
-        with pytest.raises(ValueError):
-            write_nc(
-                filename=filename, dimensions=dimensions, dimension_names=dimension_names,
-                dimension_units=dimension_units, variables=variables,
-                variable_names=variable_names, variable_units=variable_units,
-                variable_dimensions=variable_dimensions
-            )
-        os.remove(filename)
 
     def test_read_grid_definition(self) -> None:
         """
