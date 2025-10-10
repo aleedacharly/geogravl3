@@ -96,8 +96,8 @@ def sh_synthesis(
     # Time loop
     grid = np.zeros((n_time, num_latitudes, num_longitudes))
     for t, shc_t in enumerate(shc):
-        cnm = shc_t.cnm
-        snm = shc_t.snm
+        cnm = shc_t.cnm[:n_max+1, :n_max+1]
+        snm = shc_t.snm[:n_max+1, :n_max+1]
 
         # mat_PNMdC and mat_PNMdS: shape (n_max+1, n_max+1, num_latitudes)
         mat_PNMdC = cnm[:, :, np.newaxis] * polynomials  # broadcast over latitudes
