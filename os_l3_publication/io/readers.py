@@ -8,6 +8,7 @@
 import datetime as dt
 import os
 import re
+from dataclasses import dataclass
 from typing import Union, Tuple, List
 import numpy as np
 from netCDF4 import Dataset
@@ -373,3 +374,56 @@ def read_shnc_coeff_2_SHObject(filename: str, variable_name: str) -> list[SHObje
         list_SHObjects.append(SHObject(date, cnm, snm))
 
     return list_SHObjects
+
+@dataclass
+class EQDef:
+    eve_year: int
+    eve_month: int
+    eve_day: int
+    pre_year: int
+    pre_month: int
+    aft_year: int
+    aft_month: int
+    epi_lat: float
+    epi_lon: float
+    del_lat: float
+    del_lon: float
+
+def parse_eqfile(eqfile: str) -> EQDef:
+    """
+    Parse earthquake ASCII file with the same semantics as the original csh script.
+
+    Expected numeric tokens:
+      line 1: event  <year> <month> <day>     -> first three numeric tokens
+      line 3: pre    <year> <month>           -> first two numeric tokens
+      line 4: post   <year> <month>           -> first two numeric tokens
+      line 5: epi_lat                           first numeric token
+      line 6: del_lat                           first numeric token
+      line 7: epi_lon                           first numeric token
+      line 8: del_lon                           first numeric token
+    """
+    import re
+    with open(eqfile, "r", encoding="utf-8", errors="ignore") as f:
+        lines = f.read().splitlines()
+    if len(lines) < 8:
+        raise ValueError("eqfile has fewer than 8 lines.")
+
+    grab = lambda s: re.findall(r"[+-]?\d+(?:\.\d+)?", s)
+
+    l1 = grab(lines[0]);  assert len(l1) >= 3
+    eve_year, eve_month, eve_day = map(int, l1[:3])
+
+    l3 = grab(lines[2]);  assert len(l3) >= 2
+    pre_year, pre_month = map(int, l3[:2])
+
+    l4 = grab(lines[3]);  assert len(l4) >= 2
+    aft_year, aft_month = map(int, l4[:2])
+
+    epi_lat = float(grab(lines[4])[0])
+    del_lat = float(grab(lines[5])[0])
+    epi_lon = float(grab(lines[6])[0])
+    del_lon = float(grab(lines[7])[0])
+
+    return EQDef(eve_year, eve_month, eve_day,
+                 pre_year, pre_month, aft_year, aft_month,
+                 epi_lat, epi_lon, del_lat, del_lon)
