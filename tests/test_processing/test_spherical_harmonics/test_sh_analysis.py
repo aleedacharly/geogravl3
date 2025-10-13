@@ -13,7 +13,8 @@ import pytest
 from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
 from os_l3_publication.config import load_configuration
 from os_l3_publication.datamodels.grids import Grid3DObject
-from os_l3_publication.io.readers import read_load_love_numbers, read_shnc_coeff_2_SHObject, read_grid_definition, read_nc
+from os_l3_publication.io.readers import (read_load_love_numbers, read_shnc_coeff_2_SHObject,
+                                          read_grid_definition, read_nc)
 from os_l3_publication.processing.spherical_harmonics.sh_analysis import sh_analysis
 from os_l3_publication.utils.utils import datetime_from_nc_time
 from ... import path_testdata
@@ -73,11 +74,11 @@ class TestShAnalysis:
         sh_object = sh_analysis(grid, love_numbers=self.sample_love_numbers, n_max=n_max)
 
         assert all(
-            np.allclose(sh.cnm, ref.cnm[:n_max+1,:n_max+1], rtol=1e-8, atol=1e-13)
+            np.allclose(sh.cnm, ref.cnm[:n_max+1, :n_max+1], rtol=1e-8, atol=1e-13)
             for sh, ref in zip(sh_object, self.shc)
         )
         assert all(
-            np.allclose(sh.snm, ref.snm[:n_max+1,:n_max+1], rtol=1e-8, atol=1e-13)
+            np.allclose(sh.snm, ref.snm[:n_max+1, :n_max+1], rtol=1e-8, atol=1e-13)
             for sh, ref in zip(sh_object, self.shc)
         )
 
@@ -139,8 +140,9 @@ class TestShAnalysis:
         input_data = read_nc(file_input)
         time = datetime_from_nc_time(time_values=input_data["time"]["value"],
                                      time_attributes=input_data["time"]["attributes"])
-        input_grid = Grid3DObject(dates=time[0:2], grid=input_data["GRACE_WTH"]["value"][0:2, :, :], lat=input_data["lat"]["value"],
-                                        lon=input_data["lon"]["value"])
+        input_grid = Grid3DObject(dates=time[0:2], grid=input_data["GRACE_WTH"]["value"][0:2, :, :],
+                                  lat=input_data["lat"]["value"],
+                                  lon=input_data["lon"]["value"])
 
         sh_object = sh_analysis(copy.deepcopy(input_grid), love_numbers=self.sample_love_numbers, n_max=n_max)
 
@@ -149,4 +151,3 @@ class TestShAnalysis:
 
         assert np.allclose(sh_object[0].cnm, sh_reference[0].cnm[:n_max + 1, :n_max + 1], rtol=1e-8, atol=1e-12)
         assert np.allclose(sh_object[0].snm, sh_reference[0].snm[:n_max+1, :n_max+1], rtol=1e-8, atol=1e-12)
-
