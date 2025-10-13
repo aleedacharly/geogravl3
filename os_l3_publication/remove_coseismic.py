@@ -19,7 +19,7 @@ def remove_coseismic_signal(
         Input grid; 'grid.grid' is interpreted as TWS with shape (time, lat, lon).
         'grid.dates' are the timestamps (datetime.date / datetime / np.datetime64 / str).
         'grid.lat' (lat), 'grid.lon' (lon) are 1D coordinates.
-    eqfile : str, optional
+    eqfile : str
         Path to earthquake ASCII file (same structure as the original script).
 
     Output
@@ -125,7 +125,25 @@ def remove_coseismic_signal(
 
 def box_mask(lat: np.ndarray, lon: np.ndarray, lat1: float, lat2: float,
               lon1: float, lon2: float) -> np.ndarray:
-    """2D mask (lat, lon) = 1 inside the geographic box, else 0 (with lon wrap)."""
+    """
+    Creates a geographical mask for a defined latitude and longitude box. This
+    function generates a mask array where the specific region defined by latitude
+    and longitude boundaries is marked, combining latitude and longitude masks.
+    The output mask can be useful for extracting or filtering data within a
+    certain spatial boundary.
+
+    Args:
+        lat (np.ndarray): Latitude values as a NumPy array.
+        lon (np.ndarray): Longitude values as a NumPy array.
+        lat1 (float): Lower latitude bound in degrees.
+        lat2 (float): Upper latitude bound in degrees.
+        lon1 (float): Lower longitude bound in degrees.
+        lon2 (float): Upper longitude bound in degrees.
+
+    Returns:
+        np.ndarray: A 2D NumPy array where elements represent the geographical mask
+                    for the given latitude and longitude box.
+    """
     lat = np.asarray(lat, dtype=float)
     lon = np.asarray(lon, dtype=float)
     lo, hi = sorted([lat1, lat2])
@@ -137,8 +155,17 @@ def box_mask(lat: np.ndarray, lon: np.ndarray, lat1: float, lat2: float,
 
 def in_lon_box(lon_vals: np.ndarray, lon1: float, lon2: float) -> np.ndarray:
     """
-    Boolean mask for longitudes inside [lon1, lon2] on a [0,360) axis.
-    Wrap-around supported if lon1 > lon2.
+    Determines whether longitude values are inside a specified range, taking into account the
+    wrapping of longitude values within the range [0, 360).
+
+    Parameters:
+        lon_vals (np.ndarray): Array of longitude values to be checked.
+        lon1 (float): Start of the longitude range (inclusive).
+        lon2 (float): End of the longitude range (inclusive).
+
+    Returns:
+        np.ndarray: A boolean array where True indicates that the corresponding longitude value
+        is within the specified range. Handles wrapping around the 0 to 360 longitude boundary.
     """
     x = (lon_vals % 360.0 + 360.0) % 360.0
     a = (lon1 % 360 + 360) % 360
@@ -149,7 +176,23 @@ def in_lon_box(lon_vals: np.ndarray, lon1: float, lon2: float) -> np.ndarray:
         return (x >= a) | (x <= b)
 
 def smooth(field_2d: np.ndarray, passes: int = 2) -> np.ndarray:
-    """Apply 3×3 mean filter multiple passes."""
+    """
+    Smooth a 2D field by applying a 3x3 averaging filter for a specific
+    number of passes. The function uses periodic boundary conditions
+    along the longitudinal direction and ensures the input is converted
+    to a float array before smoothing.
+
+    Parameters:
+    field_2d: np.ndarray
+        The 2D array to be smoothed.
+    passes: int, default=2
+        The number of smoothing passes to apply. If less than one, it is
+        treated as one pass at a minimum.
+
+    Returns:
+    np.ndarray
+        The smoothed 2D array after applying the specified number of passes.
+    """
     g = np.asarray(field_2d, dtype=float)
     for _ in range(max(1, passes)):
         g = avg3x3(g, periodic_lon=True)
@@ -157,7 +200,28 @@ def smooth(field_2d: np.ndarray, passes: int = 2) -> np.ndarray:
 
 
 def avg3x3(field_2d: np.ndarray, periodic_lon: bool = True) -> np.ndarray:
-    """Simple 3×3 mean filter (approximates CDO smooth9)."""
+    """
+    Calculate the 3x3 average of numerical values within a 2D field.
+
+    This function processes a 2D numerical field (such as geographic or raster data)
+    to compute the average value of every 3x3 grid of numbers centered at each cell.
+    It supports optional periodic boundary conditions along the longitudinal axis,
+    allowing seamless wrapping behavior.
+
+    Parameters:
+    field_2d: np.ndarray
+        A 2-dimensional NumPy array representing the input field to process. Each element
+        is treated as a single cell's numerical value in the grid.
+
+    periodic_lon: bool
+        Specifies whether the longitude (horizontal axis) wraps around, enabling
+        periodic boundary conditions. Defaults to True.
+
+    Returns:
+    np.ndarray
+        A 2-dimensional NumPy array of the same shape as the input, where each element
+        value corresponds to the computed 3x3 average centered at that cell.
+    """
     f = np.asarray(field_2d, dtype=float)
     ny, nx = f.shape
     out = np.zeros_like(f)
@@ -171,7 +235,28 @@ def avg3x3(field_2d: np.ndarray, periodic_lon: bool = True) -> np.ndarray:
     return out / 9.0
 
 def last_of_month(y: int, m: int) -> Tuple[int, int, int]:
-    """Return (y, m, last_day)."""
+    """
+    Calculate the last day of a given month and year.
+
+    This function determines the last day of the specified month in the given year.
+    It handles the transition between months and years, correctly computing the
+    final day of the current month.
+
+    Parameters:
+    y: int
+        The year for which the last day of the month is to be calculated.
+    m: int
+        The month (1-12) for which the last day is to be calculated.
+
+    Returns:
+    Tuple[int, int, int]
+        A tuple containing the year, month, and the last day of the provided
+        month.
+
+    Raises:
+    ValueError
+        If the provided month is not in the valid range of 1 to 12.
+    """
     if m not in range(1, 13):
         raise ValueError(f"Invalid month: {m}")
     if m == 12:
@@ -181,7 +266,26 @@ def last_of_month(y: int, m: int) -> Tuple[int, int, int]:
     return last.year, last.month, last.day
 
 def first_of_next_month(y: int, m: int) -> Tuple[int, int, int]:
-    """Return (y, m, 1) of the next month."""
+    """
+    Calculate the date of the first day of the next month based on the given year and month.
+
+    The function determines the next month and adjusts the year if the current month
+    is December. It raises an exception if the provided month is not within the valid
+    range of 1 to 12.
+
+    Parameters:
+    y (int): The year.
+    m (int): The month (1-12).
+
+    Returns:
+    Tuple[int, int, int]: A tuple containing the following:
+        - The year of the first day of the next month.
+        - The month of the first day of the next month.
+        - The day of the first day of the next month (always 1).
+
+    Raises:
+    ValueError: If the input month (m) is not in the range 1 to 12.
+    """
     if m not in range(1, 13):
         raise ValueError(f"Invalid month: {m}")
     if m == 12:
