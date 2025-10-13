@@ -40,7 +40,8 @@ class TestCalcSLE:
         # Set up resources before tests.
         lovefile = str(cls.configuration["optional_settings"]["love_numbers"])
         cls.sample_love_numbers = read_load_love_numbers(file_name=lovefile)
-        lo_file = str(cls.configuration["optional_settings"]["land_ocean_mask"])
+        lo_file = "/home/boergens/Dokumente/Programme/def/lwmask/sleocn_aod06_1.0.nc"
+        # str(cls.configuration["optional_settings"]["land_ocean_mask"])
         cls.sample_lo_mask = read_mask(lo_file)
 
     @classmethod
@@ -59,26 +60,37 @@ class TestCalcSLE:
     def test_calc_sle(self):
         input_data = read_nc(os.path.join(path_testdata, "sle_in.nc"))
         grid_sle_input = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
-                                      dates=np.array([dt.date(2010,1,15), dt.date(2010,2,15)]),
-                                      lon = input_data['lon']['value'],
-                                      lat = input_data['lat']['value'])
+                                      dates=np.array([dt.date(2010, 1, 15), dt.date(2010, 2, 15)]),
+                                      lon=input_data['lon']['value'],
+                                      lat=input_data['lat']['value'])
         ocean_mask = copy.copy(self.sample_lo_mask)
-        ocean_mask.grid = ~ocean_mask.grid
+        # ocean_mask.grid = ~ocean_mask.grid
 
         # rotational feedback yes, only ocean no:
-        grid_sle = calc_sle(grid_sle_input, n_iterations=2,
-                            n_max=180,
-                            love_numbers=self.sample_love_numbers,
-                            rotational_feedback=False,
-                            only_ocean=False,
-                            lo_mask=ocean_mask)
+        grid_sle_rotational_feedback = calc_sle(grid_sle_input, n_iterations=2,
+                                                n_max=180,
+                                                love_numbers=self.sample_love_numbers,
+                                                rotational_feedback=False,
+                                                only_ocean=False,
+                                                lo_mask=ocean_mask)
+
+        ref_data = read_nc(os.path.join(path_testdata, "sleout.nc"))
+        grid_sle_ref = ref_data['SLE']['value']
+
         import matplotlib.pyplot as plt
         plt.figure()
-        plt.imshow(grid_sle.grid[0, :, :])
+        plt.subplot(1, 3, 1)
+        plt.imshow(grid_sle_rotational_feedback.grid[0, :, :], vmin=-0.015,vmax=0.03)
+        plt.colorbar(orientation='horizontal')
+        plt.subplot(1, 3, 2)
+        plt.imshow(grid_sle_ref[0, :, :], vmin=-0.015,vmax=0.03)
+        plt.colorbar(orientation='horizontal')
+        plt.subplot(1, 3, 3)
+        plt.imshow(grid_sle_rotational_feedback.grid[0, :, :]-grid_sle_ref[0, :, :])
+        plt.colorbar(orientation='horizontal')
         plt.show()
-        ref_data = read_nc(os.path.join(path_testdata, "sleout_rotfeedback.nc"))
-        grid_sle_ref = ref_data['SLE']['value']
-        #assert np.allclose(grid_sle_rotational_feedback.grid[0,:,:], grid_sle_ref[0,:,:])
+
+        assert np.allclose(grid_sle_rotational_feedback.grid[0, :, :], grid_sle_ref[0, :, :])
 
         # grid_sle = calc_sle(grid_sle_input, n_iterations=2,
         #                     n_max=60,
@@ -86,6 +98,27 @@ class TestCalcSLE:
         #                     rotational_feedback=True,
         #                     lo_mask=ocean_mask)
         # print(grid_sle.shape)
+
+        # with pytest.raises(ValueError):
+        #     calc_sle(grid_sle_input, n_iterations=-1,
+        #              n_max=60,
+        #              love_numbers=self.sample_love_numbers,
+        #              rotational_feedback=True,
+        #              lo_mask=ocean_mask)
+        # with pytest.raises(ValueError):
+        #     calc_sle(grid_sle_input, n_iterations=2,
+        #              n_max=-2,
+        #              love_numbers=self.sample_love_numbers,
+        #              rotational_feedback=True,
+        #              lo_mask=ocean_mask)
+
+    def test_errors(self):
+        input_data = read_nc(os.path.join(path_testdata, "sle_in.nc"))
+        grid_sle_input = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
+                                      dates=np.array([dt.date(2010, 1, 15), dt.date(2010, 2, 15)]),
+                                      lon=input_data['lon']['value'],
+                                      lat=input_data['lat']['value'])
+        ocean_mask = copy.copy(self.sample_lo_mask)
 
         with pytest.raises(ValueError):
             calc_sle(grid_sle_input, n_iterations=-1,
@@ -103,9 +136,9 @@ class TestCalcSLE:
     def test_rotational_feedback(self):
         k_love = self.sample_love_numbers['k']
         corr_cnm, corr_snm = _init_rotational_correction(True, 60, k_love)
-        factor = (1.0 + k_love[2]) / (0.9667 - 0.2955) * (1.0 + 0.2955 - 0.5984)
-        assert corr_cnm[2, 1] == factor
-        assert corr_snm[2, 1] == factor
+        factor = 0.721400857548791  # Value from Fortran code
+        assert np.allclose(corr_cnm[2, 1], factor)
+        assert np.allclose(corr_snm[2, 1], factor)
         assert corr_cnm[10, 36] == 0
         assert corr_snm[10, 36] == 0
 
