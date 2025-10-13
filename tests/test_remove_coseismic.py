@@ -1,10 +1,10 @@
-# tests/test_remove_coseismic.py
+# SPDX-License-Identifier: EUPL-1.2
+# FileType: SOURCE
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 import numpy as np
 import pytest
 
-from os_l3_publication.datamodels.grids import Grid3DObject
-from os_l3_publication.io.readers import parse_eqfile
-from os_l3_publication.remove_coseismic import remove_coseismic_signal, first_of_next_month, last_of_month, avg3x3, \
+from os_l3_publication.remove_coseismic import first_of_next_month, last_of_month, avg3x3, \
     smooth, in_lon_box, box_mask
 
 
@@ -77,7 +77,6 @@ class TestRemoveCoseismicSignal:
         assert out.dtype == float
         np.testing.assert_allclose(out, c, rtol=0, atol=0)
 
-
     def test_impulse_center_nonperiodic(self):
         """Single 1 at the center spreads to a 3×3 block with value 1/9 (no wrapping)."""
         n, m = 5, 5
@@ -92,7 +91,6 @@ class TestRemoveCoseismicSignal:
         expected[i0-1:i0+2, j0-1:j0+2] = 1.0 / 9.0
 
         np.testing.assert_allclose(out, expected, rtol=0, atol=0)
-
 
     def test_impulse_corner_periodic_wrap(self):
         """
@@ -118,7 +116,7 @@ class TestRemoveCoseismicSignal:
 
     @pytest.mark.parametrize("shape", [(3, 3), (5, 7), (12, 8)])
     @pytest.mark.parametrize("passes", [0, 1, 2, 5])
-    def test_constant_field_is_fixed_point(self, shape, passes):
+    def test_smooth_constant_field_is_fixed_point(self, shape, passes):
         """Constant fields remain constant for any number of passes (0 treated as 1)."""
         c = 3.14
         arr = np.full(shape, c)
@@ -247,6 +245,3 @@ class TestRemoveCoseismicSignal:
 
         expected = np.array([[1.0, 1.0, 1.0, 0.0]])
         np.testing.assert_array_equal(m, expected)
-
-
-

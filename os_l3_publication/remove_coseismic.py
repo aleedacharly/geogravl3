@@ -1,5 +1,11 @@
+#!/usr/bin/env python
+
+# SPDX-License-Identifier: EUPL-1.2
+# FileType: SOURCE
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+"""Remove coseismic functions for os_l3_publication package."""
 from datetime import datetime, timedelta
-from typing import Union, Tuple
+from typing import Tuple
 import numpy as np
 
 from os_l3_publication.datamodels.grids import Grid3DObject
@@ -123,11 +129,11 @@ def remove_coseismic_signal(
     return adjusted
 
 
-def box_mask(lat: np.ndarray, lon: np.ndarray, lat1: float, lat2: float,
-              lon1: float, lon2: float) -> np.ndarray:
+def box_mask(lat: np.ndarray, lon: np.ndarray, lat1: float, lat2: float, lon1: float, lon2: float) -> np.ndarray:
     """
-    Creates a geographical mask for a defined latitude and longitude box. This
-    function generates a mask array where the specific region defined by latitude
+    Create a geographical mask for a defined latitude and longitude box.
+
+    This function generates a mask array where the specific region defined by latitude
     and longitude boundaries is marked, combining latitude and longitude masks.
     The output mask can be useful for extracting or filtering data within a
     certain spatial boundary.
@@ -155,8 +161,7 @@ def box_mask(lat: np.ndarray, lon: np.ndarray, lat1: float, lat2: float,
 
 def in_lon_box(lon_vals: np.ndarray, lon1: float, lon2: float) -> np.ndarray:
     """
-    Determines whether longitude values are inside a specified range, taking into account the
-    wrapping of longitude values within the range [0, 360).
+    Determine whether longitudes are inside a specified range, wrapping of longitude values within the range [0, 360).
 
     Parameters:
         lon_vals (np.ndarray): Array of longitude values to be checked.
@@ -175,10 +180,12 @@ def in_lon_box(lon_vals: np.ndarray, lon1: float, lon2: float) -> np.ndarray:
     else:
         return (x >= a) | (x <= b)
 
+
 def smooth(field_2d: np.ndarray, passes: int = 2) -> np.ndarray:
     """
-    Smooth a 2D field by applying a 3x3 averaging filter for a specific
-    number of passes. The function uses periodic boundary conditions
+    Smooth a 2D field by applying a 3x3 averaging filter for a specific number of passes.
+
+    The function uses periodic boundary conditions
     along the longitudinal direction and ensures the input is converted
     to a float array before smoothing.
 
@@ -225,14 +232,15 @@ def avg3x3(field_2d: np.ndarray, periodic_lon: bool = True) -> np.ndarray:
     f = np.asarray(field_2d, dtype=float)
     ny, nx = f.shape
     out = np.zeros_like(f)
-    shifts = [(-1,-1), (-1,0), (-1,1),
-              ( 0,-1), ( 0,0), ( 0,1),
-              ( 1,-1), ( 1,0), ( 1,1)]
+    shifts = [(-1, -1), (-1, 0), (-1, 1),
+              (0, -1), (0, 0), (0, 1),
+              (1, -1), (1, 0), (1, 1)]
     for dy, dx in shifts:
         yy = np.clip(np.arange(ny) + dy, 0, ny-1)
         xx = (np.arange(nx) + dx) % nx if periodic_lon else np.clip(np.arange(nx) + dx, 0, nx-1)
         out += f[yy[:, None], xx[None, :]]
     return out / 9.0
+
 
 def last_of_month(y: int, m: int) -> Tuple[int, int, int]:
     """
@@ -265,6 +273,7 @@ def last_of_month(y: int, m: int) -> Tuple[int, int, int]:
     last = first_next - timedelta(days=1)
     return last.year, last.month, last.day
 
+
 def first_of_next_month(y: int, m: int) -> Tuple[int, int, int]:
     """
     Calculate the date of the first day of the next month based on the given year and month.
@@ -291,5 +300,3 @@ def first_of_next_month(y: int, m: int) -> Tuple[int, int, int]:
     if m == 12:
         return y + 1, 1, 1
     return y, m + 1, 1
-
-

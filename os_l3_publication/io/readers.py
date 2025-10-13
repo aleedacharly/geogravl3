@@ -375,8 +375,42 @@ def read_shnc_coeff_2_SHObject(filename: str, variable_name: str) -> list[SHObje
 
     return list_SHObjects
 
+
 @dataclass
 class EQDef:
+    """
+    Store definitions related to an earthquake event.
+
+    This class holds various attributes to define an earthquake's date, its
+    epicenter's coordinates, and associated spatial deltas for latitude and
+    longitude. It is intended to encapsulate essential earthquake event
+    information for use in further computational or analytical processes.
+
+    Attributes:
+        eve_year: int
+            Year of the earthquake event.
+        eve_month: int
+            Month of the earthquake event.
+        eve_day: int
+            Day of the earthquake event.
+        pre_year: int
+            Year of the preceding event or related data.
+        pre_month: int
+            Month of the preceding event or related data.
+        aft_year: int
+            Year of the subsequent event or related data.
+        aft_month: int
+            Month of the subsequent event or related data.
+        epi_lat: float
+            Latitude coordinate of the earthquake's epicenter.
+        epi_lon: float
+            Longitude coordinate of the earthquake's epicenter.
+        del_lat: float
+            Delta or offset value for latitude associated with the event.
+        del_lon: float
+            Delta or offset value for longitude associated with the event.
+    """
+
     eve_year: int
     eve_month: int
     eve_day: int
@@ -388,6 +422,7 @@ class EQDef:
     epi_lon: float
     del_lat: float
     del_lon: float
+
 
 def parse_eqfile(eqfile: str) -> EQDef:
     """
@@ -402,21 +437,21 @@ def parse_eqfile(eqfile: str) -> EQDef:
       line 7: epi_lon                           first numeric token
       line 8: del_lon                           first numeric token
     """
-    import re
     with open(eqfile, "r", encoding="utf-8", errors="ignore") as f:
         lines = f.read().splitlines()
     if len(lines) < 8:
         raise ValueError("eqfile has fewer than 8 lines.")
 
-    grab = lambda s: re.findall(r"[+-]?\d+(?:\.\d+)?", s)
-
-    l1 = grab(lines[0]);  assert len(l1) >= 3
+    l1 = grab(lines[0])
+    assert len(l1) >= 3
     eve_year, eve_month, eve_day = map(int, l1[:3])
 
-    l3 = grab(lines[2]);  assert len(l3) >= 2
+    l3 = grab(lines[2])
+    assert len(l3) >= 2
     pre_year, pre_month = map(int, l3[:2])
 
-    l4 = grab(lines[3]);  assert len(l4) >= 2
+    l4 = grab(lines[3])
+    assert len(l4) >= 2
     aft_year, aft_month = map(int, l4[:2])
 
     epi_lat = float(grab(lines[4])[0])
@@ -427,3 +462,20 @@ def parse_eqfile(eqfile: str) -> EQDef:
     return EQDef(eve_year, eve_month, eve_day,
                  pre_year, pre_month, aft_year, aft_month,
                  epi_lat, epi_lon, del_lat, del_lon)
+
+
+def grab(s: str):
+    """
+    Extract numerical values from a string.
+
+    This function scans a string and extracts all substrings that represent
+    numerical values. It returns a list of all extracted numerical values in
+    string format.
+
+    Args:
+        s (str): The input string to search for numerical values.
+
+    Returns:
+        list: A list of numeric values found in the input string as strings.
+    """
+    return re.findall(r"[+-]?\d+(?:\.\d+)?", s)
