@@ -58,12 +58,12 @@ def remove_coseismic_signal(
     aft_y, aft_m = eqdef.aft_year, eqdef.aft_month
     py, pm, pd = last_of_month(y=pre_y, m=pre_m)
     ay, am, ad = first_of_next_month(y=aft_y, m=aft_m)
-    pre_last = datetime(year=py, month=pm, day=pd)
-    aft_first = datetime(year=ay, month=am, day=ad)
+    pre_last = datetime(year=py, month=pm, day=pd).date()
+    aft_first = datetime(year=ay, month=am, day=ad).date()
     sampling = "daily" if ((time >= pre_last) & (time <= aft_first)).sum() > 1 else "monthly"
 
     # Event-adjacent bounds
-    eve = datetime(year=eqdef.eve_year, month=eqdef.eve_month, day=eqdef.eve_day)
+    eve = datetime(year=eqdef.eve_year, month=eqdef.eve_month, day=eqdef.eve_day).date()
     if sampling == "daily":
         pre_dt = eve - np.timedelta64(1, "D")
         aft_dt = eve + np.timedelta64(1, "D")
@@ -71,13 +71,13 @@ def remove_coseismic_signal(
         # monthly: previous month's last day, next month's first day
         pm_y, pm_m = (eqdef.eve_year, eqdef.eve_month - 1) if eqdef.eve_month > 1 else (eqdef.eve_year - 1, 12)
         y2, m2, d2 = last_of_month(y=pm_y, m=pm_m)
-        pre_dt = datetime(year=y2, month=m2, day=d2)
+        pre_dt = datetime(year=y2, month=m2, day=d2).date()
         y3, m3, d3 = first_of_next_month(eqdef.eve_year, eqdef.eve_month)
-        aft_dt = datetime(year=y3, month=m3, day=d3)
+        aft_dt = datetime(year=y3, month=m3, day=d3).date()
 
     # --- Pre/Post spatial means (anomalies) in wide windows like the script
-    pre_sel = (time >= datetime(year=2000, month=1, day=1)) & (time <= pre_dt)
-    pst_sel = (time >= aft_dt) & (time <= datetime(year=2100, month=12, day=31))
+    pre_sel = (time >= datetime(year=2000, month=1, day=1).date()) & (time <= pre_dt)
+    pst_sel = (time >= aft_dt) & (time <= datetime(year=2100, month=12, day=31).date())
     if not pre_sel.any():
         raise ValueError("No time steps found before the event window.")
     if not pst_sel.any():
@@ -96,7 +96,7 @@ def remove_coseismic_signal(
     out = tws.copy()
 
     # a) subtract presig before event
-    sel = (time >= np.datetime64("2000-01-01")) & (time <= pre_dt)
+    sel = (time >= datetime(year=2000, month=1, day=1).date()) & (time <= pre_dt)
     if sel.any():
         out[sel, :, :] -= presig[None, :, :]
 
@@ -114,7 +114,7 @@ def remove_coseismic_signal(
         out[sel, :, :] -= parsig[None, :, :]
 
     # c) subtract pstsig after event
-    sel = (time >= aft_dt) & (time <= datetime(year=2100, month=12, day=31))
+    sel = (time >= aft_dt) & (time <= datetime(year=2100, month=12, day=31).date())
     if sel.any():
         out[sel, :, :] -= pstsig[None, :, :]
 
