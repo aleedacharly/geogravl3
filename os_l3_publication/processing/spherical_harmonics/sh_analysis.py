@@ -4,7 +4,7 @@
 """Module to do Spherical Harmonic (SH) analysis."""
 import numpy as np
 
-from ...utils.utils import get_constant
+from ...utils.utils import get_constant, ellipsoid_radius
 from ...datamodels.grids import Grid3DObject
 from ...datamodels.shc import SHObject
 from .legendre import legendre
@@ -62,15 +62,18 @@ def sh_analysis(
     # convert units of input grid to unit less grid
     R_earth = get_constant('earths_radius_iers')
     rho_water = get_constant('water_density')
-    G = get_constant('gravitational_constant_iers')
-    GM = get_constant('geocentric_gravitational_constant_iers')
+    rho_earth = get_constant('earths_density')
 
-    factor = (4 * np.pi * R_earth ** 2 * rho_water) / (GM / G)
+    # Precompute constants
+    ellips_radius = ellipsoid_radius(0)
+    factor = (3.0 * rho_water)/(ellips_radius * rho_earth)
     grid.grid *= factor
 
     # Get area for each grid cell
-    area = grid.get_grid_area()
-    area_globe = 4 * np.pi * get_constant('earths_radius_iers') ** 2
+    area = grid.get_grid_area(ellips_radius)
+    # area_globe = 4 * np.pi * get_constant('earths_radius_iers') ** 2
+    area_globe = 4 * np.pi * ellips_radius ** 2
+
 
     # trigonometric functions
     rad = get_constant('deg_2_rad')
@@ -88,32 +91,49 @@ def sh_analysis(
     # loop over time
     print('Do SH Analysis ....')
     list_cnm_snm = []
+    k = np.asarray(love_numbers["k"])
     for t in range(grid.ntime):
         grid_t = grid.grid[t, :, :] * area / area_globe
-        C = np.zeros((n_max + 1, n_max + 1))
-        S = np.zeros((n_max + 1, n_max + 1))
 
-        # Vectorized longitude integration ---
-        # For each latitude, project onto cosine/sine of longitudes
-        for i_lat in range(grid.nlat):
-            f_lat = grid_t[i_lat, :]  # (nlon,)
-            # compute harmonic coefficients along longitude in one step
-            cos_proj = mat_cosm @ f_lat  # (n_max+1,)
-            sin_proj = mat_sinm @ f_lat  # (n_max+1,)
-
-            # Accumulate over latitude
-            # Broadcast cos_proj/sin_proj over degree dimension
-            C += polynomials[:, :, i_lat] * cos_proj[:, None]
-            S += polynomials[:, :, i_lat] * sin_proj[:, None]
-
-        # Apply Love number scaling (vectorized) ---
-        k = np.asarray(love_numbers["k"])
         deg = np.arange(n_max + 1)
         scale = (k[:n_max + 1] + 1) / (2 * deg + 1)
-        scale[0] = 0.0  # avoid divide by zero for deg=0 if needed
+        #scale[0] = 0.0  # avoid divide by zero for deg=0 if needed
 
-        cnm = C * scale[:, None]
-        snm = S * scale[:, None]
+        # --- Step 1: integrate over longitude (fastest dimension)
+        # shape after: (m, nlat)
+        lon_cos = mat_cosm[:n_max + 1, :] @ grid_t.T  # (m, nlat)
+        lon_sin = mat_sinm[:n_max + 1, :] @ grid_t.T  # (m, nlat)
+
+        # --- Step 2: apply polynomials and integrate over latitude
+        # Align (n, m, i) with (m, i)
+        cnm = np.zeros((n_max + 1, n_max + 1))
+        snm = np.zeros((n_max + 1, n_max + 1))
+
+        # Broadcast correctly: lon_cos[m, i] → (1, m, i)
+        lon_cos_exp = lon_cos[None, :, :]
+        lon_sin_exp = lon_sin[None, :, :]
+
+        # Multiply and sum over latitude (axis=2)
+        cnm[:n_max + 1, :n_max + 1] = (
+            scale[:, None] * np.sum(polynomials[:n_max + 1, :n_max + 1, :] * lon_cos_exp[:, :n_max + 1, :], axis=2)
+        )
+        snm[:n_max + 1, :n_max + 1] = (
+            scale[:, None] * np.sum(polynomials[:n_max + 1, :n_max + 1, :] * lon_sin_exp[:, :n_max + 1, :], axis=2)
+        )
+        # above is vectorized from of:
+        # cnm = np.zeros((n_max + 1, n_max + 1))
+        # snm = np.zeros((n_max + 1, n_max + 1))
+        #
+        # for n in range(n_max+1):
+        #     for m in range(n+1):
+        #         c = 0
+        #         s = 0
+        #         for i in range(grid.nlat):
+        #             for j in range(grid.nlon):
+        #                 c += scale[n] * grid_t[i,j] * polynomials[n, m, i] * mat_cosm[m,j]
+        #                 s += scale[n] * grid_t[i, j] * polynomials[n, m, i] * mat_sinm[m,j]
+        #         cnm[n, m] = c
+        #         snm[n, m] = s
 
         # Mask out invalid (i_ord > i_deg) entries if needed
         cnm = np.tril(cnm)

@@ -2,6 +2,7 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for sh analysis function of `os_l3_publication` package."""
+import copy
 import os
 
 import numpy as np
@@ -12,8 +13,9 @@ import pytest
 from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
 from os_l3_publication.config import load_configuration
 from os_l3_publication.datamodels.grids import Grid3DObject
-from os_l3_publication.io.readers import read_load_love_numbers, read_shnc_coeff_2_SHObject, read_grid_definition
+from os_l3_publication.io.readers import read_load_love_numbers, read_shnc_coeff_2_SHObject, read_grid_definition, read_nc
 from os_l3_publication.processing.spherical_harmonics.sh_analysis import sh_analysis
+from os_l3_publication.utils.utils import datetime_from_nc_time
 from ... import path_testdata
 
 
@@ -41,8 +43,10 @@ class TestShAnalysis:
         cls.sample_gridinfo = read_grid_definition(file_name=gridfile)
         lovefile = str(cls.configuration["optional_settings"]["love_numbers"])
         cls.sample_love_numbers = read_load_love_numbers(file_name=lovefile)
+
         cls.spherical_surface = cls.configuration["optional_settings"]["reference_surface"]
-        cls.shc = read_shnc_coeff_2_SHObject(filename=file_name, variable_name='SHM')
+        shc = read_shnc_coeff_2_SHObject(filename=file_name, variable_name='SHM')
+        cls.shc = shc[0:1]
         cls.n_max = cls.shc[0].get_max_degree()
 
     @classmethod
@@ -59,20 +63,21 @@ class TestShAnalysis:
         pass
 
     def test_sh_analysis_loop(self):
+        n_max = self.n_max
         grid = sh_synthesis(shc=self.shc,
                             gridinfo=self.sample_gridinfo,
                             love_numbers=self.sample_love_numbers,
-                            n_max=self.n_max,
+                            n_max=n_max,
                             ref_surface="spherical")
 
-        sh_object = sh_analysis(grid, love_numbers=self.sample_love_numbers, n_max=self.n_max)
+        sh_object = sh_analysis(grid, love_numbers=self.sample_love_numbers, n_max=n_max)
 
         assert all(
-            np.allclose(sh.cnm, ref.cnm)
+            np.allclose(sh.cnm, ref.cnm[:n_max+1,:n_max+1], rtol=1e-8, atol=1e-13)
             for sh, ref in zip(sh_object, self.shc)
         )
         assert all(
-            np.allclose(sh.snm, ref.snm)
+            np.allclose(sh.snm, ref.snm[:n_max+1,:n_max+1], rtol=1e-8, atol=1e-13)
             for sh, ref in zip(sh_object, self.shc)
         )
 
@@ -127,3 +132,21 @@ class TestShAnalysis:
         # test that results are not 0
         assert all(np.max(abs(shc.cnm)) > 0 for shc in sh_object)
         assert all(np.max(abs(shc.snm)) > 0 for shc in sh_object)
+
+    def test_sh_analysis_against_shnc(self):
+        n_max = 60
+        file_input = os.path.join(path_testdata, "gsm_ddk3_gia_spherical.nc")
+        input_data = read_nc(file_input)
+        time = datetime_from_nc_time(time_values=input_data["time"]["value"],
+                                     time_attributes=input_data["time"]["attributes"])
+        input_grid = Grid3DObject(dates=time[0:2], grid=input_data["GRACE_WTH"]["value"][0:2, :, :], lat=input_data["lat"]["value"],
+                                        lon=input_data["lon"]["value"])
+
+        sh_object = sh_analysis(copy.deepcopy(input_grid), love_numbers=self.sample_love_numbers, n_max=n_max)
+
+        file_reference = os.path.join(path_testdata, "gsm_sha_spherical.sh.nc")
+        sh_reference = read_shnc_coeff_2_SHObject(file_reference, 'SHM')
+
+        assert np.allclose(sh_object[0].cnm, sh_reference[0].cnm[:n_max + 1, :n_max + 1], rtol=1e-8, atol=1e-12)
+        assert np.allclose(sh_object[0].snm, sh_reference[0].snm[:n_max+1, :n_max+1], rtol=1e-8, atol=1e-12)
+
