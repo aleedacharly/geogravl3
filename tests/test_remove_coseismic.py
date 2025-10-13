@@ -1,27 +1,56 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+import os
+
 import numpy as np
 import pytest
 
+from os_l3_publication.utils.utils import datetime_from_nc_time
+from . import path_testdata
+from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.remove_coseismic import first_of_next_month, last_of_month, avg3x3, \
-    smooth, in_lon_box, box_mask
+    smooth, in_lon_box, box_mask, remove_coseismic_signal
+from os_l3_publication.io.readers import read_nc, parse_eqfile
 
 
 class TestRemoveCoseismicSignal:
     """Tests for the `remove_coseismic_signal` function."""
 
-    def setup_method(self):
+    @classmethod
+    def setup_method(cls):
         """Set up common resources for all tests."""
         # Example grid setup
-        # TODO Input: gsm_ddk3_gia_spherical.nc Output: gsm_eq_chile_2019.nc, Definitionsdatei: Maule-Chile_2019.dat
 
-        # Create a Grid3DObject
+        # TODO Input: gsm_ddk3_gia_spherical.nc Output: gsm_eq_chile_2019.nc, Definitionsdatei: Maule-Chile_2019.dat
+        # Set up resources before tests.
+        # input grid:
+        input_file_name = os.path.join(path_testdata, "gsm_ddk3_gia_spherical.nc")
+        input_grid = read_nc(file_name=input_file_name)
+        time = datetime_from_nc_time(time_values=input_grid["time"]["value"],
+                                     time_attributes=input_grid["time"]["attributes"])
+        cls.ref_in = Grid3DObject(dates=time, grid=input_grid["GRACE_WTH"]["value"], lat=input_grid["lat"]["value"],
+                                        lon=input_grid["lon"]["value"])
+        # definition file:
+        cls.ref_eq = os.path.join(path_testdata, "Maule-Chile_2019.dat")
+
+       # expected output:
+        output_file_name = os.path.join(path_testdata, "gsm_eq_chile_2019.nc")
+        ref_output = read_nc(file_name=output_file_name)
+        time = datetime_from_nc_time(time_values=ref_output["time"]["value"],
+                                     time_attributes=ref_output["time"]["attributes"])
+        cls.ref_out = Grid3DObject(dates=time, grid=ref_output["GRACE_WTH"]["value"], lat=ref_output["lat"]["value"],
+                                     lon=ref_output["lon"]["value"])
 
     def teardown_method(self):
         """Clean up after tests."""
         # Reset anything modified during tests
         pass
+
+    def test_remove_coseismic_signal(self):
+        """Test the `remove_coseismic_signal` function."""
+        out = remove_coseismic_signal(self.ref_in, self.ref_eq)
+        np.testing.assert_array_almost_equal(out.grid, self.ref_in.grid, decimal=10)
 
     def test_first_of_next_month(self):
         """
