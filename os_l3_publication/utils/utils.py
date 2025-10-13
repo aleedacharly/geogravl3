@@ -87,8 +87,8 @@ def ellipsoid_radius(lat: float) -> float:
     radius = get_constant("earths_radius_iers")
     flattening = get_constant("earths_flattening_iers")
 
-    a = radius * np.sin(lat)
-    b = (radius - radius * flattening) * np.cos(lat)
+    a = radius * np.cos(lat)
+    b = (radius - radius * flattening) * np.sin(lat)
 
     r = np.sqrt(a ** 2 + b ** 2)
 

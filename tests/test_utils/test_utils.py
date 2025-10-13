@@ -167,6 +167,18 @@ class TestUtils:
             r = ellipsoid_radius(lat)
             assert b <= r <= a
 
+    def test_radius_at_pole_equator(self):
+        # assert that ellipsoid radius at pola and equator are equal to mayor and minor axis
+        a = get_constant("earths_radius_iers")
+        f = get_constant("earths_flattening_iers")
+        b = a * (1 - f)
+
+        r_equator = ellipsoid_radius(0)
+        assert r_equator == a
+
+        r_pole = ellipsoid_radius(90*get_constant('deg_2_rad'))
+        assert r_pole == b
+
     # ---------- datetime_to_date_float ----------
     def test_datetime_to_date_float_single(self):
         """Test that a single datetime.date is converted to the correct decimal year float."""
