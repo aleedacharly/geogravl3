@@ -2,7 +2,7 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Module to solve the sea level equation."""
-
+import copy
 import numpy as np
 import datetime as dt
 
@@ -11,7 +11,6 @@ from os_l3_publication.datamodels.grids import Grid3DObject, Grid2DObject
 from os_l3_publication.processing.spherical_harmonics.sh_analysis import sh_analysis
 from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
 from os_l3_publication.utils.utils import get_constant, ellipsoid_radius
-
 
 
 def calc_sle(
@@ -40,8 +39,8 @@ def calc_sle(
     grid_sea_level_pattern_out (Grid3DObject): calculated sea level pattern
 
     """
-    if n_iterations < 1:
-        raise ValueError(f"Number of iterations has to be larger than 0, n_iterations={n_iterations}")
+    if n_iterations < 0:
+        raise ValueError(f"Number of iterations has to be larger or equal to 0, n_iterations={n_iterations}")
     if n_max < 1:
         raise ValueError(f"Maximum degree has to be larger than 0, n_max={n_max}")
 
@@ -49,7 +48,7 @@ def calc_sle(
     ellips_radius = ellipsoid_radius(45.0 * get_constant('deg_2_rad'))
 
     # Load love numbers
-    l_lovenumber = np.asarray(love_numbers["l"])
+    # l_lovenumber = np.asarray(love_numbers["l"])
     k_lovenumber = np.asarray(love_numbers["k"])
 
     # --- Rotational feedback correction ---
@@ -60,33 +59,34 @@ def calc_sle(
     ocean_area = global_weighted_sum(lo_mask, ellips_radius)
 
     # transform to shc for initial values
-    initial_shc = sh_analysis(grid_ocean, love_numbers=love_numbers, n_max=n_max)
+    initial_shc = sh_analysis(copy.deepcopy(grid_ocean), love_numbers=love_numbers, n_max=n_max)
 
     # loop over all time steps
     grid_sea_level_pattern_out = Grid3DObject(grid=np.zeros(grid_ocean.shape),
                                               dates=grid_ocean.dates,
                                               lon=grid_ocean.lon,
                                               lat=grid_ocean.lat)
-    for t in range(grid_ocean.ntime):
+    for t in range(grid_ocean.ntime-1):
         grid_ocean_t = grid_ocean.to_Grid2DObject(t)
         grid_sle_t = _compute_single_timestep(
-            grid_ocean=grid_ocean_t,
-            lo_mask=lo_mask,
-            ellips_radius=ellips_radius,
-            love_numbers=love_numbers,
-            rotational_corr_cnm=rotational_corr_cnm,
-            rotational_corr_snm=rotational_corr_snm,
-            n_max=n_max,
-            n_iterations=n_iterations,
-            ocean_area=ocean_area,
-            initial_shc=initial_shc[t],
-            only_ocean=only_ocean)
+            grid_ocean_t,
+            lo_mask,
+            ellips_radius,
+            love_numbers,
+            rotational_corr_cnm,
+            rotational_corr_snm,
+            n_max,
+            n_iterations,
+            ocean_area,
+            initial_shc[t],
+            only_ocean)
+
         grid_sea_level_pattern_out.grid[t, :, :] = grid_sle_t
     return grid_sea_level_pattern_out
 
 
 def _compute_single_timestep(
-        grid_ocean, lo_mask, ellips_radius, love_numbers,
+        grid_ocean_timestep, lo_mask, ellips_radius, love_numbers,
         rotational_corr_cnm, rotational_corr_snm,
         n_max, n_iterations, ocean_area, initial_shc, only_ocean) -> np.ndarray:
     """Compute sea level pattern for one time step."""
@@ -99,14 +99,14 @@ def _compute_single_timestep(
     h_lovenumber = np.asarray(love_numbers["h"])
 
     # Get grid infos of the input grid
-    grid_info = grid_ocean.get_grid_info_dict()
+    grid_info = grid_ocean_timestep.get_grid_info_dict()
 
     # sum over the loading of the current months
-    sum_load = global_weighted_sum(grid_ocean, ellips_radius)
-
+    sum_load = global_weighted_sum(grid_ocean_timestep, ellips_radius)
     # initialising all grids for save handling if n_iterations=0
-    grid_crust_ocean = np.zeros((grid_ocean.nlat, grid_ocean.nlon))
-    grid_sea_level = np.zeros((grid_ocean.nlat, grid_ocean.nlon))
+    grid_crust_ocean = np.zeros((grid_ocean_timestep.nlat, grid_ocean_timestep.nlon))
+    grid_sea_level = np.zeros((grid_ocean_timestep.nlat, grid_ocean_timestep.nlon))
+    grid_height_ocean = np.zeros((grid_ocean_timestep.nlat, grid_ocean_timestep.nlon))
 
     # iteration according to TAMISIEA, 2010
     #
@@ -127,25 +127,30 @@ def _compute_single_timestep(
     #
     # iteration 0:
     # no equation 11
-    # set gridSL:=0 -> global uniform ocean layer balancing the applied load 'gridLoad'
+    # set grid_sea_level:=0 -> global uniform ocean layer balancing the applied load 'gridLoad'
     # -> grid_crust_ocean = 0 (equ. 14)
 
-    # start with equation 9: mass conservation in spatial domain
-    sum_crust_ocean = global_weighted_sum(Grid2DObject(grid_crust_ocean, grid_ocean.lon, grid_ocean.lat),
-                                          ellips_radius)
-
-    dphi = - (sum_load + sum_crust_ocean) / ocean_area
-
-    # equation 8: update water column
-    grid_height_ocean = grid_crust_ocean + dphi * lo_mask.grid
-
     for iteration in range(0, n_iterations + 1):
-        if iteration >0:
+        print(iteration)
+        grid_crust_ocean[:, :] = 0
+        if iteration > 0:
             # grid_height_ocean -> shc for equation 11
+
             height_ocean_shc = sh_analysis(Grid3DObject(grid=grid_height_ocean[None, :, :],
                                                         dates=np.array([dt.date(2000, 1, 1)]),
-                                                        lon=grid_ocean.lon, lat=grid_ocean.lat),
+                                                        lon=grid_ocean_timestep.lon, lat=grid_ocean_timestep.lat),
                                            love_numbers=love_numbers, n_max=n_max)
+            # subset = height_ocean_shc[0].cnm[:10, :10]
+            # # Print in scientific notation like Fortran (E12.4)
+            # print('cnm:')
+            # for row in subset:
+            #     print(" ".join(f"{val:12.4E}" for val in row))
+            #
+            # subset = height_ocean_shc[0].snm[:10, :10]
+            # # Print in scientific notation like Fortran (E12.4)
+            # print('snm:')
+            # for row in subset:
+            #     print(" ".join(f"{val:12.4E}" for val in row))
 
             # equation 11: relative sea-level (sea-level equation)
             sea_level_shc = SHObject(date=dt.date(2000, 1, 1),
@@ -159,12 +164,12 @@ def _compute_single_timestep(
 
             # Degree-dependent scaling factor: shape (n_max+1, 1)
             n = np.arange(n_max + 1)[:, None]
-            scaling_factor = (3 * rho_water / rho_earth) * (
-                (1 + k_lovenumber[:n_max + 1] - h_lovenumber[:n_max + 1]) / (2 * n + 1))
+            scaling_factor = (1 + k_lovenumber[:n_max + 1] - h_lovenumber[:n_max + 1]) / (2 * n + 1)
+            factor_rho =  (3 * rho_water / rho_earth)
 
             # Apply rotational correction and scale
-            sea_level_cnm[:n_max + 1, :] *= scaling_factor + rotational_corr_cnm[:n_max + 1, :]
-            sea_level_snm[:n_max + 1, :] *= scaling_factor + rotational_corr_snm[:n_max + 1, :]
+            sea_level_cnm[:n_max + 1, :] *= (scaling_factor + rotational_corr_cnm[:n_max + 1, :]) * factor_rho
+            sea_level_snm[:n_max + 1, :] *= (scaling_factor + rotational_corr_snm[:n_max + 1, :]) * factor_rho
 
             # Transform back to grid
             shs_out = sh_synthesis([SHObject(date=dt.date(2000, 1, 1),
@@ -180,10 +185,12 @@ def _compute_single_timestep(
             grid_crust_ocean = grid_sea_level * lo_mask.grid
 
         # equation 9: mass conservation in spatial domain
-        sum_crust_ocean = global_weighted_sum(Grid2DObject(grid_crust_ocean, grid_ocean.lon, grid_ocean.lat),
+        sum_crust_ocean = global_weighted_sum(Grid2DObject(grid_crust_ocean, grid_ocean_timestep.lon,
+                                                           grid_ocean_timestep.lat),
                                               ellips_radius)
 
         dphi = - (sum_load + sum_crust_ocean) / ocean_area
+        print(dphi, sum_crust_ocean)
 
         # equation 8: update water column
         grid_height_ocean = grid_crust_ocean + dphi * lo_mask.grid
