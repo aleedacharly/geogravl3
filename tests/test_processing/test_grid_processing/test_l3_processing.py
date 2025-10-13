@@ -18,6 +18,7 @@ from os_l3_publication.datamodels.shc import SHObject
 from os_l3_publication.utils.utils import datetime_from_nc_time
 from ... import path_testdata, path_resources
 
+
 class TestL3Processing:
     """Tests for `l3 processing` part of the package."""
 
@@ -99,7 +100,8 @@ class TestL3Processing:
     def test_tws_processing(self):
         input_data = rd.read_nc(os.path.join(path_testdata, "gsm_ddk3_gia_spherical.nc"))
         input_grid = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
-                                  dates=datetime_from_nc_time(input_data['time']['value'], input_data['time']['attributes']),
+                                  dates=datetime_from_nc_time(input_data['time']['value'],
+                                                              input_data['time']['attributes']),
                                   lon=input_data['lon']['value'],
                                   lat=input_data['lat']['value'])
 

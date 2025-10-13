@@ -60,7 +60,6 @@ def sh_analysis(
         raise ValueError("n_max has to be a positive integer.")
 
     # convert units of input grid to unit less grid
-    R_earth = get_constant('earths_radius_iers')
     rho_water = get_constant('water_density')
     rho_earth = get_constant('earths_density')
 
@@ -73,7 +72,6 @@ def sh_analysis(
     area = grid.get_grid_area(ellips_radius)
     # area_globe = 4 * np.pi * get_constant('earths_radius_iers') ** 2
     area_globe = 4 * np.pi * ellips_radius ** 2
-
 
     # trigonometric functions
     rad = get_constant('deg_2_rad')
@@ -97,7 +95,6 @@ def sh_analysis(
 
         deg = np.arange(n_max + 1)
         scale = (k[:n_max + 1] + 1) / (2 * deg + 1)
-        #scale[0] = 0.0  # avoid divide by zero for deg=0 if needed
 
         # --- Step 1: integrate over longitude (fastest dimension)
         # shape after: (m, nlat)
