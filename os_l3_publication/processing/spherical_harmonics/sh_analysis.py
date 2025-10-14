@@ -64,7 +64,7 @@ def sh_analysis(
     rho_earth = get_constant('earths_density')
 
     # Precompute constants
-    ellips_radius = ellipsoid_radius(0)
+    ellips_radius = ellipsoid_radius(45 * get_constant('deg_2_rad'))
     factor = (3.0 * rho_water)/(ellips_radius * rho_earth)
     grid.grid *= factor
 
@@ -87,7 +87,6 @@ def sh_analysis(
     polynomials = legendre(lmax=n_max, lat_rows=grid.nlat, sin_lat=sinj)
 
     # loop over time
-    print('Do SH Analysis ....')
     list_cnm_snm = []
     k = np.asarray(love_numbers["k"])
     for t in range(grid.ntime):
