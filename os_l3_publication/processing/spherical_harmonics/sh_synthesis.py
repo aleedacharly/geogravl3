@@ -71,7 +71,7 @@ def sh_synthesis(
     polynomials = legendre(lmax=n_max, lat_rows=num_latitudes, sin_lat=sinj)
 
     # Determine reference latitude
-    reflat = 45 * rad if ref_surface == "ellipsoidal" else 0
+    reflat = 45 * rad  # if ref_surface == "ellipsoidal" else 0
 
     # Precompute constants
     ellips_radius = ellipsoid_radius(reflat)
@@ -92,7 +92,6 @@ def sh_synthesis(
         n = np.arange(n_max + 1).reshape(-1, 1)  # shape (n_max+1, 1)
         mat_appr = (ellips_radius / ellip) ** (n + 2)
 
-    print('Do SH Synthesis ....')
     # Time loop
     grid = np.zeros((n_time, num_latitudes, num_longitudes))
     for t, shc_t in enumerate(shc):
