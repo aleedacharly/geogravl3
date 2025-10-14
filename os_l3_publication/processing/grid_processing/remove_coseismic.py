@@ -47,19 +47,19 @@ def remove_coseismic_signal(
     gsma = tws - tws_mean                                # (time, lat, lon)
 
     # --- Event box (+ padding)
-    lat1 = eqdef.epi_lat - eqdef.del_lat
-    lat2 = eqdef.epi_lat + eqdef.del_lat
-    lon1 = eqdef.epi_lon - eqdef.del_lon
-    lon2 = eqdef.epi_lon + eqdef.del_lon
+    addzone = 3.0
+    lat1 = eqdef.epi_lat - eqdef.del_lat - addzone
+    lat2 = eqdef.epi_lat + eqdef.del_lat + addzone
+    lon1 = eqdef.epi_lon - eqdef.del_lon - addzone
+    lon2 = eqdef.epi_lon + eqdef.del_lon + addzone
     mask_box = box_mask(lat=lat, lon=lon, lat1=lat1, lat2=lat2, lon1=lon1, lon2=lon2)
 
     # --- Daily vs monthly detection (same logic as original)
     pre_y, pre_m = eqdef.pre_year, eqdef.pre_month
     aft_y, aft_m = eqdef.aft_year, eqdef.aft_month
     py, pm, pd = last_of_month(y=pre_y, m=pre_m)
-    ay, am, ad = first_of_next_month(y=aft_y, m=aft_m)
     pre_last = datetime(year=py, month=pm, day=pd).date()
-    aft_first = datetime(year=ay, month=am, day=ad).date()
+    aft_first = datetime(year=aft_y, month=aft_m, day=1).date()
     sampling = "daily" if ((time >= pre_last) & (time <= aft_first)).sum() > 1 else "monthly"
 
     # Event-adjacent bounds
@@ -202,7 +202,7 @@ def smooth(field_2d: np.ndarray, passes: int = 2) -> np.ndarray:
     """
     g = np.asarray(field_2d, dtype=float)
     for _ in range(max(1, passes)):
-        g = avg3x3(g, periodic_lon=True)
+        g = avg3x3(g, periodic_lon=False)
     return g
 
 
@@ -231,15 +231,31 @@ def avg3x3(field_2d: np.ndarray, periodic_lon: bool = True) -> np.ndarray:
     """
     f = np.asarray(field_2d, dtype=float)
     ny, nx = f.shape
-    out = np.zeros_like(f)
+    out_sum = np.zeros_like(f)
+    out_count = np.zeros_like(f)
+
     shifts = [(-1, -1), (-1, 0), (-1, 1),
               (0, -1), (0, 0), (0, 1),
               (1, -1), (1, 0), (1, 1)]
+
     for dy, dx in shifts:
-        yy = np.clip(np.arange(ny) + dy, 0, ny-1)
-        xx = (np.arange(nx) + dx) % nx if periodic_lon else np.clip(np.arange(nx) + dx, 0, nx-1)
-        out += f[yy[:, None], xx[None, :]]
-    return out / 9.0
+        yy = np.clip(np.arange(ny) + dy, 0, ny - 1)
+        if periodic_lon:
+            xx = (np.arange(nx) + dx) % nx
+        else:
+            xx = np.clip(np.arange(nx) + dx, 0, nx - 1)
+
+        vals = f[yy[:, None], xx[None, :]]
+        mask = ~np.isnan(vals)
+        out_sum += np.where(mask, vals, 0.0)
+        out_count += mask.astype(float)
+
+    # Avoid division by zero
+    with np.errstate(invalid="ignore", divide="ignore"):
+        out = out_sum / out_count
+    out[out_count == 0] = np.nan
+
+    return out
 
 
 def last_of_month(y: int, m: int) -> Tuple[int, int, int]:

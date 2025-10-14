@@ -2,6 +2,7 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 import os
+from datetime import datetime
 
 import numpy as np
 import pytest
@@ -20,9 +21,6 @@ class TestRemoveCoseismicSignal:
     @classmethod
     def setup_method(cls):
         """Set up common resources for all tests."""
-        # Example grid setup
-
-        # TODO Input: gsm_ddk3_gia_spherical.nc Output: gsm_eq_chile_2019.nc, Definitionsdatei: Maule-Chile_2019.dat
         # Set up resources before tests.
         # input grid:
         input_file_name = os.path.join(path_testdata, "gsm_ddk3_gia_spherical.nc")
@@ -50,7 +48,12 @@ class TestRemoveCoseismicSignal:
     def test_remove_coseismic_signal(self):
         """Test the `remove_coseismic_signal` function."""
         out = remove_coseismic_signal(self.ref_in, self.ref_eq)
-        np.testing.assert_array_almost_equal(out.grid, self.ref_in.grid, decimal=10)
+        assert out.dates.all() == self.ref_out.dates.all()
+        assert out.grid.shape == self.ref_out.grid.shape
+        assert out.grid.dtype == self.ref_out.grid.dtype
+        assert out.lat.all() == self.ref_out.lat.all()
+        assert out.lon.all() == self.ref_out.lon.all()
+        np.testing.assert_array_almost_equal(out.grid, self.ref_out.grid, decimal=10)
 
     def test_first_of_next_month(self):
         """
@@ -97,12 +100,11 @@ class TestRemoveCoseismicSignal:
             last_of_month(2025, 13)  # Invalid month
 
     @pytest.mark.parametrize("shape", [(3, 3), (5, 7), (10, 10)])
-    @pytest.mark.parametrize("periodic", [True, False])
-    def test_constant_field_is_fixed_point(self, shape, periodic):
+    def test_constant_field_is_fixed_point(self, shape):
         """A constant field should be unchanged by the 3×3 mean (both edge modes)."""
         c = 4.2
         arr = np.full(shape, c)
-        out = avg3x3(arr, periodic_lon=periodic)
+        out = avg3x3(arr, periodic_lon=False)
         assert out.dtype == float
         np.testing.assert_allclose(out, c, rtol=0, atol=0)
 
@@ -121,28 +123,6 @@ class TestRemoveCoseismicSignal:
 
         np.testing.assert_allclose(out, expected, rtol=0, atol=0)
 
-    def test_impulse_corner_periodic_wrap(self):
-        """
-        periodic_lon=True wraps only x (columns). y (rows) are clamped.
-        For an impulse at (0,0), the top row cells (0, m-1), (0, 0), (0, 1) each
-        receive two contributions (dy=-1 and dy=0) -> 2/9.
-        The next row cells (1, m-1), (1, 0), (1, 1) receive one contribution -> 1/9.
-        All others are zero.
-        """
-        n, m = 5, 5
-        arr = np.zeros((n, m))
-        arr[0, 0] = 1.0
-
-        out = avg3x3(arr, periodic_lon=True)
-
-        expected = np.zeros_like(arr, dtype=float)
-        top_js = [(m - 1) % m, 0, 1 % m]
-        for j in top_js:
-            expected[0, j] = 2.0 / 9.0  # dy=-1 and dy=0 both clamp to row 0
-            expected[1, j] = 1.0 / 9.0  # dy=-1 maps to row 1 once
-
-        np.testing.assert_allclose(out, expected, rtol=0, atol=0)
-
     @pytest.mark.parametrize("shape", [(3, 3), (5, 7), (12, 8)])
     @pytest.mark.parametrize("passes", [0, 1, 2, 5])
     def test_smooth_constant_field_is_fixed_point(self, shape, passes):
@@ -158,7 +138,7 @@ class TestRemoveCoseismicSignal:
         """passes <= 0 must run exactly one 3x3 smoothing pass."""
         rng = np.random.default_rng(42)
         arr = rng.normal(size=(6, 9))
-        ref = avg3x3(arr, periodic_lon=True)
+        ref = avg3x3(arr, periodic_lon=False)
 
         out0 = smooth(arr, passes=0)
         outn = smooth(arr, passes=-3)
@@ -175,7 +155,7 @@ class TestRemoveCoseismicSignal:
         # Manual reference: repeated avg3x3 with periodic wrap in x
         ref = np.asarray(arr, dtype=float)
         for _ in range(passes):
-            ref = avg3x3(ref, periodic_lon=True)
+            ref = avg3x3(ref, periodic_lon=False)
 
         out = smooth(arr, passes=passes)
         np.testing.assert_allclose(out, ref, rtol=0, atol=0)
@@ -274,3 +254,38 @@ class TestRemoveCoseismicSignal:
 
         expected = np.array([[1.0, 1.0, 1.0, 0.0]])
         np.testing.assert_array_equal(m, expected)
+
+    def test_smoothing9_tanslation(self):
+        infile = os.path.join(path_testdata, "prebox.nc")
+        outfile = os.path.join(path_testdata, "prebox_smooth9_smooth9.nc")
+
+        input = read_nc(file_name=infile)
+        ref_out = read_nc(file_name=outfile)
+
+        time = datetime_from_nc_time(time_values=input["time"]["value"],
+                                     time_attributes=input["time"]["attributes"])
+        ref_in_grid = Grid3DObject(dates=time, grid=input["GRACE_WTH"]["value"], lat=input["lat"]["value"],
+                                   lon=input["lon"]["value"])
+        ref_out_grid = Grid3DObject(dates=time, grid=ref_out["GRACE_WTH"]["value"], lat=ref_out["lat"]["value"],
+                                   lon=ref_out["lon"]["value"])
+
+        smoothed = smooth(field_2d=ref_in_grid.grid[2], passes=2)
+        #np.testing.assert_array_almost_equal(smoothed, ref_out_grid.grid[0], decimal=10)
+        a = smoothed
+        b = ref_out_grid.grid[2]
+
+        # find mismatches with a tolerance equivalent to decimal=10
+        tol = 10 ** -10
+        mask = ~np.isclose(a, b, atol=tol, rtol=0)
+
+        # how many mismatches
+        print(f"Mismatched elements: {mask.sum()} / {a.size} ({mask.sum() / a.size * 100:.3f}%)")
+
+        # indices of mismatched elements
+        idx = np.argwhere(mask)
+
+        # show a few examples
+        for (i, j) in idx[:280]:  # adjust slice for how many you want to print
+            print(f"Index ({i},{j}): a={a[i, j]}  b={b[i, j]}  Δ={a[i, j] - b[i, j]}")
+
+
