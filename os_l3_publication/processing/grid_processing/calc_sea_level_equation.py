@@ -131,26 +131,13 @@ def _compute_single_timestep(
     # -> grid_crust_ocean = 0 (equ. 14)
 
     for iteration in range(0, n_iterations + 1):
-        print(iteration)
         grid_crust_ocean[:, :] = 0
         if iteration > 0:
             # grid_height_ocean -> shc for equation 11
-
             height_ocean_shc = sh_analysis(Grid3DObject(grid=grid_height_ocean[None, :, :],
                                                         dates=np.array([dt.date(2000, 1, 1)]),
                                                         lon=grid_ocean_timestep.lon, lat=grid_ocean_timestep.lat),
                                            love_numbers=love_numbers, n_max=n_max)
-            # subset = height_ocean_shc[0].cnm[:10, :10]
-            # # Print in scientific notation like Fortran (E12.4)
-            # print('cnm:')
-            # for row in subset:
-            #     print(" ".join(f"{val:12.4E}" for val in row))
-            #
-            # subset = height_ocean_shc[0].snm[:10, :10]
-            # # Print in scientific notation like Fortran (E12.4)
-            # print('snm:')
-            # for row in subset:
-            #     print(" ".join(f"{val:12.4E}" for val in row))
 
             # equation 11: relative sea-level (sea-level equation)
             sea_level_shc = SHObject(date=dt.date(2000, 1, 1),
@@ -190,7 +177,6 @@ def _compute_single_timestep(
                                               ellips_radius)
 
         dphi = - (sum_load + sum_crust_ocean) / ocean_area
-        print(dphi, sum_crust_ocean)
 
         # equation 8: update water column
         grid_height_ocean = grid_crust_ocean + dphi * lo_mask.grid
