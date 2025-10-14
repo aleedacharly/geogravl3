@@ -12,7 +12,7 @@ This module defines:
 - Grid3DObject: 3D grids [ntime, nlat, nlon] with time axis
 - Grid3DIceObject: Polar stereographic projected 3D grids [ntime, nx, ny] with time axis for Ice
 """
-
+import copy
 from abc import ABC
 import numpy as np
 
@@ -76,6 +76,10 @@ class GridBase(ABC):
             np.array_equal(self.lat, other.lat)
             and np.array_equal(self.lon, other.lon)
         )
+
+    def copy(self, deep=True):
+        """Return a copy of the object."""
+        return copy.deepcopy(self) if deep else copy.copy(self)
 
     # Convenience properties
     @property
@@ -380,6 +384,10 @@ class Grid3DIceObject():
             and np.array_equal(self.y, other.y)
             and np.array_equal(self.dates, other.dates)
         )
+
+    def copy(self, deep=True):
+        """Return a copy of the object."""
+        return copy.deepcopy(self) if deep else copy.copy(self)
 
     @property
     def ntime(self) -> int:

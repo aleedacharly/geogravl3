@@ -243,3 +243,18 @@ class TestGridObject:
             grids.Grid3DIceObject(np.ones((3, 3, 4)),
                                   np.ones(3), x, y,
                                   lon[0:2, 0:3], lat[0:2, 0:3], projection)
+
+    def test_copy(self):
+        grid3D = grids.Grid3DObject(np.random.randint(0, 10, (5, 2, 3)),
+                                    np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
+
+        grid3D_copy = grid3D.copy(deep=False)
+        assert np.allclose(grid3D.grid, grid3D_copy.grid)
+        grid3D_copy.grid[1, 1] = 100
+        assert np.allclose(grid3D.grid, grid3D_copy.grid)
+
+        grid3D_copy = grid3D.copy(deep=True)
+        assert np.allclose(grid3D.grid, grid3D_copy.grid)
+        grid3D_copy.grid[1, 1] = 100
+        assert ~np.allclose(grid3D.grid, grid3D_copy.grid)
+
