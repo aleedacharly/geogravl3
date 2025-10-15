@@ -10,6 +10,7 @@ import sys
 from typing import Dict, Union
 import re
 import numpy as np
+from scipy.spatial import cKDTree
 
 from ..processing.global_constants import constants
 from ..datamodels.grids import Grid2DObject, Grid3DObject
@@ -230,6 +231,27 @@ def datetime_from_nc_time(time_values: Union[np.ndarray, list, float], time_attr
         return transform(time_values, time_attributes)
 
 
+def dates_to_days_since_ref(dates, ref: str = "2002-04-18") -> np.ndarray:
+    """Convert a sequence of dates into days since a reference date.
+
+    Parameters
+    ----------
+    dates : sequence of datetime.date or datetime.datetime
+        The dates to convert.
+    ref : str, optional
+        Reference date in ISO format (YYYY-MM-DD). Default is "2002-04-18".
+
+    Returns
+    -------
+    np.ndarray
+        Array of days since the reference date.
+    """
+    ref_date = dt.datetime.strptime(ref, "%Y-%m-%d").date()
+    return np.array([(d.date() if isinstance(d, dt.datetime) else d - ref_date).days
+                     if isinstance(d, (dt.datetime, dt.date)) else None
+                     for d in dates])
+
+
 def standardize_lat_lon_grid(
     longitudes=None,
     latitudes=None,
@@ -332,22 +354,61 @@ def standardize_lat_lon_grid(
     raise TypeError("grid must be Grid2DObject, Grid3DObject, or None")
 
 
-def dates_to_days_since_ref(dates, ref: str = "2002-04-18") -> np.ndarray:
-    """Convert a sequence of dates into days since a reference date.
+def land_ocean_mask_buffer(lo_mask: Grid2DObject, buffer: float) -> Grid2DObject:
+    """
 
     Parameters
     ----------
-    dates : sequence of datetime.date or datetime.datetime
-        The dates to convert.
-    ref : str, optional
-        Reference date in ISO format (YYYY-MM-DD). Default is "2002-04-18".
+    lo_mask (Grid2DObject): Mask of the land (1 or True) and ocean (0 or False)
+    buffer (float): Buffer (in km) around the coast, >=0
 
     Returns
     -------
-    np.ndarray
-        Array of days since the reference date.
+    lo_masked_buffered (Grid2DObject): Land ocean mask with extended land of buffer size,
+                                       land (1 or True) and ocean (0 or False)
+
     """
-    ref_date = dt.datetime.strptime(ref, "%Y-%m-%d").date()
-    return np.array([(d.date() if isinstance(d, dt.datetime) else d - ref_date).days
-                     if isinstance(d, (dt.datetime, dt.date)) else None
-                     for d in dates])
+    if buffer < 0:
+        raise ValueError(f'Buffer set to {buffer}, but needs to be >=0.')
+
+    # --- Prepare coordinate mesh ---
+    lon2d, lat2d = np.meshgrid(lo_mask.lon, lo_mask.lat)
+
+    # --- Extract land and ocean coordinates ---
+    land_idx = np.where(lo_mask.grid == 1)
+    ocean_idx = np.where(lo_mask.grid == 0)
+    land_points = np.column_stack((lat2d[land_idx], lon2d[land_idx]))
+    ocean_points = np.column_stack((lat2d[ocean_idx], lon2d[ocean_idx]))
+
+    # --- Convert to 3D Cartesian coordinates (for great-circle distance) ---
+    R = get_constant('earths_radius_iers') / 1000 # Earth radius in km
+
+    def _sph2xyz(lat, lon):
+        deg2rad = get_constant('deg_2_rad')
+        lat, lon = lat * deg2rad, lon * deg2rad
+        x = R * np.cos(lat) * np.cos(lon)
+        y = R * np.cos(lat) * np.sin(lon)
+        z = R * np.sin(lat)
+        return np.column_stack((x, y, z))
+
+    land_xyz = _sph2xyz(land_points[:, 0], land_points[:, 1])
+    ocean_xyz = _sph2xyz(ocean_points[:, 0], ocean_points[:, 1])
+
+    # --- Build KD-tree for land points in 3D space ---
+    tree = cKDTree(land_xyz)
+
+    # --- Query nearest land distance for each ocean point ---
+    distances, _ = tree.query(ocean_xyz, k=1)
+
+    # Convert chord distance (in km) to surface distance
+    # (Great-circle distance = 2 * R * asin(chord/(2R)))
+    great_circle_km = 2 * R * np.arcsin(np.clip(distances / (2 * R), 0, 1))
+
+    # --- Define buffer width ---
+    ocean_near_land = great_circle_km <= buffer
+
+    # --- Create buffered mask ---
+    lo_masked_buffered = lo_mask.copy(deep=True)
+    lo_masked_buffered.grid[ocean_idx[0][ocean_near_land], ocean_idx[1][ocean_near_land]] = 1
+
+    return lo_masked_buffered
