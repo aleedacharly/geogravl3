@@ -34,6 +34,7 @@ dependencies:
   - pydantic
   - xmltodict
   - scipy
+  - docutils<0.22
 
   - pip:
     - pytest-reporter-html1
