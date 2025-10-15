@@ -86,10 +86,34 @@ def calc_sle(
 
 
 def _compute_single_timestep(
-        grid_ocean_timestep, lo_mask, ellips_radius, love_numbers,
-        rotational_corr_cnm, rotational_corr_snm,
-        n_max, n_iterations, ocean_area, initial_shc, only_ocean) -> np.ndarray:
-    """Compute sea level pattern for one time step."""
+    grid_ocean_timestep: Grid2DObject,
+    lo_mask: Grid2DObject,
+    ellips_radius: float,
+    love_numbers: dict,
+    rotational_corr_cnm: np.ndarray,
+    rotational_corr_snm: np.ndarray,
+    n_max: int, n_iterations: int, ocean_area: float,
+    initial_shc: SHObject, only_ocean: bool) -> np.ndarray:
+    """Compute sea level pattern for one time step.
+
+    Parameters
+    ----------
+    grid_ocean_timestep: Grid of the time step
+    lo_mask: Land ocean mask
+    ellips_radius: reference radius
+    love_numbers: dict containing the load love numbers
+    rotational_corr_cnm: rotational correction for cnm
+    rotational_corr_snm: rotational correction for snm
+    n_max: max degree
+    n_iterations: number of iterations
+    ocean_area: area of the ocean according to land ocean mask
+    initial_shc: shc of this time steps
+    only_ocean: flag for return if only ocean shall be computed
+
+    Returns
+    ------------
+    sea level pattern of this timestep
+    """
     # Constants
     rho_water = get_constant('water_density')
     rho_earth = get_constant('earths_density')
@@ -210,13 +234,25 @@ def global_weighted_sum(grid: Grid2DObject,
     return weighted_sum
 
 
-def _init_rotational_correction(rotational_feedback: bool, n_max: int, k_love: np.ndarray):
+def _init_rotational_correction(rotational_feedback: bool, n_max: int, k_love: np.ndarray) \
+    -> (np.ndarray, np.ndarray):
     """Initialize rotational correction arrays.
 
     rotational deformation correction incl. tidal deformation (1+k_e^L)/(k^s^T-k_e^T)[1 + k_e^T - h_e^T]
     according to MH, 2014, Eq. 123
     the rotational correction is applied in equation 11 according to Volker Klemann
     by kffSL = kffSL + 3*rhoW/5/rhoE*rotcorr*kffSL
+
+    Parameters
+    ----------
+    rotational_feedback (Bool): if correction should be applied or not
+    n_max (int): max degree
+    k_love (np.ndarray): k Load love numbers
+
+    Returns
+    -------
+    corr_cnm (np.ndarray): Correction for cnm [n_max+1, n_max+1]
+    corr_snm (np.ndarray): Correction for snm [n_max+1, n_max+1]
     """
     corr_cnm = np.zeros((n_max + 1, n_max + 1))
     corr_snm = np.zeros((n_max + 1, n_max + 1))
@@ -227,81 +263,3 @@ def _init_rotational_correction(rotational_feedback: bool, n_max: int, k_love: n
         corr_cnm[2, 1] = coeff
         corr_snm[2, 1] = coeff
     return corr_cnm, corr_snm
-
-# def calc_sle(
-#     grid_ocean: Grid3DObject,
-#     *,
-#     n_iterations: int = 2,
-#     n_max: int = 180,
-#     love_numbers: Dict[str, np.ndarray],
-#     rotational_feedback: bool = True,
-#     only_ocean: bool = True,
-#     lo_mask: Grid2DObject,
-# ) -> "Grid3DObject":
-#     """
-#     Calculate Sea-Level Pattern for Surface Load on grid.
-#
-#     Parameters
-#     ----------
-#     grid_ocean : Grid3DObject
-#         Grid storing the ocean mass.
-#     n_iterations : int, optional
-#         Number of iterations, by default 2.
-#     n_max : int, optional
-#         Maximum degree and order for SHA and SHS.
-#     love_numbers : dict
-#         Love numbers for l, k, and h.
-#     rotational_feedback : bool, optional
-#         Whether rotational feedback should be considered, by default True.
-#     only_ocean : bool, optional
-#         Whether to mask output to ocean only, by default True.
-#     lo_mask : Grid2DObject
-#         Land-ocean mask.
-#
-#     Returns
-#     -------
-#     Grid3DObject
-#         Calculated sea-level pattern.
-#     """
-#     # --- Constants ---
-#     ellips_radius = ellipsoid_radius(45.0 * get_constant("deg_2_rad"))
-#     rho_water = get_constant("water_density")
-#     rho_earth = get_constant("earths_density")
-#
-#     # --- Love numbers ---
-#     l_love = np.asarray(love_numbers["l"])
-#     k_love = np.asarray(love_numbers["k"])
-#     h_love = np.asarray(love_numbers["h"])
-#
-#     # --- Rotational feedback correction ---
-#     rotational_corr_cnm, rotational_corr_snm = _init_rotational_correction(
-#         rotational_feedback, n_max, l_love
-#     )
-#
-#     # --- Ocean area ---
-#     ocean_area = global_weighted_sum(lo_mask, ellips_radius)
-#
-#     # --- Initial spherical harmonic coefficients ---
-#     initial_shc = sh_analysis(grid_ocean, love_numbers=love_numbers, n_max=n_max)
-#
-#     # --- Output grid ---
-#     grid_sea_level_pattern_out = Grid3DObject(grid=np.zeros(grid_ocean.shape),
-#                                               dates=grid_ocean.dates,
-#                                               lon=grid_ocean.lon,
-#                                               lat=grid_ocean.lat)
-#     # Compute sea-level pattern for each time step
-#     for t in range(grid_ocean.ntime):
-#         grid_ocean_t = grid_ocean.to_Grid2DObject(t)
-#         grid_sea_level_pattern_out.grid[t, :, :] = _compute_single_timestep(
-#             grid_ocean=grid_ocean_t,
-#             lo_mask=lo_mask,
-#             ellips_radius=ellips_radius,
-#             love_numbers=love_numbers,
-#             rot_corr_cnm=rotational_corr_cnm,
-#             rot_corr_snm=rotational_corr_snm,
-#             n_max=n_max,
-#             n_iterations=n_iterations,
-#             ocean_area=ocean_area,
-#             initial_shc=initial_shc[t],
-#             only_ocean=only_ocean)
-#     return grid_sea_level_pattern_out
