@@ -47,8 +47,8 @@ def remove_coseismic_signal(
     time = grid.dates
 
     # --- Time-mean removal (anomaly)
-    tws_mean = np.nanmean(grid_data, axis=0, keepdims=True)   # (1, lat, lon)
-    gsma = grid_data - tws_mean                                # (time, lat, lon)
+    grid_data_mean = np.nanmean(grid_data, axis=0, keepdims=True)   # (1, lat, lon)
+    gsma = grid_data - grid_data_mean                                # (time, lat, lon)
 
     # --- Event box (+ padding)
     lat1 = eqdef.epi_lat - eqdef.del_lat - addzone
