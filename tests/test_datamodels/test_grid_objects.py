@@ -257,4 +257,3 @@ class TestGridObject:
         assert np.allclose(grid3D.grid, grid3D_copy.grid)
         grid3D_copy.grid[1, 1] = 100
         assert ~np.allclose(grid3D.grid, grid3D_copy.grid)
-

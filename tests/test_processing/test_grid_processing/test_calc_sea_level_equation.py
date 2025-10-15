@@ -6,7 +6,6 @@
 """Tests for the calculation of the sea level equation in `os_l3_publication` package."""
 import copy
 import os
-import sys
 
 import numpy as np
 import datetime as dt
