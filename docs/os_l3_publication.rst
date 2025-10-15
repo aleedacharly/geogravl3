@@ -1,41 +1,53 @@
 os\_l3\_publication package
 ===========================
 
+Subpackages
+-----------
+
+.. toctree::
+   :maxdepth: 4
+
+   os_l3_publication.config
+   os_l3_publication.datamodels
+   os_l3_publication.io
+   os_l3_publication.processing
+   os_l3_publication.utils
+
 Submodules
 ----------
 
-os\_l3\_publication.os\_l3\_publication module
-----------------------------------------------
+os\_l3\_publication.cli module
+------------------------------
 
-.. automodule:: os_l3_publication.os_l3_publication
+.. automodule:: os_l3_publication.cli
    :members:
-   :undoc-members:
-   :show-inheritance:
    :private-members:
+   :show-inheritance:
+   :undoc-members:
 
-os\_l3\_publication.os\_l3\_publication\_cli module
----------------------------------------------------
+os\_l3\_publication.pipeline module
+-----------------------------------
 
-.. automodule:: os_l3_publication.os_l3_publication_cli
+.. automodule:: os_l3_publication.pipeline
    :members:
-   :undoc-members:
-   :show-inheritance:
    :private-members:
+   :show-inheritance:
+   :undoc-members:
 
 os\_l3\_publication.version module
 ----------------------------------
 
 .. automodule:: os_l3_publication.version
    :members:
-   :undoc-members:
-   :show-inheritance:
    :private-members:
+   :show-inheritance:
+   :undoc-members:
 
 Module contents
 ---------------
 
 .. automodule:: os_l3_publication
    :members:
-   :undoc-members:
-   :show-inheritance:
    :private-members:
+   :show-inheritance:
+   :undoc-members:

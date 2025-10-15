@@ -38,7 +38,8 @@ dependencies = [
     "netCDF4",
     "numpy",
     "pydantic",
-    "xmltodict"
+    "xmltodict",
+    "scipy"
 ]
 
 [project.readme]
