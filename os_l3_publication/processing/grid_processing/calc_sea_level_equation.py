@@ -66,7 +66,7 @@ def calc_sle(
                                               dates=grid_ocean.dates,
                                               lon=grid_ocean.lon,
                                               lat=grid_ocean.lat)
-    for t in range(grid_ocean.ntime-1):
+    for t in range(grid_ocean.ntime - 1):
         grid_ocean_t = grid_ocean.to_Grid2DObject(t)
         grid_sle_t = _compute_single_timestep(
             grid_ocean_t,
@@ -86,14 +86,14 @@ def calc_sle(
 
 
 def _compute_single_timestep(
-    grid_ocean_timestep: Grid2DObject,
-    lo_mask: Grid2DObject,
-    ellips_radius: float,
-    love_numbers: dict,
-    rotational_corr_cnm: np.ndarray,
-    rotational_corr_snm: np.ndarray,
-    n_max: int, n_iterations: int, ocean_area: float,
-    initial_shc: SHObject, only_ocean: bool) -> np.ndarray:
+        grid_ocean_timestep: Grid2DObject,
+        lo_mask: Grid2DObject,
+        ellips_radius: float,
+        love_numbers: dict,
+        rotational_corr_cnm: np.ndarray,
+        rotational_corr_snm: np.ndarray,
+        n_max: int, n_iterations: int, ocean_area: float,
+        initial_shc: SHObject, only_ocean: bool) -> np.ndarray:
     """Compute sea level pattern for one time step.
 
     Parameters
@@ -235,7 +235,7 @@ def global_weighted_sum(grid: Grid2DObject,
 
 
 def _init_rotational_correction(rotational_feedback: bool, n_max: int, k_love: np.ndarray) \
-    -> (np.ndarray, np.ndarray):
+        -> (np.ndarray, np.ndarray):
     """Initialize rotational correction arrays.
 
     rotational deformation correction incl. tidal deformation (1+k_e^L)/(k^s^T-k_e^T)[1 + k_e^T - h_e^T]
