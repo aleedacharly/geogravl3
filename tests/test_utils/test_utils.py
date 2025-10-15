@@ -12,11 +12,12 @@ import numpy as np
 import pytest
 import logging
 from os_l3_publication.config.json_config import load_json_configuration
+from os_l3_publication.io.readers import read_mask
 from os_l3_publication.utils.utils import get_constant, print_constant, datetime_to_date_float, \
     date_float_to_datetime, standardize_lat_lon_grid, datetime_from_nc_time, create_logger, ellipsoid_radius, \
-    dates_to_days_since_ref
+    dates_to_days_since_ref, land_ocean_mask_buffer
 from os_l3_publication.datamodels.grids import Grid2DObject, Grid3DObject
-from .. import path_testdata, path_temp_results
+from .. import path_testdata, path_temp_results, path_resources
 
 
 class TestUtils:
@@ -331,4 +332,26 @@ class TestUtils:
         """Test conversion of dates to days since reference date."""
         dates = [dt.date(2002, 4, 19), dt.date(2002, 4, 20)]
         result = dates_to_days_since_ref(dates)
-        assert (result == np.array([1, 2])).all()
+        assert np.allclose(result, np.array([1, 2]))
+
+    def test_mask_buffer(self):
+        """
+        Test the mask_buffer
+        Assert the correct ValueError raising
+        Assert that buffer=0 returns input mask
+        Assert that with buffer of 250km the black sea is closed
+        """
+        lo_mask_file = os.path.join(path_resources, "masks",
+                                    "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc")
+        lo_mask = read_mask(lo_mask_file)
+
+        with pytest.raises(ValueError):
+            land_ocean_mask_buffer(lo_mask.copy(), -100)
+
+        lo_mask_buffer0 = land_ocean_mask_buffer(lo_mask.copy(), 0)
+        assert np.allclose(lo_mask.grid, lo_mask_buffer0.grid)
+
+        lo_mask_buffer250 = land_ocean_mask_buffer(lo_mask.copy(), 250)
+        mask_black_sea = lo_mask_buffer250.grid[40:51, 27:42]
+        assert np.all(mask_black_sea)
+        assert ~np.all(lo_mask.grid[40:51, 27:42])
