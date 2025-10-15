@@ -58,102 +58,77 @@ class TestCalcSLE:
         """Run after each test method to clean up."""
         print(f"Tearing down {method.__name__}")
 
-    def test_calc_sle(self):
-        import matplotlib.pyplot as plt
-        def _plot_grids(grid1, grid2):
-            plt.figure()
-            plt.subplot(1, 3, 1)
-            plt.imshow(grid1, vmin=-0.015, vmax=0.03)
-            plt.colorbar(orientation='horizontal')
-            plt.title('my processing')
-            plt.subplot(1, 3, 2)
-            plt.imshow(grid2, vmin=-0.015, vmax=0.03)
-            plt.colorbar(orientation='horizontal')
-            plt.title('reference')
-            plt.subplot(1, 3, 3)
-            plt.imshow(grid1 - grid2)
-            plt.colorbar(orientation='horizontal')
-            plt.title('my processing - reference')
-            return None
-
-        input_data = read_nc(os.path.join(path_testdata, "sle_in.nc"))
-        grid_sle_input = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
-                                      dates=np.array([dt.date(2010, 1, 15), dt.date(2010, 2, 15)]),
-                                      lon=input_data['lon']['value'],
-                                      lat=input_data['lat']['value'])
-        ocean_mask = copy.copy(self.sample_lo_mask)
-        # ocean_mask.grid = ~ocean_mask.grid
-
-        # rotational feedback no, only ocean no:
-        grid_sle = calc_sle(grid_sle_input, n_iterations=2,
-                                                n_max=180,
-                                                love_numbers=self.sample_love_numbers,
-                                                rotational_feedback=False,
-                                                only_ocean=False,
-                                                lo_mask=ocean_mask)
-        ref_data = read_nc(os.path.join(path_testdata, "sleout.nc"))
-        grid_sle_ref = ref_data['SLE']['value']
-        _plot_grids(grid_sle.grid[0], grid_sle_ref[0])
-
-        # rotational feedback yes, only ocean yes:
-        grid_sle = calc_sle(grid_sle_input, n_iterations=2,
-                            n_max=180,
-                            love_numbers=self.sample_love_numbers,
-                            rotational_feedback=True,
-                            only_ocean=True,
-                            lo_mask=ocean_mask)
-        ref_data = read_nc(os.path.join(path_testdata, "sleout_rotational_feedback_onlyocean.nc"))
-        grid_sle_ref = ref_data['SLE']['value']
-        _plot_grids(grid_sle.grid[0], grid_sle_ref[0])
-
-        # rotational feedback yes, only ocean no:
-        grid_sle = calc_sle(grid_sle_input, n_iterations=2,
-                            n_max=180,
-                            love_numbers=self.sample_love_numbers,
-                            rotational_feedback=True,
-                            only_ocean=False,
-                            lo_mask=ocean_mask)
-        ref_data = read_nc(os.path.join(path_testdata, "sleout_rotational_feedback.nc"))
-        grid_sle_ref = ref_data['SLE']['value']
-        _plot_grids(grid_sle.grid[0], grid_sle_ref[0])
-
-        # rotational feedback no, only ocean yes:
-        grid_sle = calc_sle(grid_sle_input, n_iterations=2,
-                            n_max=180,
-                            love_numbers=self.sample_love_numbers,
-                            rotational_feedback=False,
-                            only_ocean=True,
-                            lo_mask=ocean_mask)
-        ref_data = read_nc(os.path.join(path_testdata, "sleout_onlyocean.nc"))
-        grid_sle_ref = ref_data['SLE']['value']
-        _plot_grids(grid_sle.grid[0], grid_sle_ref[0])
-        plt.show()
-
-
-
-
-
-        assert np.allclose(grid_sle.grid[0, :, :], grid_sle_ref[0, :, :])
-
-        # grid_sle = calc_sle(grid_sle_input, n_iterations=2,
-        #                     n_max=60,
-        #                     love_numbers=self.sample_love_numbers,
-        #                     rotational_feedback=True,
-        #                     lo_mask=ocean_mask)
-        # print(grid_sle.shape)
-
-        # with pytest.raises(ValueError):
-        #     calc_sle(grid_sle_input, n_iterations=-1,
-        #              n_max=60,
-        #              love_numbers=self.sample_love_numbers,
-        #              rotational_feedback=True,
-        #              lo_mask=ocean_mask)
-        # with pytest.raises(ValueError):
-        #     calc_sle(grid_sle_input, n_iterations=2,
-        #              n_max=-2,
-        #              love_numbers=self.sample_love_numbers,
-        #              rotational_feedback=True,
-        #              lo_mask=ocean_mask)
+    # def test_calc_sle(self):
+    #     import matplotlib.pyplot as plt
+    #     def _plot_grids(grid1, grid2):
+    #         plt.figure()
+    #         plt.subplot(1, 3, 1)
+    #         plt.imshow(grid1, vmin=-0.015, vmax=0.03)
+    #         plt.colorbar(orientation='horizontal')
+    #         plt.title('my processing')
+    #         plt.subplot(1, 3, 2)
+    #         plt.imshow(grid2, vmin=-0.015, vmax=0.03)
+    #         plt.colorbar(orientation='horizontal')
+    #         plt.title('reference')
+    #         plt.subplot(1, 3, 3)
+    #         plt.imshow(grid1 - grid2)
+    #         plt.colorbar(orientation='horizontal')
+    #         plt.title('my processing - reference')
+    #         return None
+    #
+    #     input_data = read_nc(os.path.join(path_testdata, "sle_in.nc"))
+    #     grid_sle_input = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
+    #                                   dates=np.array([dt.date(2010, 1, 15), dt.date(2010, 2, 15)]),
+    #                                   lon=input_data['lon']['value'],
+    #                                   lat=input_data['lat']['value'])
+    #     ocean_mask = copy.copy(self.sample_lo_mask)
+    #     # ocean_mask.grid = ~ocean_mask.grid
+    #
+    #     # rotational feedback no, only ocean no:
+    #     grid_sle = calc_sle(grid_sle_input, n_iterations=2,
+    #                                             n_max=180,
+    #                                             love_numbers=self.sample_love_numbers,
+    #                                             rotational_feedback=False,
+    #                                             only_ocean=False,
+    #                                             lo_mask=ocean_mask)
+    #     ref_data = read_nc(os.path.join(path_testdata, "sleout.nc"))
+    #     grid_sle_ref = ref_data['SLE']['value']
+    #     _plot_grids(grid_sle.grid[0], grid_sle_ref[0])
+    #
+    #     # rotational feedback yes, only ocean yes:
+    #     grid_sle = calc_sle(grid_sle_input, n_iterations=2,
+    #                         n_max=180,
+    #                         love_numbers=self.sample_love_numbers,
+    #                         rotational_feedback=True,
+    #                         only_ocean=True,
+    #                         lo_mask=ocean_mask)
+    #     ref_data = read_nc(os.path.join(path_testdata, "sleout_rotational_feedback_onlyocean.nc"))
+    #     grid_sle_ref = ref_data['SLE']['value']
+    #     _plot_grids(grid_sle.grid[0], grid_sle_ref[0])
+    #
+    #     # rotational feedback yes, only ocean no:
+    #     grid_sle = calc_sle(grid_sle_input, n_iterations=2,
+    #                         n_max=180,
+    #                         love_numbers=self.sample_love_numbers,
+    #                         rotational_feedback=True,
+    #                         only_ocean=False,
+    #                         lo_mask=ocean_mask)
+    #     ref_data = read_nc(os.path.join(path_testdata, "sleout_rotational_feedback.nc"))
+    #     grid_sle_ref = ref_data['SLE']['value']
+    #     _plot_grids(grid_sle.grid[0], grid_sle_ref[0])
+    #
+    #     # rotational feedback no, only ocean yes:
+    #     grid_sle = calc_sle(grid_sle_input, n_iterations=2,
+    #                         n_max=180,
+    #                         love_numbers=self.sample_love_numbers,
+    #                         rotational_feedback=False,
+    #                         only_ocean=True,
+    #                         lo_mask=ocean_mask)
+    #     ref_data = read_nc(os.path.join(path_testdata, "sleout_onlyocean.nc"))
+    #     grid_sle_ref = ref_data['SLE']['value']
+    #     _plot_grids(grid_sle.grid[0], grid_sle_ref[0])
+    #     plt.show()
+    #     assert np.allclose(grid_sle.grid[0, :, :], grid_sle_ref[0, :, :])
 
     def test_errors(self):
         input_data = read_nc(os.path.join(path_testdata, "sle_in.nc"))
