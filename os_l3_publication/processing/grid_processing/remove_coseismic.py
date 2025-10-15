@@ -14,9 +14,9 @@ from os_l3_publication.io.readers import parse_eqfile
 
 
 def remove_coseismic_signal(
-    grid: "Grid3DObject",
-    eqfile: str,
-    addzone: float = 3.0,
+        grid: Grid3DObject,
+        eqfile: str,
+        addzone: float = 3.0,
 ) -> Grid3DObject:
     """
     Empirically estimate and remove the co-seismic signal from a TWS time series.
@@ -54,8 +54,8 @@ def remove_coseismic_signal(
     time = grid.dates
 
     # --- Time-mean removal (anomaly)
-    grid_data_mean = np.nanmean(grid_data, axis=0, keepdims=True)   # (1, lat, lon)
-    gsma = grid_data - grid_data_mean                                # (time, lat, lon)
+    grid_data_mean = np.nanmean(grid_data, axis=0, keepdims=True)  # (1, lat, lon)
+    gsma = grid_data - grid_data_mean  # (time, lat, lon)
 
     # --- Event box (+ padding)
     lat1 = eqdef.epi_lat - eqdef.del_lat - addzone
@@ -101,8 +101,8 @@ def remove_coseismic_signal(
     if not pst_sel.any():
         raise ValueError("No time steps found after the event window.")
 
-    preco = np.nanmean(gsma[pre_sel, :, :], axis=0)    # (lat, lon)
-    pstco = np.nanmean(gsma[pst_sel, :, :], axis=0)    # (lat, lon)
+    preco = np.nanmean(gsma[pre_sel, :, :], axis=0)  # (lat, lon)
+    pstco = np.nanmean(gsma[pst_sel, :, :], axis=0)  # (lat, lon)
 
     # Apply geographic box (outside -> 0) and smooth edges
     prebox = preco * mask_box
@@ -122,12 +122,13 @@ def remove_coseismic_signal(
         parsig = 0.5 * (presig + pstsig)
         event_mask = (time == eve)
     else:
-        facpre = eqdef.eve_day               # fixed 31-day logic as in the script
+        facpre = eqdef.eve_day  # fixed 31-day logic as in the script
         facpst = 31 - eqdef.eve_day
         parsig = (facpre * presig + facpst * pstsig) / 31.0
         event_mask = (time >= pre_dt) & (time <= aft_dt)
 
     out[event_mask] -= parsig
+
     # subtract pstsig after event
     post_mask = time > aft_dt
     out[post_mask] -= pstsig
