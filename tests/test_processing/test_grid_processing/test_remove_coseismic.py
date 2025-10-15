@@ -54,7 +54,6 @@ class TestRemoveCoseismicSignal:
         assert out.lon.all() == self.ref_out.lon.all()
         np.testing.assert_array_almost_equal(out.grid, self.ref_out.grid, decimal=10)
 
-
     def test_first_of_next_month(self):
         """
         Test the `first_of_next_month` function.
