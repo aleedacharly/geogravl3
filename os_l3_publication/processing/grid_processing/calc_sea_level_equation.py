@@ -152,7 +152,7 @@ def _compute_single_timestep(
             # Degree-dependent scaling factor: shape (n_max+1, 1)
             n = np.arange(n_max + 1)[:, None]
             scaling_factor = (1 + k_lovenumber[:n_max + 1] - h_lovenumber[:n_max + 1]) / (2 * n + 1)
-            factor_rho =  (3 * rho_water / rho_earth)
+            factor_rho = (3 * rho_water / rho_earth)
 
             # Apply rotational correction and scale
             sea_level_cnm[:n_max + 1, :] *= (scaling_factor + rotational_corr_cnm[:n_max + 1, :]) * factor_rho

@@ -356,6 +356,7 @@ def standardize_lat_lon_grid(
 
 def land_ocean_mask_buffer(lo_mask: Grid2DObject, buffer: float) -> Grid2DObject:
     """
+    Produce buffered land-ocean mask.
 
     Parameters
     ----------
@@ -381,7 +382,7 @@ def land_ocean_mask_buffer(lo_mask: Grid2DObject, buffer: float) -> Grid2DObject
     ocean_points = np.column_stack((lat2d[ocean_idx], lon2d[ocean_idx]))
 
     # --- Convert to 3D Cartesian coordinates (for great-circle distance) ---
-    R = get_constant('earths_radius_iers') / 1000 # Earth radius in km
+    R = get_constant('earths_radius_iers') / 1000  # Earth radius in km
 
     def _sph2xyz(lat, lon):
         deg2rad = get_constant('deg_2_rad')
