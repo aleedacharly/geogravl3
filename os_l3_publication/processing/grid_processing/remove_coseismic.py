@@ -107,9 +107,7 @@ def remove_coseismic_signal(
     out = grid_data.copy()
 
     # a) subtract presig before event
-    sel = (time >= datetime(year=2000, month=1, day=1).date()) & (time <= pre_dt)
-    if sel.any():
-        out[sel, :, :] -= presig[None, :, :]
+    out[pre_sel, :, :] -= presig[None, :, :]
 
     # b) subtract partial signal at the event epoch(s)
     if sampling == "daily":
