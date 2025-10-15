@@ -60,10 +60,18 @@ def remove_coseismic_signal(
     # --- Daily vs monthly detection (same logic as original)
     pre_y, pre_m = eqdef.pre_year, eqdef.pre_month
     aft_y, aft_m = eqdef.aft_year, eqdef.aft_month
+    # Get last day of the pre-event month and first day of the post-event month
     py, pm, pd = last_of_month(y=pre_y, m=pre_m)
-    pre_last = datetime(year=py, month=pm, day=pd).date()
-    aft_first = datetime(year=aft_y, month=aft_m, day=1).date()
-    sampling = "daily" if ((time >= pre_last) & (time <= aft_first)).sum() > 1 else "monthly"
+    pre_last_day = datetime(year=py, month=pm, day=pd).date()
+    aft_first_day = datetime(year=aft_y, month=aft_m, day=1).date()
+    # Count how many timestamps fall between those two dates
+    num_points_in_range = np.sum((time >= pre_last_day) & (time <= aft_first_day))
+
+    # If more than one date fits in that range → daily data, otherwise monthly
+    if num_points_in_range > 1:
+        sampling = "daily"
+    else:
+        sampling = "monthly"
 
     # Event-adjacent bounds
     eve = datetime(year=eqdef.eve_year, month=eqdef.eve_month, day=eqdef.eve_day).date()
