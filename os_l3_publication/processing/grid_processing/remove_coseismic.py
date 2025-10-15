@@ -41,14 +41,14 @@ def remove_coseismic_signal(
     eqdef = parse_eqfile(eqfile=eqfile)
 
     # --- Extract arrays
-    tws = grid.grid
+    grid_data = grid.grid
     lat = grid.lat
     lon = grid.lon
     time = grid.dates
 
     # --- Time-mean removal (anomaly)
-    tws_mean = np.nanmean(tws, axis=0, keepdims=True)   # (1, lat, lon)
-    gsma = tws - tws_mean                                # (time, lat, lon)
+    tws_mean = np.nanmean(grid_data, axis=0, keepdims=True)   # (1, lat, lon)
+    gsma = grid_data - tws_mean                                # (time, lat, lon)
 
     # --- Event box (+ padding)
     lat1 = eqdef.epi_lat - eqdef.del_lat - addzone
@@ -96,7 +96,7 @@ def remove_coseismic_signal(
     pstsig = smooth(field_2d=pstbox, passes=2)
 
     # --- Build adjusted series
-    out = tws.copy()
+    out = grid_data.copy()
 
     # a) subtract presig before event
     sel = (time >= datetime(year=2000, month=1, day=1).date()) & (time <= pre_dt)
