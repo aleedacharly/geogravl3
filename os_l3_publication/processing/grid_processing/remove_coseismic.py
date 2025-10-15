@@ -97,35 +97,33 @@ def remove_coseismic_signal(
     preco = np.nanmean(gsma[pre_sel, :, :], axis=0)    # (lat, lon)
     pstco = np.nanmean(gsma[pst_sel, :, :], axis=0)    # (lat, lon)
 
-    # --- Apply geographic box (outside -> 0) and smooth edges
+    # Apply geographic box (outside -> 0) and smooth edges
     prebox = preco * mask_box
     pstbox = pstco * mask_box
     presig = smooth(field_2d=prebox, passes=2)
     pstsig = smooth(field_2d=pstbox, passes=2)
 
-    # --- Build adjusted series
+    # Build adjusted series
     out = grid_data.copy()
 
-    # a) subtract presig before event
-    out[pre_sel, :, :] -= presig[None, :, :]
+    # subtract presig before event
+    pre_mask = time < pre_dt
+    out[pre_mask] -= presig
 
-    # b) subtract partial signal at the event epoch(s)
+    # subtract partial signal at the event epoch(s)
     if sampling == "daily":
         parsig = 0.5 * (presig + pstsig)
-        sel = (time == eve)
+        event_mask = (time == eve)
     else:
         facpre = eqdef.eve_day               # fixed 31-day logic as in the script
         facpst = 31 - eqdef.eve_day
         parsig = (facpre * presig + facpst * pstsig) / 31.0
-        sel = (time >= pre_dt) & (time <= aft_dt)
+        event_mask = (time >= pre_dt) & (time <= aft_dt)
 
-    if sel.any():
-        out[sel, :, :] -= parsig[None, :, :]
-
-    # c) subtract pstsig after event
-    sel = (time >= aft_dt) & (time <= datetime(year=2100, month=12, day=31).date())
-    if sel.any():
-        out[sel, :, :] -= pstsig[None, :, :]
+    out[event_mask] -= parsig
+    # subtract pstsig after event
+    post_mask = time > aft_dt
+    out[post_mask] -= pstsig
 
     # --- Return a new Grid3DObject with the adjusted grid
     adjusted = Grid3DObject(
