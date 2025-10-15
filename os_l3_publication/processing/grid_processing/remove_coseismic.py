@@ -7,6 +7,7 @@
 from datetime import datetime, timedelta
 from typing import Tuple
 import numpy as np
+from scipy.ndimage import convolve
 
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.io.readers import parse_eqfile
@@ -47,7 +48,6 @@ def remove_coseismic_signal(
     gsma = tws - tws_mean                                # (time, lat, lon)
 
     # --- Event box (+ padding)
-    addzone = 3.0
     lat1 = eqdef.epi_lat - eqdef.del_lat - addzone
     lat2 = eqdef.epi_lat + eqdef.del_lat + addzone
     lon1 = eqdef.epi_lon - eqdef.del_lon - addzone
@@ -151,9 +151,9 @@ def box_mask(lat: np.ndarray, lon: np.ndarray, lat1: float, lat2: float, lon1: f
                     for the given latitude and longitude box.
     """
     lat = np.asarray(lat, dtype=float)
-    lon = np.asarray(lon, dtype=float)
     lo, hi = sorted([lat1, lat2])
     mlat = (lat >= lo) & (lat <= hi)
+    lon = np.asarray(lon, dtype=float)
     mlon = in_lon_box(lon_vals=lon, lon1=lon1, lon2=lon2)
 
     return mlat[:, None].astype(float) * mlon[None, :].astype(float)
@@ -202,60 +202,31 @@ def smooth(field_2d: np.ndarray, passes: int = 2) -> np.ndarray:
     """
     g = np.asarray(field_2d, dtype=float)
     for _ in range(max(1, passes)):
-        g = avg3x3(g, periodic_lon=False)
+        g = smooth9(g)
     return g
 
 
-def avg3x3(field_2d: np.ndarray, periodic_lon: bool = True) -> np.ndarray:
-    """
-    Calculate the 3x3 average of numerical values within a 2D field.
+def smooth9(field_2d: np.ndarray) -> np.ndarray:
 
-    This function processes a 2D numerical field (such as geographic or raster data)
-    to compute the average value of every 3x3 grid of numbers centered at each cell.
-    It supports optional periodic boundary conditions along the longitudinal axis,
-    allowing seamless wrapping behavior.
+    mask = np.isfinite(field_2d)
 
-    Parameters:
-    field_2d: np.ndarray
-        A 2-dimensional NumPy array representing the input field to process. Each element
-        is treated as a single cell's numerical value in the grid.
+    # Define the 3×3 kernel used by smooth9
+    kernel = np.array([[0.3, 0.5, 0.3],
+                       [0.5, 1, 0.5],
+                       [0.3, 0.5, 0.3]], dtype=float)
+    kernel /= kernel.sum()  # normalize to sum = 1
 
-    periodic_lon: bool
-        Specifies whether the longitude (horizontal axis) wraps around, enabling
-        periodic boundary conditions. Defaults to True.
+    # Apply convolution along lat/lon dimensions
+    if field_2d.ndim == 3:
+        kernel = kernel[None, :, :]
 
-    Returns:
-    np.ndarray
-        A 2-dimensional NumPy array of the same shape as the input, where each element
-        value corresponds to the computed 3x3 average centered at that cell.
-    """
-    f = np.asarray(field_2d, dtype=float)
-    ny, nx = f.shape
-    out_sum = np.zeros_like(f)
-    out_count = np.zeros_like(f)
+    # NaN aware smoothing
+    numerator = convolve(np.nan_to_num(field_2d), kernel, mode="nearest")
+    denominator = convolve(mask.astype(float), kernel, mode="nearest")
 
-    shifts = [(-1, -1), (-1, 0), (-1, 1),
-              (0, -1), (0, 0), (0, 1),
-              (1, -1), (1, 0), (1, 1)]
+    smoothed = np.where(denominator > 0, numerator / denominator, np.nan)
 
-    for dy, dx in shifts:
-        yy = np.clip(np.arange(ny) + dy, 0, ny - 1)
-        if periodic_lon:
-            xx = (np.arange(nx) + dx) % nx
-        else:
-            xx = np.clip(np.arange(nx) + dx, 0, nx - 1)
-
-        vals = f[yy[:, None], xx[None, :]]
-        mask = ~np.isnan(vals)
-        out_sum += np.where(mask, vals, 0.0)
-        out_count += mask.astype(float)
-
-    # Avoid division by zero
-    with np.errstate(invalid="ignore", divide="ignore"):
-        out = out_sum / out_count
-    out[out_count == 0] = np.nan
-
-    return out
+    return smoothed
 
 
 def last_of_month(y: int, m: int) -> Tuple[int, int, int]:
