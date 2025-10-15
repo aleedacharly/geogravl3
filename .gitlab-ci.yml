@@ -77,6 +77,9 @@ test_os_l3_publication_install:
     # create os_l3_publication environment from environment_os_l3_publication.yml
     - mamba env create --name os_l3_publication_testinstall -f tests/CI_docker/context/environment_os_l3_publication.yml
     - conda activate os_l3_publication_testinstall
+    - pip install "docutils<0.22"  # installed by pytest-reporter-html1>=0.9.5 but latest sphinx (8.2.3) requires <0.22
+    - pip install "pytest-reporter-html1<0.9.5"  # downgrade to avoid conflict with sphinx for now
+
 
     # run installer
     - pip install .
