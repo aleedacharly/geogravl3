@@ -20,6 +20,7 @@ test_os_l3_publication:
   script:
 
     - source activate ci_env
+    - mamba install scipy
 
     # run tests
     - make pytest

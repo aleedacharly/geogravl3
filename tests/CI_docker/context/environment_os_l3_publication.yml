@@ -33,6 +33,7 @@ dependencies:
   - numpy
   - pydantic
   - xmltodict
+  - scipy
 
   - pip:
     - pytest-reporter-html1
