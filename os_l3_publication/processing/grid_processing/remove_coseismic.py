@@ -36,7 +36,14 @@ def remove_coseismic_signal(
     ------
     Grid3DObject
         A copy of the input with 'grid' replaced by the adjusted TWS.
+
+    Raises
+    ------
+    ValueError
+        If addzone is negative.
     """
+    if addzone < 0:
+        raise ValueError("addzone must be positive.")
     # --- Resolve earthquake definition
     eqdef = parse_eqfile(eqfile=eqfile)
 
