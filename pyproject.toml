@@ -56,8 +56,7 @@ doc = [
     "sphinx-argparse",
     "sphinx_rtd_theme",
     "sphinx-autodoc-typehints",
-    "numpydoc>=1.7",
-    "docutils<0.22"
+    "numpydoc>=1.7"
 ]
 
 test = [
