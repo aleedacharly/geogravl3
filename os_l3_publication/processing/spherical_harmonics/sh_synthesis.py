@@ -71,7 +71,7 @@ def sh_synthesis(
     polynomials = legendre(lmax=n_max, lat_rows=num_latitudes, sin_lat=sinj)
 
     # Determine reference latitude
-    reflat = 45 * rad  # if ref_surface == "ellipsoidal" else 0
+    reflat = 45 * rad
 
     # Precompute constants
     ellips_radius = ellipsoid_radius(reflat)

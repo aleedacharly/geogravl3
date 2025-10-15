@@ -69,6 +69,7 @@ test_os_l3_publication_install:
   stage: test
   script:
     - source activate
+    - mamba install scipy
 
     # update base environment
     - conda update -n base mamba conda

@@ -56,7 +56,7 @@ class TestCalcSLE:
     def teardown_method(self, method):
         """Run after each test method to clean up."""
         print(f"Tearing down {method.__name__}")
-
+    # tests commented out until we know how to test the functions without usable other data
     # def test_calc_sle(self):
     #     import matplotlib.pyplot as plt
     #     def _plot_grids(grid1, grid2):
