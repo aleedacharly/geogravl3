@@ -9,7 +9,7 @@ import pytest
 from os_l3_publication.utils.utils import datetime_from_nc_time
 from tests import path_testdata
 from os_l3_publication.datamodels.grids import Grid3DObject
-from os_l3_publication.processing.grid_processing.remove_coseismic import first_of_next_month, last_of_month, avg3x3, \
+from os_l3_publication.processing.grid_processing.remove_coseismic import first_of_next_month, last_of_month, smooth9, \
     smooth, in_lon_box, box_mask, remove_coseismic_signal
 from os_l3_publication.io.readers import read_nc
 
@@ -52,7 +52,8 @@ class TestRemoveCoseismicSignal:
         assert out.grid.dtype == self.ref_out.grid.dtype
         assert out.lat.all() == self.ref_out.lat.all()
         assert out.lon.all() == self.ref_out.lon.all()
-        # np.testing.assert_array_almost_equal(out.grid, self.ref_out.grid, decimal=10)
+        np.testing.assert_array_almost_equal(out.grid, self.ref_out.grid, decimal=10)
+
 
     def test_first_of_next_month(self):
         """
@@ -103,24 +104,9 @@ class TestRemoveCoseismicSignal:
         """A constant field should be unchanged by the 3×3 mean (both edge modes)."""
         c = 4.2
         arr = np.full(shape, c)
-        out = avg3x3(arr, periodic_lon=False)
+        out = smooth9(arr)
         assert out.dtype == float
         np.testing.assert_allclose(out, c, rtol=0, atol=0)
-
-    def test_impulse_center_nonperiodic(self):
-        """Single 1 at the center spreads to a 3×3 block with value 1/9 (no wrapping)."""
-        n, m = 5, 5
-        arr = np.zeros((n, m))
-        center = (n // 2, m // 2)
-        arr[center] = 1.0
-
-        out = avg3x3(arr, periodic_lon=False)
-
-        expected = np.zeros_like(arr)
-        i0, j0 = center
-        expected[i0-1:i0+2, j0-1:j0+2] = 1.0 / 9.0
-
-        np.testing.assert_allclose(out, expected, rtol=0, atol=0)
 
     @pytest.mark.parametrize("shape", [(3, 3), (5, 7), (12, 8)])
     @pytest.mark.parametrize("passes", [0, 1, 2, 5])
@@ -137,7 +123,7 @@ class TestRemoveCoseismicSignal:
         """passes <= 0 must run exactly one 3x3 smoothing pass."""
         rng = np.random.default_rng(42)
         arr = rng.normal(size=(6, 9))
-        ref = avg3x3(arr, periodic_lon=False)
+        ref = smooth9(arr)
 
         out0 = smooth(arr, passes=0)
         outn = smooth(arr, passes=-3)
@@ -154,7 +140,7 @@ class TestRemoveCoseismicSignal:
         # Manual reference: repeated avg3x3 with periodic wrap in x
         ref = np.asarray(arr, dtype=float)
         for _ in range(passes):
-            ref = avg3x3(ref, periodic_lon=False)
+            ref = smooth9(ref)
 
         out = smooth(arr, passes=passes)
         np.testing.assert_allclose(out, ref, rtol=0, atol=0)
@@ -254,7 +240,7 @@ class TestRemoveCoseismicSignal:
         expected = np.array([[1.0, 1.0, 1.0, 0.0]])
         np.testing.assert_array_equal(m, expected)
 
-    def test_smoothing9_tanslation(self):
+    def test_smoothing9_translation(self):
         infile = os.path.join(path_testdata, "prebox.nc")
         outfile = os.path.join(path_testdata, "prebox_smooth9_smooth9.nc")
 
@@ -268,21 +254,6 @@ class TestRemoveCoseismicSignal:
         ref_out_grid = Grid3DObject(dates=time, grid=ref_out["GRACE_WTH"]["value"],
                                     lat=ref_out["lat"]["value"], lon=ref_out["lon"]["value"])
 
-        smoothed = smooth(field_2d=ref_in_grid.grid[2], passes=2)
-        # np.testing.assert_array_almost_equal(smoothed, ref_out_grid.grid[0], decimal=10)
-        a = smoothed
-        b = ref_out_grid.grid[2]
-
-        # find mismatches with a tolerance equivalent to decimal=10
-        tol = 10 ** -10
-        mask = ~np.isclose(a, b, atol=tol, rtol=0)
-
-        # how many mismatches
-        print(f"Mismatched elements: {mask.sum()} / {a.size} ({mask.sum() / a.size * 100:.3f}%)")
-
-        # indices of mismatched elements
-        idx = np.argwhere(mask)
-
-        # show a few examples
-        for (i, j) in idx[:280]:  # adjust slice for how many you want to print
-            print(f"Index ({i},{j}): a={a[i, j]}  b={b[i, j]}  Δ={a[i, j] - b[i, j]}")
+        for g in range(len(ref_in_grid.grid)):
+            smoothed = smooth(field_2d=ref_in_grid.grid[g], passes=2)
+            np.testing.assert_array_almost_equal(smoothed, ref_out_grid.grid[g], decimal=10)
