@@ -15,7 +15,8 @@ from os_l3_publication.io.readers import parse_eqfile
 
 def remove_coseismic_signal(
     grid: "Grid3DObject",
-    eqfile
+    eqfile: str,
+    addzone: float = 3.0,
 ) -> Grid3DObject:
     """
     Empirically estimate and remove the co-seismic signal from a TWS time series.
@@ -28,6 +29,8 @@ def remove_coseismic_signal(
         'grid.lat' (lat), 'grid.lon' (lon) are 1D coordinates.
     eqfile : str
         Path to earthquake ASCII file (same structure as the original script).
+    addzone : float, default=3.0
+        Extend the event box by this many degrees.
 
     Output
     ------
@@ -207,7 +210,23 @@ def smooth(field_2d: np.ndarray, passes: int = 2) -> np.ndarray:
 
 
 def smooth9(field_2d: np.ndarray) -> np.ndarray:
+    """
+    Smooth a 2D numerical field using a defined 3x3 kernel with NaN-aware processing.
 
+    This function applies convolution to smooth the input data,
+    while handling missing values (NaNs) sensibly to retain accuracy in the
+    processed data.
+
+    Parameters:
+    field_2d: np.ndarray
+        A 2D NumPy array containing numerical data. Missing values should be
+        represented as NaN.
+
+    Returns:
+    np.ndarray
+        A 2D NumPy array of the same shape as the input, with smoothed values
+        after applying the kernel. Missing values are preserved as NaN.
+    """
     mask = np.isfinite(field_2d)
 
     # Define the 3×3 kernel used by smooth9
