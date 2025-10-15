@@ -9,7 +9,7 @@ import numpy as np
 
 from ...processing.timeseries import apply_harmonic_components_grid, FitConfig, gaussian_filter_grid
 from ...datamodels.grids import Grid2DObject, Grid3DObject, Grid3DIceObject
-from ...utils.utils import get_constant
+from ...utils.utils import get_constant, land_ocean_mask_buffer
 from ...io.readers import read_mask, read_nc
 from ...datamodels.shc import SHObject
 
@@ -51,9 +51,9 @@ def prepare_land_ocean_masks(file_land_ocean_mask: str,
 
 
 def tws_processing(input_ewh_grid: Grid3DObject,
-                   land_mask: Grid2DObject,
-                   ocean_mask: Grid2DObject,
-                   domain: str) \
+                   file_land_ocean_mask: str,
+                   domain: str,
+                   file_ice_mask: Optional[str] = None) \
                    -> Tuple[Grid3DObject, Grid3DObject]:
     """
     Process TWS and TWS uncertainties.
@@ -64,17 +64,28 @@ def tws_processing(input_ewh_grid: Grid3DObject,
     Parameters
     ----------
     input_ewh_grid: Grid3DObject, filtered global ewh grid in the unit meter, [t x n x m]
-    land_mask: Grid2DObject, land-mask [n x m] 1 for the land grid points, 0 everywhere else
-    ocean_mask: Grid2DObject, ocean-mask [n x m] 1 for the ocean grid points needed for the std, 0 everywhere else
+    file_land_ocean_mask: str, path to file of land-mask [n x m] 1 for the land grid points, 0 everywhere else
     domain: either "all" - no land-mask applied, or "land" - land-mask applied
+    file_ice_mask: Optional, str, path to file of ice mask
 
     Returns
     -------
     tws: Grid3DObject, Masked out tws field
     std_tws: Grid3DObject, tws standard deviation
     """
+    # Prepare land_ocean_ice masks
+    if not file_ice_mask is None:
+        lo_mask_all, lo_mask = prepare_land_ocean_masks(file_land_ocean_mask,
+                                                        file_ice_mask)
+        open_ocean_mask = land_ocean_mask_buffer(lo_mask_all, buffer=1000)
+        open_ocean_mask.grid = ~open_ocean_mask.grid
+    else:
+        lo_mask = prepare_land_ocean_masks(file_land_ocean_mask)
+        open_ocean_mask = land_ocean_mask_buffer(lo_mask, buffer=1000)
+        open_ocean_mask.grid = ~open_ocean_mask.grid
+
     # estimate uncertainty in the form of ocean std
-    masked_ewh_ocean = np.where(ocean_mask.grid, input_ewh_grid.grid, np.nan)
+    masked_ewh_ocean = np.where(open_ocean_mask.grid, input_ewh_grid.grid, np.nan)
     ewh_grid_ocean = Grid3DObject(masked_ewh_ocean,
                                   input_ewh_grid.dates,
                                   input_ewh_grid.lon, input_ewh_grid.lat)
@@ -87,18 +98,32 @@ def tws_processing(input_ewh_grid: Grid3DObject,
 
     if domain == 'land':
         # mask out ocean and possible ice
-        masked_ewh = np.where(land_mask.grid, input_ewh_grid.grid, np.nan)
+        masked_ewh = np.where(lo_mask.grid, input_ewh_grid.grid, np.nan)
         tws = Grid3DObject(masked_ewh * 1000,  # units mm
                            input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
-        masked_std_tws = np.where(land_mask.grid, std_tws, np.nan)
+        masked_std_tws = np.where(lo_mask.grid, std_tws, np.nan)
         std_tws_grid = Grid3DObject(masked_std_tws * 1000,  # units mm
                                     input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
     else:
-        tws = Grid3DObject((input_ewh_grid.grid) * 1000,  # units mm
+        tws = Grid3DObject(input_ewh_grid.grid * 1000,  # units mm
                            input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
         std_tws_grid = Grid3DObject(std_tws * 1000,  # units mm
                                     input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
     return tws, std_tws_grid
+
+
+def obp_processing(input_ewh_grid: np.ndarray, land_ocean_mask: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    # estimate uncertainty in the form of ocean std
+    ewh_grid_ocean = input_ewh_grid * ~land_ocean_mask
+    std_per_timestep = np.nanstd(ewh_grid_ocean, dim=[1, 2])
+    std_obp = np.broadcast_to(std_per_timestep[:, np.newaxis, np.newaxis], input_ewh_grid.shape)
+
+    # change units to hPa for ocean data
+    rho_water = 1000  # to be taken from the constants
+    g = 9.81  # to be taken from the constants
+    obp = input_ewh_grid * rho_water * g / 100  # Units hPa, rho_water and g from the global constants file
+    std_obp = std_obp * rho_water * g / 100  # Units hPa, rho_water and g from the global constants file
+    return obp, std_obp
 
 
 def im_processing(shc: list[SHObject],
@@ -287,23 +312,5 @@ def reformat_im_grid(im: np.ndarray,
 
     return im_grid_output
 
-# def obp_processing(input_ewh_grid: np.ndarray, land_ocean_mask: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-#     # estimate uncertainty in the form of ocean std
-#     ewh_grid_ocean = input_ewh_grid * ~land_ocean_mask
-#     std_per_timestep = np.nanstd(ewh_grid_ocean, dim=[1, 2])
-#     std_obp = np.broadcast_to(std_per_timestep[:, np.newaxis, np.newaxis], input_ewh_grid.shape)
-#
-#     # change units to hPa for ocean data
-#     rho_water = 1000  # to be taken from the constants
-#     g = 9.81  # to be taken from the constants
-#     obp = input_ewh_grid * rho_water * g / 100  # Units hPa, rho_water and g from the global constants file
-#     std_obp = std_obp * rho_water * g / 100  # Units hPa, rho_water and g from the global constants file
-#     return obp, std_obp
-#
-#
-# def ice_processing():
-#     # Martins input
-#     return 1
 
 
-# def solve_sea_level_equation(ocean_mask: Grid2DObject, number_iterations: int)

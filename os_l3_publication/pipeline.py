@@ -177,31 +177,26 @@ def run_pipeline(*, config_dict: dict):
     if any(domain in land
            for domain in config_dict["optional_settings"]["domain"]
            for land in ["all", "land"]):
-        oo_mask = read_mask(config_dict["optional_settings"]["open_ocean_mask"])
         if 'land' in config_dict["optional_settings"]["domain"]:
-            lo_mask_all, lo_mask = prepare_land_ocean_masks(config_dict["optional_settings"]["land_ocean_mask"],
-                                                            config_dict["optional_settings"]["land_ice_mask"])
+
             for r in results:
                 if r.filter_name == 'nofilt':
                     continue
                 tws, tws_std = tws_processing(r.value,
-                                              lo_mask,
-                                              oo_mask,
-                                              'land')
+                                              config_dict["optional_settings"]["land_ocean_mask"],
+                                              'land',
+                                              config_dict["optional_settings"]["land_ice_mask"])
                 new_results.append(ResultObjects('grid', 'shs',
                                                  {'tws': tws, 'tws_std': tws_std},
                                                  filter_name=r.filter_name,
                                                  domain='land'))
 
         elif 'all' in config_dict["optional_settings"]["domain"]:
-            lo_mask = np.ones((results[0].value.nlat, results[0].value.nlat))
-
             for r in results:
                 if r.filter_name == 'nofilt':
                     continue
                 tws, tws_std = tws_processing(r.value,
-                                              lo_mask,
-                                              oo_mask,
+                                              config_dict["optional_settings"]["land_ocean_mask"],
                                               'all')
                 new_results.append(ResultObjects('grid', 'shs',
                                                  {'tws': tws, 'tws_std': tws_std},
