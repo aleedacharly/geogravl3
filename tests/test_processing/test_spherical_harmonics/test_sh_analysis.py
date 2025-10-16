@@ -14,6 +14,7 @@ from os_l3_publication.config import load_configuration
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.io.readers import read_load_love_numbers, read_shnc_coeff_2_SHObject, read_grid_definition
 from os_l3_publication.processing.spherical_harmonics.sh_analysis import sh_analysis
+from os_l3_publication.utils.utils import create_test_logger
 from ... import path_testdata
 
 
@@ -28,6 +29,7 @@ class TestShAnalysis:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestShAnalysis class")
+        cls.logger = create_test_logger()
         cls.root_path = "../../"
         if os.path.basename(os.getcwd()) == "tests":
             cls.root_path = "../../../"
@@ -65,7 +67,7 @@ class TestShAnalysis:
                             n_max=self.n_max,
                             ref_surface="spherical")
 
-        sh_object = sh_analysis(grid, love_numbers=self.sample_love_numbers, n_max=self.n_max)
+        sh_object = sh_analysis(logger=self.logger, grid=grid, love_numbers=self.sample_love_numbers, n_max=self.n_max)
 
         assert all(
             np.allclose(sh.cnm, ref.cnm)
@@ -83,7 +85,7 @@ class TestShAnalysis:
         dates = np.array([dt.date(2010, i, 15) for i in range(1, 4)])
 
         grid = Grid3DObject(data, dates, lon, lat)
-        sh_object = sh_analysis(grid, love_numbers=self.sample_love_numbers, n_max=None)
+        sh_object = sh_analysis(logger=self.logger, grid=grid, love_numbers=self.sample_love_numbers, n_max=None)
 
         # test that all time steps have been processed
         assert len(sh_object) == 3
@@ -101,9 +103,9 @@ class TestShAnalysis:
 
         # test correct raising of errors
         with pytest.raises(ValueError):
-            sh_object = sh_analysis(grid, love_numbers=self.sample_love_numbers, n_max=7.5)
+            sh_analysis(logger=self.logger, grid=grid, love_numbers=self.sample_love_numbers, n_max=7.5)
         with pytest.raises(ValueError):
-            sh_object = sh_analysis(grid, love_numbers=self.sample_love_numbers, n_max=-1)
+            sh_analysis(logger=self.logger, grid=grid, love_numbers=self.sample_love_numbers, n_max=-1)
 
     def test_sh_analysis_nonglobal(self):
         data = np.random.rand(3, 90, 180) * 100
@@ -112,7 +114,7 @@ class TestShAnalysis:
         dates = np.array([dt.date(2010, i, 15) for i in range(1, 4)])
 
         grid = Grid3DObject(data, dates, lon, lat)
-        sh_object = sh_analysis(grid, love_numbers=self.sample_love_numbers, n_max=None)
+        sh_object = sh_analysis(logger=self.logger, grid=grid, love_numbers=self.sample_love_numbers, n_max=None)
 
         # test that all time steps have been processed
         assert len(sh_object) == 3
