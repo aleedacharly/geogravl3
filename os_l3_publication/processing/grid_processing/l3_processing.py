@@ -6,7 +6,6 @@
 """L3 functions for os_l3_publication package."""
 from typing import Union, Tuple, Optional, List
 import numpy as np
-from more_itertools.recipes import factor
 
 from .calc_sea_level_equation import calc_sle
 from .remove_coseismic import remove_coseismic_signal
@@ -19,7 +18,7 @@ from ...datamodels.shc import SHObject
 
 def prepare_land_ocean_masks(file_land_ocean_mask: str,
                              file_ice_mask: Optional[str] = None) \
-    -> Union[Grid2DObject, Tuple[Grid2DObject, Grid2DObject]]:
+        -> Union[Grid2DObject, Tuple[Grid2DObject, Grid2DObject]]:
     """
     Prepare land-ocean (and ice) mask.
 
@@ -58,11 +57,11 @@ def tws_processing(input_ewh_grid: Grid3DObject,
                    domain: str,
                    list_earthquakes: List[str],
                    file_ice_mask: Optional[str] = None) \
-    -> Tuple[Grid3DObject, Grid3DObject]:
+        -> Tuple[Grid3DObject, Grid3DObject]:
     """
     Process TWS and TWS uncertainties.
-    - Removal of earth quake signal
 
+    - Removal of earthquake signal
     - Estimating uncertainties
     - Masking out the ocean and possibly ice covered regions
 
@@ -80,7 +79,7 @@ def tws_processing(input_ewh_grid: Grid3DObject,
     std_tws: Grid3DObject, tws standard deviation
     """
     # Prepare land_ocean_ice masks
-    if not file_ice_mask is None:
+    if file_ice_mask is not None:
         lo_mask_all, lo_mask = prepare_land_ocean_masks(file_land_ocean_mask,
                                                         file_ice_mask)
         open_ocean_mask = land_ocean_mask_buffer(lo_mask_all, buffer=1000)
@@ -133,7 +132,7 @@ def obp_processing(input_ewh_grid: Grid3DObject,
                    list_earthquakes: List[str]) \
         -> Tuple[Grid3DObject, Grid3DObject, Grid3DObject, Grid3DObject]:
     """
-    Process SLE and residual OBP and their uncertainties
+    Process SLE and residual OBP and their uncertainties.
 
     - Solving sea level equation
         - SLE uncertainty
@@ -193,7 +192,7 @@ def obp_processing(input_ewh_grid: Grid3DObject,
     # Earthquakes
     for eq_file in list_earthquakes:
         residual_obp_grid = remove_coseismic_signal(residual_obp_grid.copy(),
-                                              eq_file)
+                                                    eq_file)
 
     # estimate uncertainty for residual circulation in the form of ocean std
     cfg = FitConfig(include_mean=False, trend=True, annual=True, semiannual=True)
