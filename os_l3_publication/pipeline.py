@@ -9,7 +9,7 @@ from typing import Dict, Union, List
 import numpy as np
 
 from os_l3_publication.processing.grid_processing.l3_processing import (
-    tws_processing, prepare_land_ocean_masks, im_processing, obp_processing
+    tws_processing, im_processing, obp_processing
 )
 from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
 from os_l3_publication.processing.shc_processing.gia_correction import reduce_gia_model
@@ -17,7 +17,7 @@ from os_l3_publication.processing.shc_processing.run_filter import run_filter
 from .processing.timeseries import remove_mean_sh
 from .datamodels.grids import Grid3DObject, Grid3DIceObject
 from .datamodels.shc import SHObject
-from .io.readers import read_folder_gfc, read_grid_definition, read_mask, read_load_love_numbers
+from .io.readers import read_folder_gfc, read_grid_definition, read_load_love_numbers
 from .utils.utils import datetime_to_date_float
 # from .utils.utils import create_logger
 from .config import Config, check_configuration
@@ -209,16 +209,16 @@ def run_pipeline(*, config_dict: dict):
         for r in results:
             if r.filter_name == 'nofilt':
                 continue
-            sle, sle_std, residual_obp, residual_obp_std = obp_processing(r.value,
-                                                                          file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
-                                                                          love_numbers=load_love_numbers,
-                                                                          list_earthquakes=config_dict["optional_settings"])
+            sle, sle_std, residual_obp, residual_obp_std = (
+                obp_processing(r.value,
+                               file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
+                               love_numbers=load_love_numbers,
+                               list_earthquakes=config_dict["optional_settings"]))
             new_results.append(ResultObjects('grid', 'shs',
                                              {'sle': sle, 'sle_std': sle_std,
-                                              'residual_obp':residual_obp, 'residual_obp_std':residual_obp_std },
+                                              'residual_obp': residual_obp, 'residual_obp_std': residual_obp_std},
                                              filter_name=r.filter_name,
                                              domain='ocean'))
-
 
     # Prepare IM
     if any(domain in ice
