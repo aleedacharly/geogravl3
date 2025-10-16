@@ -9,13 +9,15 @@ import datetime as dt
 import os
 import re
 from dataclasses import dataclass
-from typing import Union, Tuple, List
+from typing import Union, Tuple, List, Any
 import numpy as np
+import json
+from pathlib import Path
 from netCDF4 import Dataset
 
 from ..datamodels.grids import Grid2DObject
 from ..datamodels.shc import SHObject
-from ..utils.utils import datetime_from_nc_time
+from os_l3_publication.utils.utils import datetime_from_nc_time
 
 
 def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> list[SHObject]:
@@ -479,3 +481,96 @@ def grab(s: str):
         list: A list of numeric values found in the input string as strings.
     """
     return re.findall(r"[+-]?\d+(?:\.\d+)?", s)
+
+
+def read_region_geojson(file_path: str) -> list[dict[str, Any]]:
+    """
+    Read predefined regions (e.g., river basins, ocean regions) from a GeoJSON file.
+
+    Parameters
+    ----------
+    file_path : str
+        Path to the GeoJSON file containing polygonal regions.
+
+    Returns
+    -------
+    list of dict
+        A list of dictionaries with keys:
+        - 'name': region name (string)
+        - 'geometry': geometry coordinates from the GeoJSON
+
+    Raises
+    ------
+    FileNotFoundError
+        If the file does not exist.
+    ValueError
+        If the file content is invalid or contains no features.
+    """
+    path = Path(file_path)
+    if not path.exists():
+        raise FileNotFoundError(f"GeoJSON file not found: {file_path}")
+
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Invalid JSON structure: {file_path}") from e
+
+    if "features" not in data or not isinstance(data["features"], list) or len(data["features"]) == 0:
+        raise ValueError(f"Invalid GeoJSON file (no features): {file_path}")
+
+    regions = []
+    for i, feature in enumerate(data["features"]):
+        geom = feature.get("geometry")
+        props = feature.get("properties", {})
+        if geom is None:
+            continue
+        name = props.get("name", f"region_{i}")
+        regions.append({"name": name, "geometry": geom})
+
+    if not regions:
+        raise ValueError(f"No valid geometries found in GeoJSON: {file_path}")
+    return regions
+
+
+def read_ice_basins_from_kernel(file_path: str) -> dict[int, dict[str, np.ndarray]]:
+    """
+    Read basin masks and associated area information from a sensitivity kernel NetCDF file.
+
+    Parameters
+    ----------
+    file_path : str
+        Path to the NetCDF file containing 'Mask_basinnumbers' and 'area' variables.
+
+    Returns
+    -------
+    dict[int, dict[str, np.ndarray]]
+        Mapping of basin_number → {'mask': 2D boolean array, 'area': 2D float array}
+
+    Raises
+    ------
+    FileNotFoundError
+        If the kernel file does not exist.
+    KeyError
+        If required variables ('Mask_basinnumbers', 'area') are missing.
+    """
+    data = read_nc(file_path)
+
+    if "Mask_basinnumbers" not in data or "area" not in data:
+        raise KeyError("Kernel file must contain 'Mask_basinnumbers' and 'area' fields.")
+
+    basins = data["Mask_basinnumbers"]["value"]
+    area = data["area"]["value"]
+
+    if basins.shape != area.shape:
+        raise ValueError("Mismatch between 'Mask_basinnumbers' and 'area' dimensions.")
+
+    unique_basins = np.unique(basins[~np.isnan(basins)])
+    unique_basins = unique_basins[unique_basins > 0]
+
+    basin_dict = {}
+    for basin_num in unique_basins.astype(int):
+        mask = basins == basin_num
+        basin_dict[basin_num] = {"mask": mask, "area": area}
+
+    return basin_dict

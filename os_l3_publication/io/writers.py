@@ -6,6 +6,9 @@
 from __future__ import annotations
 import numpy as np
 from netCDF4 import Dataset
+import csv
+from datetime import date
+from typing import Any, Sequence
 
 from ..datamodels.grids import Grid3DObject, Grid3DIceObject
 from ..utils.utils import dates_to_days_since_ref
@@ -344,3 +347,91 @@ def write_ice_nc(filename: str, dm: Grid3DIceObject, area: np.ndarray) -> None:
             "GFZ Helmholtz Centre for Geosciences, Potsdam, Germany, "
             "Section 1.3: Earth System Modelling"
         )
+
+
+def save_timeseries_to_csv(
+    means_dict: dict[str, np.ndarray],
+    stds_dict: dict[str, np.ndarray],
+    dates: Sequence[Any],
+    file_path: str,
+) -> None:
+    """
+    Save mean and standard deviation time series of multiple regions to a CSV file.
+
+    Parameters
+    ----------
+    means_dict : dict[str, np.ndarray]
+        Regional mean values keyed by region name.
+    stds_dict : dict[str, np.ndarray]
+        Regional std values keyed by region name.
+    dates : sequence of datetime.date or datetime64
+        Dates corresponding to time steps.
+    file_path : str
+        Output CSV file path.
+
+    Returns
+    -------
+    None
+    """
+    # Collect all region names
+    mean_regions = list(means_dict.keys())
+    std_regions = list(stds_dict.keys())
+
+    header = ["date"]
+    header += [f"{r}_mean" for r in mean_regions]
+    header += [f"{r}_std" for r in std_regions]
+
+    with open(file_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(header)
+
+        for idx, d in enumerate(dates):
+            # Convert datetime/date to ISO string
+            date_str = d.isoformat() if isinstance(d, date) else str(d)
+            row = [date_str]
+            row += [means_dict[r][idx] for r in mean_regions]
+            row += [stds_dict[r][idx] for r in std_regions]
+            writer.writerow(row)
+
+
+def save_ice_timeseries_to_csv(
+    mean_dict: dict[int, np.ndarray],
+    std_dict: dict[int, np.ndarray],
+    dates: Sequence[Any],
+    file_path: str,
+) -> None:
+    """
+    Save basin-wise ice mean and standard deviation time series to a CSV file.
+
+    Parameters
+    ----------
+    mean_dict : dict[int, np.ndarray]
+        Basin mean values keyed by basin number.
+    std_dict : dict[int, np.ndarray]
+        Basin standard deviation values keyed by basin number.
+    dates : Sequence[Any]
+        List or array of datetime.date or string date objects.
+    file_path : str
+        Path where the CSV file should be written.
+
+    Returns
+    -------
+    None
+    """
+    mean_basins = sorted(mean_dict.keys())
+    std_basins = sorted(std_dict.keys())
+
+    header = ["date"]
+    header += [f"basin_{b}_mean" for b in mean_basins]
+    header += [f"basin_{b}_std" for b in std_basins]
+
+    with open(file_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(header)
+
+        for i, d in enumerate(dates):
+            date_str = d.isoformat() if hasattr(d, "isoformat") else str(d)
+            row = [date_str]
+            row += [mean_dict[b][i] for b in mean_basins]
+            row += [std_dict[b][i] for b in std_basins]
+            writer.writerow(row)
