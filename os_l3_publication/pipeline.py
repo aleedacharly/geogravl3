@@ -9,7 +9,7 @@ from typing import Dict, Union, List
 import numpy as np
 
 from os_l3_publication.processing.grid_processing.l3_processing import (
-    tws_processing, prepare_land_ocean_masks, im_processing
+    tws_processing, prepare_land_ocean_masks, im_processing, obp_processing
 )
 from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
 from os_l3_publication.processing.shc_processing.gia_correction import reduce_gia_model
@@ -204,6 +204,21 @@ def run_pipeline(*, config_dict: dict):
                                                  domain='all'))
 
     # Prepare OBP
+    if 'ocean' in config_dict["optional_settings"]["domain"]:
+
+        for r in results:
+            if r.filter_name == 'nofilt':
+                continue
+            sle, sle_std, residual_obp, residual_obp_std = obp_processing(r.value,
+                                                                          file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
+                                                                          love_numbers=load_love_numbers,
+                                                                          list_earthquakes=config_dict["optional_settings"])
+            new_results.append(ResultObjects('grid', 'shs',
+                                             {'sle': sle, 'sle_std': sle_std,
+                                              'residual_obp':residual_obp, 'residual_obp_std':residual_obp_std },
+                                             filter_name=r.filter_name,
+                                             domain='ocean'))
+
 
     # Prepare IM
     if any(domain in ice
