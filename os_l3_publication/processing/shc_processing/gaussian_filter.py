@@ -9,7 +9,7 @@ import numpy as np
 from ...utils.utils import get_constant
 
 
-def filt_gaussian(lmax: int, r: float):
+def filt_gaussian(lmax: int, radius: float):
     """
     Compute Gaussian smoothing weights.
 
@@ -17,7 +17,7 @@ def filt_gaussian(lmax: int, r: float):
     ----------
     lmax : int
         Maximum spherical harmonic degree.
-    r : float
+    radius : float
         Gaussian radius (km).
 
     Returns
@@ -26,11 +26,11 @@ def filt_gaussian(lmax: int, r: float):
         Gaussian weights for degrees 0..Lmax.
     """
     gaussian_weights = np.zeros(lmax + 1)
-    if r == 0:
+    if radius == 0:
         gaussian_weights[:] = 1.0 / (2.0 * np.pi)
         return gaussian_weights
 
-    gb = 0.693147181 / (1 - np.cos(r * 1000.0 / get_constant("earths_radius_iers")))  # ln(2)
+    gb = 0.693147181 / (1 - np.cos(radius * 1000.0 / get_constant("earths_radius_iers")))  # ln(2)
     gaussian_weights[0] = 1.0 / (2.0 * np.pi)
     gaussian_weights[1] = (1.0 / (2.0 * np.pi)) * (((1 + np.exp(-2 * gb)) / (1 - np.exp(-2 * gb))) - 1.0 / gb)
 
