@@ -19,8 +19,8 @@ def calc_sle(
         n_iterations: int = 2,
         n_max: int = 180,
         love_numbers: dict,
-        rotational_feedback: bool = True,
-        only_ocean: bool = True,
+        rotational_feedback: bool = False,
+        only_ocean: bool = False,
         lo_mask: Grid2DObject) -> Grid3DObject:
     """
     Calculate Sea-Level Pattern for Surface Load on grid.
