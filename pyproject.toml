@@ -15,9 +15,9 @@ build-backend = "setuptools.build_meta"
 name = "os_l3_publication"
 requires-python = ">3.9"
 dynamic = ["version"]
-description = "Python Boilerplate contains all the boilerplate you need to create a Python package."
+description = "Grace Level 3 Python package."
 authors = [
-  {name = """ "Eva Boergens" """, email = "boergens@gfz.de"}
+  {name = "Eva Boergens", email = "boergens@gfz.de"}
 ]
 license = {text = "EUPL-1.2"}
 classifiers = [
@@ -47,7 +47,7 @@ file = "README.rst"
 content-type = "text/x-rst"
 
 maintainers = [
-  {name = """ "Eva Boergens" """, email = "boergens@gfz-potsdam.de"}
+  {name = "Eva Boergens", email = "boergens@gfz.de"}
 ]
 
 [project.optional-dependencies]
