@@ -18,7 +18,7 @@ from .processing.timeseries import remove_mean_sh
 from .datamodels.grids import Grid3DObject, Grid3DIceObject
 from .datamodels.shc import SHObject
 from .io.readers import read_folder_gfc, read_grid_definition, read_load_love_numbers
-from .utils.utils import datetime_to_date_float
+from .utils.utils import datetime_to_date_float, get_eq_filenames
 # from .utils.utils import create_logger
 from .config import Config, check_configuration
 
@@ -149,7 +149,7 @@ def run_pipeline(*, config_dict: dict):
         results = new_results
 
     # insert coefficients of geocentre motion
-    # subtract aliasing signal 161d period
+    # subtract aliasing signal 161d period optional
 
     # SH synthesis
     if any(domain in land_ocean
@@ -177,15 +177,17 @@ def run_pipeline(*, config_dict: dict):
     if any(domain in land
            for domain in config_dict["optional_settings"]["domain"]
            for land in ["all", "land"]):
+        list_earthquakes_filenames = get_eq_filenames(config_dict["optional_settings"])
         if 'land' in config_dict["optional_settings"]["domain"]:
 
             for r in results:
                 if r.filter_name == 'nofilt':
                     continue
-                tws, tws_std = tws_processing(r.value,
-                                              config_dict["optional_settings"]["land_ocean_mask"],
-                                              'land',
-                                              config_dict["optional_settings"]["land_ice_mask"])
+                tws, tws_std = tws_processing(input_ewh_grid=r.value,
+                                              file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
+                                              domain='land',
+                                              file_ice_mask=config_dict["optional_settings"]["land_ice_mask"],
+                                              list_earthquakes=list_earthquakes_filenames)
                 new_results.append(ResultObjects('grid', 'shs',
                                                  {'tws': tws, 'tws_std': tws_std},
                                                  filter_name=r.filter_name,
@@ -195,9 +197,10 @@ def run_pipeline(*, config_dict: dict):
             for r in results:
                 if r.filter_name == 'nofilt':
                     continue
-                tws, tws_std = tws_processing(r.value,
-                                              config_dict["optional_settings"]["land_ocean_mask"],
-                                              'all')
+                tws, tws_std = tws_processing(input_ewh_grid=r.value,
+                                              file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
+                                              domain='all',
+                                              list_earthquakes=list_earthquakes_filenames)
                 new_results.append(ResultObjects('grid', 'shs',
                                                  {'tws': tws, 'tws_std': tws_std},
                                                  filter_name=r.filter_name,
@@ -205,6 +208,7 @@ def run_pipeline(*, config_dict: dict):
 
     # Prepare OBP
     if 'ocean' in config_dict["optional_settings"]["domain"]:
+        list_earthquakes_filenames = get_eq_filenames(config_dict["optional_settings"])
 
         for r in results:
             if r.filter_name == 'nofilt':
@@ -213,7 +217,7 @@ def run_pipeline(*, config_dict: dict):
                 obp_processing(r.value,
                                file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
                                love_numbers=load_love_numbers,
-                               list_earthquakes=config_dict["optional_settings"]))
+                               list_earthquakes=list_earthquakes_filenames))
             new_results.append(ResultObjects('grid', 'shs',
                                              {'sle': sle, 'sle_std': sle_std,
                                               'residual_obp': residual_obp, 'residual_obp_std': residual_obp_std},
