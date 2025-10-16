@@ -56,14 +56,16 @@ doc = [
     "sphinx-argparse",
     "sphinx_rtd_theme",
     "sphinx-autodoc-typehints",
-    "numpydoc>=1.7"
+    "numpydoc>=1.7",
+	"shapely>=2.0",
 ]
 
 test = [
     "pytest>=3",
     "pytest-cov",
     "pytest-reporter-html1",
-    "urlchecker"
+    "urlchecker",
+	"shapely>=2.0",
 ]
 
 lint = [
