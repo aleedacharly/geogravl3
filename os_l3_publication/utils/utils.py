@@ -62,6 +62,7 @@ def create_logger(config_dict: Dict) -> logging.Logger:
 
     return logger
 
+
 def create_test_logger() -> logging.Logger:
     """
     Create and configure a logger.

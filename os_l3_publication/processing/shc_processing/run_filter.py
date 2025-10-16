@@ -74,7 +74,7 @@ def run_gauss_filter(input_shc: List[SHObject], radius_km: float, logger: Logger
         if lmax > input_shc[0].get_max_degree():
 
             logger.warning(f'WARNING: provided max Degree {lmax} larger than max degree of input SH coefficients '
-                  f'{input_shc[0].get_max_degree()}. Set to {input_shc[0].get_max_degree()}')
+                           f'{input_shc[0].get_max_degree()}. Set to {input_shc[0].get_max_degree()}')
             lmax = input_shc[0].get_max_degree()
 
     if radius_km <= 0:
@@ -119,7 +119,7 @@ def run_ddk_filter(input_shc: List[SHObject], ddk_name: str, lmax: int, logger: 
     else:
         if lmax > input_shc[0].get_max_degree():
             logger.warning(f'WARNING: provided max Degree {lmax} larger than max degree of input SH coefficients '
-                  f'{input_shc[0].get_max_degree()}. Set to {input_shc[0].get_max_degree()}')
+                           f'{input_shc[0].get_max_degree()}. Set to {input_shc[0].get_max_degree()}')
             lmax = input_shc[0].get_max_degree()
 
     input_copy_shc = copy.deepcopy(input_shc)
