@@ -70,7 +70,9 @@ class TestL3Processing:
         assert lo_mask.grid[90, 180] is np.False_  # ocean
         assert lo_mask.grid[175, 10]  # Antarctica
 
-        lo_mask, lo_mask_wo_ice = l3.prepare_land_ocean_masks(logger=self.logger, file_land_ocean_mask=file_name_lo_mask, file_ice_mask=file_name_ice_mask)
+        lo_mask, lo_mask_wo_ice = l3.prepare_land_ocean_masks(logger=self.logger,
+                                                              file_land_ocean_mask=file_name_lo_mask,
+                                                              file_ice_mask=file_name_ice_mask)
         assert lo_mask.shape == (180, 360)
         assert lo_mask.grid[50, 90]  # land
         assert lo_mask.grid[90, 180] is np.False_  # ocean
@@ -112,7 +114,10 @@ class TestL3Processing:
         filename_sens_kernel = os.path.join(path_resources, "Sensitivity_Kernels", "Eta_and_grid_information_GIS.nc")
         filenname_love = os.path.join(path_resources, "love", "Load_Love2_CF.dat")
         load_love = rd.read_load_love_numbers(file_name=filenname_love)
-        output_ice, output_ice_std = l3.im_processing(shc=input_shc, file_name_sensitivity_kernel=filename_sens_kernel, love_numbers=load_love, logger=self.logger)
+        output_ice, output_ice_std = l3.im_processing(shc=input_shc,
+                                                      file_name_sensitivity_kernel=filename_sens_kernel,
+                                                      love_numbers=load_love,
+                                                      logger=self.logger)
 
         assert np.allclose(ref_output_nc['dm']['value'], output_ice.grid, equal_nan=True)
         assert np.all(np.isnan(output_ice_std.grid[:, 6, 6]))

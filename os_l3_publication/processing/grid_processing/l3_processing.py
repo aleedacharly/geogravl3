@@ -48,7 +48,7 @@ def prepare_land_ocean_masks(logger: Logger,
         else:
             # Comment to do: Once the grid conversion is ready, this could be tried first
             logger.warning(f"WARNING: {file_land_ocean_mask} and {file_ice_mask} do not have the same dimensions!"
-                  f" {file_ice_mask} is ignored")
+                           f" {file_ice_mask} is ignored")
             return land_ocean_mask
     else:
         return land_ocean_mask
@@ -128,8 +128,8 @@ def im_processing(shc: list[SHObject],
     if n_max < n_max_sens_kernel:  # Reduce max degree of sensitivity kernels
         sens_kernel = sens_kernel[sensitivity_kernel_nc['degrees'] <= n_max, :]
     elif n_max > n_max_sens_kernel:
-        logger.warning(""f'WARNING: maximum degree of data {n_max} is larger than maximum degree {n_max_sens_kernel} of '
-              f'sensitivity kernels! Reduced to  {n_max_sens_kernel}')
+        logger.warning(""f'WARNING: maximum degree of data {n_max} is larger than maximum degree {n_max_sens_kernel} '
+                       f'of sensitivity kernels! Reduced to  {n_max_sens_kernel}')
         shc_reduced = reduce_max_degree_SHObject(shc=shc, n_max=n_max_sens_kernel)
         shc = shc_reduced
         n_max = n_max_sens_kernel
@@ -163,8 +163,12 @@ def im_processing(shc: list[SHObject],
     # estimate uncertainty
     cfg = FitConfig(include_mean=True, trend=True, annual=True, semiannual=True, quadratic=True,
                     period161_cos=True, period161_sin=True)
-    im_grid_object_deterministic_reduced = apply_harmonic_components_grid(logger=logger, grid3d=im_grid_object, components=cfg)['output']
-    im_grid_object_gauss_smoothed = gaussian_filter_grid(grid3d=im_grid_object_deterministic_reduced, sigma=0.25, cutdist=0.75)
+    im_grid_object_deterministic_reduced = apply_harmonic_components_grid(logger=logger,
+                                                                          grid3d=im_grid_object,
+                                                                          components=cfg)['output']
+    im_grid_object_gauss_smoothed = gaussian_filter_grid(grid3d=im_grid_object_deterministic_reduced,
+                                                         sigma=0.25,
+                                                         cutdist=0.75)
 
     im_grid_gauss_smoothed = im_grid_object_gauss_smoothed.grid
     im_grid_std_per_grid = np.std(im_grid_gauss_smoothed, axis=0)

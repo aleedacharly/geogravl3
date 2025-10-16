@@ -565,12 +565,12 @@ def apply_harmonic_components_grid(
         w = np.asarray(weights)
         if w.ndim == 1:
             if w.shape[0] != T:
-                message="weights 1-D length must match time dimension"
+                message = "weights 1-D length must match time dimension"
                 logger.error(message)
                 raise ValueError(message)
             return w
         if w.shape != grid3d.grid.shape:
-            message="weights (T, Ny, Nx) must match grid shape"
+            message = "weights (T, Ny, Nx) must match grid shape"
             logger.error(message)
             raise ValueError(message)
         return w[:, j, i]

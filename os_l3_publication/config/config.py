@@ -1016,8 +1016,8 @@ def check_configuration(config_dict: Dict, logger: Logger):
         land_ice_mask = read_mask(config_dict["optional_settings"]['land_ice_mask'])
         if land_ocean_mask.shape != land_ice_mask.shape:
             message = (f"The grid size of the land-ice mask "
-                             f"{config_dict["optional_settings"]['land_ice_mask']} does not match the grid "
-                             f"size of the land-ocean mask {config_dict["optional_settings"]["land_ocean_mask"]}")
+                       f"{config_dict["optional_settings"]['land_ice_mask']} does not match the grid "
+                       f"size of the land-ocean mask {config_dict["optional_settings"]["land_ocean_mask"]}")
             logger.error(message)
             raise ValueError(message)
 
