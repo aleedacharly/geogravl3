@@ -179,13 +179,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
         default=None,
     )
 
-    open_ocean_mask: Optional[str] = Field(
-        title="Path to open_ocean_mask file.",
-        description="Needed for the estimation of the TWS standard deviations."
-                    "If setting is omitted, set to None",
-        default=None,
-    )
-
     reference_surface: str = Field(
         title="Reference surface.", description="Can be either ellipsoidal or spherical.", default="ellipsoidal"
     )
@@ -842,47 +835,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
         path = Path(value)
         if not path.exists():
             raise ValueError(f"ice_mask file does not exist at the provided path: {value}")
-
-        return value
-
-    @field_validator("open_ocean_mask", mode="before")
-    def validate_open_ocean_mask(cls, value: Any) -> str:
-        """
-        Validate the `land_ocean_mask` field to ensure it meets required criteria.
-
-        Args:
-            value (Any): The input value to be validated, expected to be a file path string.
-
-        Returns:
-            str: The validated and cleaned file path.
-
-        Raises:
-            ValueError: If any of the following conditions are not met:
-                - The value is not a string.
-                - The string is empty or contains only whitespace.
-                - The file path does not have a `.nc` extension.
-                - The file path does not point to an existing file.
-        """
-        # Ensure the value is a string.
-        if not isinstance(value, str):
-            raise ValueError("open_ocean_mask must be a string representing the file path.")
-
-        # Trim any extra whitespace.
-        value = value.strip()
-        if not value:
-            raise ValueError("open_ocean_mask cannot be an empty string.")
-
-        # Check that the file path ends with '.nc'
-        if not value.endswith(".nc"):
-            raise ValueError("open_ocean_mask must point to a file with a '.nc' extension.")
-
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
-
-        # Optionally, check if the file exists.
-        path = Path(value)
-        if not path.exists():
-            raise ValueError(f"open_ocean_mask file does not exist at the provided path: {value}")
 
         return value
 
