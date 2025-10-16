@@ -15,7 +15,6 @@ from netCDF4 import Dataset
 
 from ..datamodels.grids import Grid2DObject
 from ..datamodels.shc import SHObject
-from ..utils.utils import datetime_from_nc_time
 
 
 def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> list[SHObject]:
@@ -347,6 +346,7 @@ def read_shnc_coeff_2_SHObject(filename: str, variable_name: str) -> list[SHObje
     -------
     list_SHObjects (list[SHObjects]): List of the SHObjects read from file. One object per time slice
     """
+    from ..utils.utils import datetime_from_nc_time
     data_nc = read_nc(filename)
     coefficients_shnc = data_nc[variable_name]['value']
     degrees = data_nc['Degree']['value']
