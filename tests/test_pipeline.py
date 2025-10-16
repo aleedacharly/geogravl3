@@ -11,6 +11,7 @@ import pytest
 from os_l3_publication.config.config import check_configuration
 from os_l3_publication.config.json_config import load_json_configuration
 from os_l3_publication.pipeline import run_pipeline
+from os_l3_publication.utils.utils import create_test_logger
 from . import path_testdata, path_resources
 
 
@@ -30,6 +31,7 @@ class Test_Pipeline:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up Test_Pipeline class")
+        cls.logger = create_test_logger()
 
     @classmethod
     def teardown_class(cls):
@@ -58,13 +60,13 @@ class Test_Pipeline:
         config['optional_settings']['domain'] = "land"  # have to be set to land to invoke the test
         config['optional_settings']['grid'] = os.path.join(path_resources, "grid", "grid_parameters_720x360.dat")
         with pytest.raises(ValueError):
-            check_configuration(config)
+            check_configuration(config_dict=config, logger=self.logger)
 
         # Test invalid value: mismatch between land-ocean and land-ice mask
         config['optional_settings']['land_ocean_mask'] = \
             os.path.join(path_testdata, "Land_Ocean_mask_fraction_0.5deg_based_on_ESA_150m_land_ocean_mask.nc")
         with pytest.raises(ValueError):
-            check_configuration(config)
+            check_configuration(config_dict=config, logger=self.logger)
 
     def test_run_pipeline(self):
         """Test the entire pipeline."""
