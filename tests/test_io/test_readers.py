@@ -9,10 +9,12 @@ import os
 import datetime as dt
 import numpy as np
 import pytest
+import json
 
 from os_l3_publication.datamodels.shc import SHObject
 import os_l3_publication.io.readers as rd
 from .. import path_testdata, path_resources
+from os_l3_publication.io.readers import read_region_geojson, read_ice_basins_from_kernel
 
 
 class TestReaders:
@@ -322,3 +324,67 @@ class TestReaders:
 
         assert gia_SHObject.cnm[4, 2] == pytest.approx(-.559333827000E-11, 10**(-13))
         assert gia_SHObject.snm[4, 2] == pytest.approx(0.521413944000E-12, 10**(-13))
+
+
+def test_read_region_geojson_valid(tmp_path):
+    geojson_content = {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "type": "Feature",
+                "properties": {"name": "test_region"},
+                "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]],
+                },
+            }
+        ],
+    }
+    geojson_path = tmp_path / "region.geojson"
+    geojson_path.write_text(json.dumps(geojson_content))
+
+    result = read_region_geojson(str(geojson_path))
+    assert isinstance(result, list)
+    assert len(result) == 1
+    assert result[0]["name"] == "test_region"
+    assert "geometry" in result[0]
+
+
+def test_read_region_geojson_missing_file():
+    with pytest.raises(FileNotFoundError):
+        read_region_geojson("non_existent.geojson")
+
+
+def test_read_region_geojson_invalid_json(tmp_path):
+    invalid_path = tmp_path / "invalid.geojson"
+    invalid_path.write_text("{invalid json}")
+    with pytest.raises(ValueError):
+        read_region_geojson(str(invalid_path))
+
+
+def test_read_region_geojson_no_features(tmp_path):
+    empty_geojson = {"type": "FeatureCollection", "features": []}
+    empty_path = tmp_path / "empty.geojson"
+    empty_path.write_text(json.dumps(empty_geojson))
+    with pytest.raises(ValueError):
+        read_region_geojson(str(empty_path))
+
+
+def test_read_ice_basins_from_kernel(monkeypatch):
+    """Test reading basins and area from a fake sensitivity kernel file."""
+
+    fake_nc_data = {
+        "Mask_basinnumbers": {"value": np.array([[1, 1, 0], [2, 2, 0]])},
+        "area": {"value": np.ones((2, 3))},
+    }
+
+    def mock_read_nc(path):
+        return fake_nc_data
+
+    monkeypatch.setattr("os_l3_publication.io.readers.read_nc", mock_read_nc)
+    result = read_ice_basins_from_kernel("fake_path.nc")
+    assert 1 in result and 2 in result
+    assert "mask" in result[1]
+    assert result[1]["mask"].shape == (2, 3)
+    assert np.all(result[1]["mask"][0, :2])
+    assert np.all(result[2]["mask"][1, :2])

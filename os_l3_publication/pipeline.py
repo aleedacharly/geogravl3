@@ -237,4 +237,31 @@ def run_pipeline(*, config_dict: dict):
                                              filter_name='nofilt',
                                              domain='antarctica'))
 
-    # result = new_results
+    from os_l3_publication.io.readers import read_region_geojson
+    from os_l3_publication.l4_timeseries import (
+        precompute_region_masks, compute_latitudinal_mean_timeseries,
+        compute_tws_obp_std
+    )
+
+    # --- Regional time series computation ---
+    # Read region geometries (e.g., basins or polygons) from GeoJSON
+    region_file = config_dict["optional_settings"].get("region_geojson")
+    if region_file is not None:
+        regions = read_region_geojson(region_file)
+        # Compute masks once (to avoid recomputation)
+        print("Precomputing region masks...")
+        region_masks = precompute_region_masks(grid=results[0].value, regions=regions)
+        # Compute regional mean and std time series using precomputed masks
+        print("Computing regional mean and std time series...")
+        mean_ts = compute_latitudinal_mean_timeseries(
+            grid=results[0].value,
+            regions=regions,
+            precomputed_masks=region_masks,
+        )
+        std_ts = compute_tws_obp_std(
+            grid=results[0].value,
+            regions=regions,
+            precomputed_masks=region_masks,
+        )
+        new_results.append(ResultObjects('timeseries', 'regional_means', mean_ts))
+        new_results.append(ResultObjects('timeseries', 'regional_stds', std_ts))
