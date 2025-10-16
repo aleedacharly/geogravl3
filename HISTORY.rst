@@ -12,6 +12,7 @@ History
 -------------------
 
 * Revised the entire package structure and also reflected the new structure in the tests.
+* Added Remove Coseismic functionality
 
 0.2.0 (2025-09-30)
 ------------------
