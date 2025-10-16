@@ -9,6 +9,7 @@ import datetime as dt
 import os
 import re
 from dataclasses import dataclass
+from logging import Logger
 from typing import Union, Tuple, List
 import numpy as np
 from netCDF4 import Dataset
@@ -18,7 +19,7 @@ from ..datamodels.shc import SHObject
 from ..utils.utils import datetime_from_nc_time
 
 
-def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> list[SHObject]:
+def read_folder_gfc(file_list: Union[list[str], str], logger: Logger, max_degree: int = 96) -> list[SHObject]:
     """
     Read all SH coefficient files in the format gfc (Standard of ICGEM) in folder or list.
 
@@ -29,12 +30,16 @@ def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> l
         all files in the folder will be read.
     max_degree: int, optional
         Maximum degree for the spherical harmonic coefficients (default is 96).
+    logger: Logger
+        Logger object to log the error messages
 
     Returns
     -------
     sh_objects: list[SHObject]
         A list of SHObject instances, one for each file. Uses the lowest max_degree found across all files.
     """
+    logger.info("Reading gfc files from folder")
+
     sh_objects = []
 
     if isinstance(file_list, str):
@@ -58,12 +63,12 @@ def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> l
 
     # Notify user if min_max_degree differs from initial max_degree
     if min_max_degree < max_degree:
-        print(   # pragma: no cover
+        logger.warning(   # pragma: no cover
             f"Warning: The minimum max_degree found across all files ({min_max_degree}) is lower "
             f"than the specified max_degree ({max_degree}). Using {min_max_degree}."
         )
     if min_max_degree > max_degree:
-        print(  # pragma: no cover
+        logger.warning(  # pragma: no cover
             f"Warning: The minimum max_degree found across all files ({min_max_degree}) is higher "
             f"than the specified max_degree ({max_degree}). Using {max_degree}."
         )
@@ -74,7 +79,7 @@ def read_folder_gfc(file_list: Union[list[str], str], max_degree: int = 96) -> l
             try:
                 sh_objects.append(read_gfc(file_name=filepath, max_degree=min_max_degree))
             except (IndexError, ValueError) as e:   # pragma: no cover
-                print(f"Error reading file {filepath}: {e}")    # pragma: no cover
+                logger.error(f"Error reading file {filepath}: {e}")    # pragma: no cover
 
     return sh_objects
 
@@ -192,7 +197,7 @@ def read_nc(file_name: str) -> dict:
     Example Usage:
         ```
         data = read_nc("data_file.nc")
-        print(data["temperature"]["attributes"]["units"])  # Access temperature units
+        units = data["temperature"]["attributes"]["units"]  # Access temperature units
         ```
     """
     file_content = {}
@@ -311,12 +316,6 @@ def read_grid_definition(file_name: str) -> dict:
         FileNotFoundError: If the specified file does not exist.
         ValueError: If the file contains improperly formatted lines.
 
-    Example:
-        ```
-        grid_info = read_grid_definition("grid_config.txt")
-        print(grid_info)
-        # Output: {'xsize': 1000.0, 'ysize': 500.0, 'xfirst': 0.0, 'xinc': 0.1, 'yfirst': 0.0, 'yinc': 0.1}
-        ```
     """
     grid_information = {}
 

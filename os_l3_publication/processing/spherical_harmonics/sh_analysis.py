@@ -2,6 +2,8 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Module to do Spherical Harmonic (SH) analysis."""
+from logging import Logger
+
 import numpy as np
 
 from ...utils.utils import get_constant
@@ -11,6 +13,7 @@ from .legendre import legendre
 
 
 def sh_analysis(
+        logger: Logger,
         grid: Grid3DObject,
         *,
         love_numbers: dict,
@@ -51,13 +54,16 @@ def sh_analysis(
     #
     # powers = 2 + np.arange(n_max + 1)[:, np.newaxis, np.newaxis]  # shape (n_max+1, 1, 1)
     # factor_degree = matrix_quotient[np.newaxis, :, :] ** powers
-
+    message = f"n_max has to be a positive integer, but is {n_max}."
     if n_max is None:
         n_max = 90
     if n_max <= 0:
-        raise ValueError("n_max has to be a positive integer.")
+
+        logger.error(message)
+        raise ValueError(message)
     if not isinstance(n_max, int):
-        raise ValueError("n_max has to be a positive integer.")
+        logger.error(message)
+        raise ValueError(message)
 
     # convert units of input grid to unit less grid
     R_earth = get_constant('earths_radius_iers')
@@ -86,7 +92,7 @@ def sh_analysis(
     polynomials = legendre(lmax=n_max, lat_rows=grid.nlat, sin_lat=sinj)
 
     # loop over time
-    print('Do SH Analysis ....')
+    logger.info('Do SH Analysis ....')
     list_cnm_snm = []
     for t in range(grid.ntime):
         grid_t = grid.grid[t, :, :] * area / area_globe

@@ -6,6 +6,7 @@
 import calendar
 import datetime as dt
 import logging
+import os
 import sys
 from typing import Dict, Union
 import re
@@ -31,15 +32,6 @@ def get_constant(name: str):
         raise AttributeError(f"Constant '{name}' not found.")
 
 
-def print_constant(name: str):
-    """Print the global constants."""
-    if hasattr(constants, name):
-        value = getattr(constants, name)
-        print(f"{name} = {value}")
-    else:
-        print(f"constant '{name}' not found.")
-
-
 def create_logger(config_dict: Dict) -> logging.Logger:
     """
     Create and configure a logger based on the provided configuration.
@@ -57,6 +49,7 @@ def create_logger(config_dict: Dict) -> logging.Logger:
     logger = logging.getLogger(__name__)
     logger.handlers.clear()  # Avoid duplicate logs if this is called multiple times
 
+    os.makedirs(logging_dir, exist_ok=True)
     file_handler = logging.FileHandler(f"{logging_dir}/os_l3_logfile.log", mode="w")
     file_handler.setFormatter(log_formatter)
     logger.addHandler(file_handler)
