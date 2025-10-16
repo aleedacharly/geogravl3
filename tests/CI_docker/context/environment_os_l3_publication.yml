@@ -34,6 +34,7 @@ dependencies:
   - pydantic
   - xmltodict
   - scipy
+  - shapely>=2.0
 
   - pip:
     - pytest-reporter-html1
