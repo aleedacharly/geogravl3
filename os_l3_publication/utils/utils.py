@@ -6,12 +6,14 @@
 import calendar
 import datetime as dt
 import logging
+import os
 import sys
-from typing import Dict, Union
+from typing import Dict, Union, List
 import re
 import numpy as np
 from scipy.spatial import cKDTree
 
+from ..config import path_resources
 from ..processing.global_constants import constants
 from ..datamodels.grids import Grid2DObject, Grid3DObject
 
@@ -413,3 +415,18 @@ def land_ocean_mask_buffer(lo_mask: Grid2DObject, buffer: float) -> Grid2DObject
     lo_masked_buffered.grid[ocean_idx[0][ocean_near_land], ocean_idx[1][ocean_near_land]] = 1
 
     return lo_masked_buffered
+
+def get_eq_filenames(eq_years: List[str]) -> List[str]:
+    """
+    Return the filenames for the earthquakes specified by their year.
+
+    Parameters
+    ----------
+    eq_years (List[str]): List collection the years of the earthquakes
+
+    """
+    folder_resources_eq = os.path.join(path_resources, 'earthquakes')
+    year_to_filename = {'2004': os.path.join(folder_resources_eq, 'Sumatra-Andaman_2004.dat'),
+                        '2010': os.path.join(folder_resources_eq, 'Maule-Chile_2010.dat'),
+                        '2011': os.path.join(folder_resources_eq, 'Tohoku-Oki_2011.dat')}
+    return [year_to_filename[year] for year in eq_years]
