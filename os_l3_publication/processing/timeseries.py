@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
+from logging import Logger
 from typing import Any, Dict, Optional, Tuple, Union
 import datetime as dt
 
@@ -515,6 +516,7 @@ def remove_harmonic_components_extrapolate(
 
 
 def apply_harmonic_components_grid(
+    logger: Logger,
     grid3d: Union[Grid3DObject, Grid3DIceObject],
     *,
     components: Optional[FitConfig] = None,
@@ -523,7 +525,34 @@ def apply_harmonic_components_grid(
     mode: str = "remove",
     weights: Optional[Union[np.ndarray, float]] = None,
 ) -> Dict[str, Union[Grid3DObject, Grid3DIceObject]]:
-    """Apply subset-fit/full-apply deseasoning directly to a Grid3DObject or Grid3DIceObject."""
+    """
+    Apply subset-fit/full-apply deseasoning directly to a Grid3DObject or Grid3DIceObject.
+
+    Arguments:
+        logger (Logger): Logger instance for logging information and debugging messages.
+        grid3d (Union[Grid3DObject, Grid3DIceObject]): A 3D grid object containing time-series
+            data, as well as associated metadata such as dates, longitude, latitude,
+            and projection parameters.
+        components (Optional[FitConfig]): Configuration for harmonic components fitting,
+            or None to use a default configuration.
+        start_idx (Optional[Union[int, dt.date]]): Optional index or date specifying
+            the start of the analysis period.
+        end_idx (Optional[Union[int, dt.date]]): Optional index or date specifying
+            the end of the analysis period.
+        mode (str): A string specifying the mode of operation. Valid options include
+            'remove', 'update', or other compatible operation modes. Default is 'remove'.
+        weights (Optional[Union[np.ndarray, float]]): Weights to apply to the grid points
+            during harmonic component fitting. It can be either a 1D array (over time), a
+            3D array (matching grid shape), or a scalar value.
+
+    Returns:
+        Dict[str, Union[Grid3DObject, Grid3DIceObject]]: A dictionary containing the
+        modified grid object under the key "output".
+
+    Raises:
+        ValueError: If the shape of the weights does not match the required dimensions,
+        or other incompatible configurations are provided.
+    """
     t_days = datetime_to_date_float(grid3d.dates)
 
     T, Ny, Nx = grid3d.grid.shape
@@ -536,10 +565,14 @@ def apply_harmonic_components_grid(
         w = np.asarray(weights)
         if w.ndim == 1:
             if w.shape[0] != T:
-                raise ValueError("weights 1-D length must match time dimension")
+                message="weights 1-D length must match time dimension"
+                logger.error(message)
+                raise ValueError(message)
             return w
         if w.shape != grid3d.grid.shape:
-            raise ValueError("weights (T, Ny, Nx) must match grid shape")
+            message="weights (T, Ny, Nx) must match grid shape"
+            logger.error(message)
+            raise ValueError(message)
         return w[:, j, i]
 
     for j in range(Ny):

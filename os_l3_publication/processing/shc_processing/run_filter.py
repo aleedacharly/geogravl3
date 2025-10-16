@@ -11,13 +11,15 @@ import re
 from pathlib import Path
 from typing import List
 
+from logging import Logger
+
 from ...datamodels.shc import SHObject
 from ...config import path_resources
 from .ddk_filter import filt_ddk
 from .gaussian_filter import filt_gaussian
 
 
-def run_filter(filter_name: str, input_shc: List[SHObject], lmax: int) -> List[SHObject]:
+def run_filter(filter_name: str, input_shc: List[SHObject], lmax: int, logger: Logger) -> List[SHObject]:
     """
     Run the filter given in filter_name to a list of SHObjects.
 
@@ -26,29 +28,32 @@ def run_filter(filter_name: str, input_shc: List[SHObject], lmax: int) -> List[S
     filter_name (str): name of the filter
     input_shc (List[SHObject]): List of the SHObjects to be filtered
     lmax (int=None): Maximum degree and order of  the filter, if None, max Degree of input is used
+    logger (Logger): logger object
 
     Returns
     -------
     filtered_output_shc (List[SHObject]): List of the filtered SHObjects
     """
     if 'DDK' in filter_name:
-        print(f"Apply the {filter_name} filter")
-        filtered_output_shc = run_ddk_filter(input_shc, filter_name, lmax)
+        logger.info(f"Apply the {filter_name} filter")
+        filtered_output_shc = run_ddk_filter(input_shc=input_shc, ddk_name=filter_name, lmax=lmax, logger=logger)
 
     elif 'Gauss' in filter_name:
         filter_width = int(re.fullmatch(r"(Gauss)(\d+)", filter_name).groups()[1])
-        print(f"Apply the Gaussian filter with filter width of {filter_width} km")
-        filtered_output_shc = run_gauss_filter(input_shc, filter_width, lmax)
+        logger.info(f"Apply the Gaussian filter with filter width of {filter_width} km")
+        filtered_output_shc = run_gauss_filter(input_shc=input_shc, radius_km=filter_width, logger=logger, lmax=lmax)
     # elif 'VDK' in filter:
-    #     print(f"Apply the {filter} filter")
+    #     logger.info(f"Apply the {filter} filter")
     #     # tbd by Josi
     else:
-        raise ValueError("Only DDK and Gaussian filter supported")
+        message = f"Filter '{filter_name}' not supported"
+        logger.error(message)
+        raise ValueError(message)
 
     return filtered_output_shc
 
 
-def run_gauss_filter(input_shc: List[SHObject], radius_km: float, lmax: int = None) -> List[SHObject]:
+def run_gauss_filter(input_shc: List[SHObject], radius_km: float, logger: Logger, lmax: int = None) -> List[SHObject]:
     """
     Run the Gaussian filter on list of SHObjects.
 
@@ -56,6 +61,7 @@ def run_gauss_filter(input_shc: List[SHObject], radius_km: float, lmax: int = No
     ----------
     input_shc (List[SHObject]): List of the SHObjects to be filtered
     radius_km (float): Positive float of the filter width
+    logger (Logger): logger object
     lmax (int=None): Maximum degree and order of  the filter, if None, max Degree of input is used
 
     Returns
@@ -67,15 +73,17 @@ def run_gauss_filter(input_shc: List[SHObject], radius_km: float, lmax: int = No
     else:
         if lmax > input_shc[0].get_max_degree():
 
-            print(f'WARNING: provided max Degree {lmax} larger than max degree of input SH coefficients '
+            logger.warning(f'WARNING: provided max Degree {lmax} larger than max degree of input SH coefficients '
                   f'{input_shc[0].get_max_degree()}. Set to {input_shc[0].get_max_degree()}')
             lmax = input_shc[0].get_max_degree()
 
     if radius_km <= 0:
-        raise ValueError("Filter radius 'radius_km' must be positive")
+        message = f"Filter radius 'radius_km' must be positive, but is {radius_km}"
+        logger.error(message)
+        raise ValueError(message)
 
     # Generate Gaussian weights
-    gw = filt_gaussian(lmax, radius_km)
+    gw = filt_gaussian(lmax=lmax, radius=radius_km)
 
     # loop over all SHObjects in input
     filtered_output_shc = []
@@ -91,7 +99,7 @@ def run_gauss_filter(input_shc: List[SHObject], radius_km: float, lmax: int = No
     return filtered_output_shc
 
 
-def run_ddk_filter(input_shc: List[SHObject], ddk_name: str, lmax: int) -> List[SHObject]:
+def run_ddk_filter(input_shc: List[SHObject], ddk_name: str, lmax: int, logger: Logger) -> List[SHObject]:
     """
     Run the DDK filter on list of SHObjects.
 
@@ -100,6 +108,7 @@ def run_ddk_filter(input_shc: List[SHObject], ddk_name: str, lmax: int) -> List[
     input_shc (List[SHObject]): List of the SHObjects to be filtered
     ddk_name (float): Name of the DDK filter to be used. Possible names DDK[1-8]
     lmax (int=None): Maximum degree and order of  the filter, if None, max Degree of input is used
+    logger (Logger): logger object
 
     Returns
     -------
@@ -109,7 +118,7 @@ def run_ddk_filter(input_shc: List[SHObject], ddk_name: str, lmax: int) -> List[
         lmax = input_shc[0].get_max_degree()
     else:
         if lmax > input_shc[0].get_max_degree():
-            print(f'WARNING: provided max Degree {lmax} larger than max degree of input SH coefficients '
+            logger.warning(f'WARNING: provided max Degree {lmax} larger than max degree of input SH coefficients '
                   f'{input_shc[0].get_max_degree()}. Set to {input_shc[0].get_max_degree()}')
             lmax = input_shc[0].get_max_degree()
 

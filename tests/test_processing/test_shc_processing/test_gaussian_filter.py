@@ -39,7 +39,7 @@ class TestGaussianFilter:
 
     @pytest.mark.parametrize("Lmax", [0, 1, 5, 32])
     def test_R_zero_returns_constant(self, Lmax):
-        gW = filt_gaussian(Lmax, r=0.0)
+        gW = filt_gaussian(Lmax, radius=0.0)
         expected = 1.0 / (2.0 * np.pi)
         assert gW.shape == (Lmax + 1,)
         assert np.allclose(gW, expected, atol=TOL)
@@ -70,14 +70,14 @@ class TestGaussianFilter:
 
     def test_stronger_smoothing_means_smaller_high_degree_weights(self):
         Lmax = 60
-        a = filt_gaussian(Lmax, r=100)
-        b = filt_gaussian(Lmax, r=1000)
+        a = filt_gaussian(Lmax, radius=100)
+        b = filt_gaussian(Lmax, radius=1000)
         assert np.isclose(a[0], b[0], atol=TOL)
         assert np.all(b[1:] <= a[1:] + TOL)
 
     @pytest.mark.parametrize("R", [50, 200, 800])
     def test_no_nan_inf_across_range(self, R):
-        gW = filt_gaussian(lmax=100, r=R)
+        gW = filt_gaussian(lmax=100, radius=R)
         assert np.all(np.isfinite(gW))
 
     def test_filter_coefficients(self):
