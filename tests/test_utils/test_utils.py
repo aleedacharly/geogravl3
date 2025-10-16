@@ -15,7 +15,7 @@ from os_l3_publication.config.json_config import load_json_configuration
 from os_l3_publication.io.readers import read_mask
 from os_l3_publication.utils.utils import get_constant, print_constant, datetime_to_date_float, \
     date_float_to_datetime, standardize_lat_lon_grid, datetime_from_nc_time, create_logger, ellipsoid_radius, \
-    dates_to_days_since_ref, land_ocean_mask_buffer
+    dates_to_days_since_ref, land_ocean_mask_buffer, get_eq_filenames
 from os_l3_publication.datamodels.grids import Grid2DObject, Grid3DObject
 from .. import path_testdata, path_temp_results, path_resources
 
@@ -355,3 +355,21 @@ class TestUtils:
         mask_black_sea = lo_mask_buffer250.grid[40:51, 27:42]
         assert np.all(mask_black_sea)
         assert ~np.all(lo_mask.grid[40:51, 27:42])
+
+    def test_eq_filenames(self):
+        """
+        Assert the correct filenames for given earthquake years
+        """
+
+        eq_years = ['2004']
+        eq_filenames = get_eq_filenames(eq_years=eq_years)
+        assert len(eq_filenames) == 1
+        assert eq_filenames[0] == os.path.join(path_resources, 'earthquakes', 'Sumatra-Andaman_2004.dat')
+
+        eq_years = ['2004', '2010', '2011']
+        eq_filenames = get_eq_filenames(eq_years=eq_years)
+        assert eq_filenames[0] == os.path.join(path_resources, 'earthquakes', 'Sumatra-Andaman_2004.dat')
+        assert eq_filenames[1] == os.path.join(path_resources, 'earthquakes', 'Maule-Chile_2010.dat')
+        assert eq_filenames[2] == os.path.join(path_resources, 'earthquakes', 'Tohoku-Oki_2011.dat')
+
+
