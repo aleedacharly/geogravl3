@@ -21,7 +21,7 @@ test_os_l3_publication:
 
     - source activate ci_env
     - mamba install scipy
-
+    - mamba install geojson shapely
     # run tests
     - make pytest
 

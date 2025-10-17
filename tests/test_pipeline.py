@@ -7,6 +7,7 @@
 import os
 from tempfile import TemporaryDirectory
 import pytest
+import numpy as np
 
 from os_l3_publication.config.config import check_configuration
 from os_l3_publication.config.json_config import load_json_configuration
@@ -99,3 +100,25 @@ class Test_ResultObjects:
     def teardown_method(self, method):
         """Run after each test method to clean up."""
         print(f"Tearing down {method.__name__}")
+
+    def test_run_pipeline_with_precomputed_masks(self, tmp_path):
+        """Test pipeline using precomputed region masks."""
+        from shapely.geometry import Polygon
+        from os_l3_publication.l4_timeseries import precompute_region_masks, compute_latitudinal_mean_timeseries
+
+        class DummyGrid:
+            def __init__(self):
+                self.lat = np.linspace(-1, 1, 3)
+                self.lon = np.linspace(-1, 1, 3)
+                self.grid = np.ones((2, 3, 3))
+                self.get_grid_area = lambda: np.ones((3, 3))
+
+        grid = DummyGrid()
+        regions = [
+            {"name": "test", "geometry": Polygon([(-1, -1), (1, -1), (1, 1), (-1, 1)])},
+        ]
+
+        masks = precompute_region_masks(grid=grid, regions=regions)
+        result = compute_latitudinal_mean_timeseries(grid=grid, regions=regions, precomputed_masks=masks)
+        assert "test" in result
+        assert isinstance(result["test"], np.ndarray)
