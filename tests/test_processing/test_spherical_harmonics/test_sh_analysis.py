@@ -144,7 +144,8 @@ class TestShAnalysis:
                                   lat=input_data["lat"]["value"],
                                   lon=input_data["lon"]["value"])
 
-        sh_object = sh_analysis(copy.deepcopy(input_grid), love_numbers=self.sample_love_numbers, n_max=n_max)
+        sh_object = sh_analysis(logger=self.logger,grid=copy.deepcopy(input_grid),
+                                love_numbers=self.sample_love_numbers, n_max=n_max)
 
         file_reference = os.path.join(path_testdata, "gsm_sha_spherical.sh.nc")
         sh_reference = read_shnc_coeff_2_SHObject(file_reference, 'SHM')
