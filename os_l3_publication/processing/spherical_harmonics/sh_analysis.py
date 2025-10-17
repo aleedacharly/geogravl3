@@ -23,6 +23,7 @@ def sh_analysis(
 
     Parameters
     ----------
+    logger (Logger): Logger object
     grid (Grid3DObject): Input grid of ewh to be converted to sh coefficients
     love_numbers (dict): Dictionary of Love number series, where 'k' corresponds to the
         relevant series of Love numbers up to degree l_max.

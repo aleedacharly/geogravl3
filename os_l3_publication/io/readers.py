@@ -19,19 +19,20 @@ from ..datamodels.shc import SHObject
 from ..utils.utils import datetime_from_nc_time
 
 
-def read_folder_gfc(file_list: Union[list[str], str], logger: Logger, max_degree: int = 96) -> list[SHObject]:
+def read_folder_gfc(logger: Logger, file_list: Union[list[str], str], max_degree: int = 96) -> list[SHObject]:
     """
     Read all SH coefficient files in the format gfc (Standard of ICGEM) in folder or list.
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     file_list: Union[list of str, str]
         List of filenames or a string representing the folder name. If a folder is provided,
         all files in the folder will be read.
     max_degree: int, optional
         Maximum degree for the spherical harmonic coefficients (default is 96).
-    logger: Logger
-        Logger object to log the error messages
+
 
     Returns
     -------

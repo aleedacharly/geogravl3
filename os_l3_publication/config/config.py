@@ -989,14 +989,14 @@ def load_configuration(path_config: str) -> dict:
         raise ValueError(f"Config file {path_config} is neither a json nor an xml file.")
 
 
-def check_configuration(config_dict: Dict, logger: Logger):
+def check_configuration(logger: Logger, config_dict: Dict):
     """
     Check consistency of the config definition prior to further processing.
 
     Parameters
     ----------
-    config_dict (dict): dictionary storing the configuration provided by the config file
     logger (Logger): logger object to log the error messages
+    config_dict (dict): dictionary storing the configuration provided by the config file
 
     """
     # Check if land_ocean_mask is required, depending on domain

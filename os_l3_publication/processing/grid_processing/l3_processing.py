@@ -68,6 +68,7 @@ def tws_processing(logger: Logger,
 
     Parameters
     ----------
+    logger: Logger, logger object to log the error messages
     input_ewh_grid: Grid3DObject, filtered global ewh grid in the unit meter, [t x n x m]
     land_mask: Grid2DObject, land-mask [n x m] 1 for the land grid points, 0 everywhere else
     ocean_mask: Grid2DObject, ocean-mask [n x m] 1 for the ocean grid points needed for the std, 0 everywhere else
@@ -100,19 +101,21 @@ def tws_processing(logger: Logger,
     return tws, std_tws_grid
 
 
-def im_processing(shc: list[SHObject],
+def im_processing(
+                  logger: Logger,
+                  shc: list[SHObject],
                   file_name_sensitivity_kernel: str,
-                  love_numbers: dict,
-                  logger: Logger) -> Tuple[Grid3DIceObject, Grid3DIceObject]:
+                  love_numbers: dict) -> Tuple[Grid3DIceObject, Grid3DIceObject]:
     """
     Process ice mass IM.
 
     Parameters
     ----------
+    logger (Logger): logger object
     shc (list[SHObjects]): list SHObjects
     file_name_sensitivity_kernel (str): name to sensitivity kernel file
     love_numbers (dict): dictionary containing load love numbers
-    logger (Logger): logger object
+
 
     Returns
     -------
