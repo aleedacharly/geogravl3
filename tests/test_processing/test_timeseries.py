@@ -13,7 +13,7 @@ import pytest
 from os_l3_publication.processing import timeseries as ts
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.datamodels.shc import SHObject
-from os_l3_publication.utils.utils import datetime_to_date_float
+from os_l3_publication.utils.utils import datetime_to_date_float, create_test_logger
 
 
 class TestTimeseries:
@@ -23,6 +23,7 @@ class TestTimeseries:
     def setup_class(cls) -> None:
         assert ts is not None
         cls.ts = ts
+        cls.logger = create_test_logger()
 
     @staticmethod
     def _make_signal(
@@ -173,14 +174,23 @@ class TestTimeseries:
         cfg = ts.FitConfig(include_mean=True, trend=False, annual=True, semiannual=True)
         g3d = Grid3DObject(grid=grid, dates=dates, lon=np.arange(Nx), lat=np.arange(Ny))
 
-        out_remove = ts.apply_harmonic_components_grid(g3d, components=cfg, mode="remove")["output"].grid
+        out_remove = ts.apply_harmonic_components_grid(logger=self.logger,
+                                                       grid3d=g3d,
+                                                       components=cfg,
+                                                       mode="remove")["output"].grid
         assert np.nanmax(np.abs(out_remove[:, 0, 0])) < 1e-8
         assert np.isnan(out_remove[:, 1, 1]).all()
 
-        out_fit = ts.apply_harmonic_components_grid(g3d, components=cfg, mode="fit")["output"].grid
+        out_fit = ts.apply_harmonic_components_grid(logger=self.logger,
+                                                    grid3d=g3d,
+                                                    components=cfg,
+                                                    mode="fit")["output"].grid
         assert np.allclose(out_fit[:, 0, 0], grid[:, 0, 0], atol=1e-10, equal_nan=True)
 
-        out_harm = ts.apply_harmonic_components_grid(g3d, components=cfg, mode="harmonics")["output"].grid
+        out_harm = ts.apply_harmonic_components_grid(logger=self.logger,
+                                                     grid3d=g3d,
+                                                     components=cfg,
+                                                     mode="harmonics")["output"].grid
         assert np.isnan(out_harm).all()
 
     @dataclass

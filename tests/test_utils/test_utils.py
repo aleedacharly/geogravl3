@@ -12,9 +12,9 @@ import numpy as np
 import pytest
 import logging
 from os_l3_publication.config.json_config import load_json_configuration
-from os_l3_publication.utils.utils import get_constant, print_constant, datetime_to_date_float, \
+from os_l3_publication.utils.utils import get_constant, datetime_to_date_float, \
     date_float_to_datetime, standardize_lat_lon_grid, datetime_from_nc_time, create_logger, ellipsoid_radius, \
-    dates_to_days_since_ref
+    dates_to_days_since_ref, create_test_logger
 from os_l3_publication.datamodels.grids import Grid2DObject, Grid3DObject
 from .. import path_testdata, path_temp_results
 
@@ -77,24 +77,14 @@ class TestUtils:
         with pytest.raises(AttributeError, match="Constant 'UNKNOWN_CONSTANT' not found"):
             get_constant("UNKNOWN_CONSTANT")
 
-    def test_print_existing_global_constant(self, capsys):
-        """Test that an existing constant prints correctly."""
-        print_constant("earths_radius_iers")
-        captured = capsys.readouterr()
-        assert "earths_radius_iers = 6378136.6" in captured.out
-
-    def test_print_nonexistent_global_constant(self, capsys):
-        """Test that a nonexistent constant is handled gracefully."""
-        print_constant("NON_EXISTENT")
-        captured = capsys.readouterr()
-        assert "constant 'NON_EXISTENT' not found." in captured.out
-
     # Tests for logger:
 
     def test_returns_logger_instance(self):
         """Test that the create_logger function returns a logger instance."""
         logger = create_logger(self.configuration)
         assert isinstance(logger, logging.Logger)
+        test_logger = create_test_logger()
+        assert isinstance(test_logger, logging.Logger)
 
     def test_logger_has_correct_level(self):
         """Test that the logger has the correct level set."""

@@ -18,7 +18,7 @@ from .processing.timeseries import remove_mean_sh
 from .datamodels.grids import Grid3DObject, Grid3DIceObject
 from .datamodels.shc import SHObject
 from .io.readers import read_folder_gfc, read_grid_definition, read_mask, read_load_love_numbers
-from .utils.utils import datetime_to_date_float
+from .utils.utils import datetime_to_date_float, create_logger
 # from .utils.utils import create_logger
 from .config import Config, check_configuration
 
@@ -79,24 +79,26 @@ def run_pipeline(*, config_dict: dict):
         or initializing the logging pipeline, an exception is raised that includes
         details of the underlying issue.
     """
+    logger = None
     try:
         config_dict = Config(**config_dict).model_dump(by_alias=True)
 
-        # logger function
-        # logger = create_logger(config_dict)
+        logger = create_logger(config_dict)
 
-        # logger.info(f"Starting os l3 pipeline with the following configuration: {config_dict}")
+        logger.info(f"Starting os l3 pipeline with the following configuration: {config_dict}")
     except Exception as e:
-        raise Exception(f"Failed to start os l3 pipeline => {e}") from e
+        message = f"Failed to start os l3 pipeline => {e}"
+        if logger is not None:
+            logger.error(message)
+        raise Exception(message) from e
 
     # Check the config for its consistency
-    check_configuration(config_dict)
-
-    results = []
+    check_configuration(config_dict=config_dict, logger=logger)
 
     # read input files into a list of SH coefficient Objects
-    input_shc = read_folder_gfc(config_dict["default_settings"]["input_folder"],
-                                config_dict["optional_settings"]["max_degree"])
+    input_shc = read_folder_gfc(file_list=config_dict["default_settings"]["input_folder"],
+                                max_degree=config_dict["optional_settings"]["max_degree"],
+                                logger=logger)
     # set up a dictionary to store the results
     results = [ResultObjects('shc', 'input_data', input_shc)]
 
@@ -108,6 +110,7 @@ def run_pipeline(*, config_dict: dict):
     config_dict["optional_settings"]["domain"] = ['all', 'greenland']
     config_dict["optional_settings"]["filter"] = ['DDK3', 'DDK5']
     # filtering with all filters provided in the config file
+    logger.info("Filtering with all filters provided in the config file")
     flag_nofilt = any(
         domain in ice
         for domain in config_dict["optional_settings"]["domain"]
@@ -118,9 +121,10 @@ def run_pipeline(*, config_dict: dict):
     if filters is not None:
         new_results = []
         new_results.extend([ResultObjects('shc', 'filtered',
-                                          run_filter(f,
-                                                     results[0].value,
-                                                     config_dict["optional_settings"]["max_degree"]),
+                                          run_filter(filter_name=f,
+                                                     input_shc=results[0].value,
+                                                     lmax=config_dict["optional_settings"]["max_degree"],
+                                                     logger=logger),
                                           filter_name=f)
                             for f in filters])
 
@@ -139,6 +143,7 @@ def run_pipeline(*, config_dict: dict):
 
     # subtract GIA model
     if config_dict["optional_settings"]["gia_model"] is not None:
+        logger.info("Subtracting GIA model")
 
         new_results = []
         for r in results:
@@ -155,19 +160,20 @@ def run_pipeline(*, config_dict: dict):
     if any(domain in land_ocean
            for domain in config_dict["optional_settings"]["domain"]
            for land_ocean in ["all", "land", "ocean"]):
-        grid_info = read_grid_definition(config_dict["optional_settings"]["grid"])
-        load_love_numbers = read_load_love_numbers(config_dict["optional_settings"]["love_numbers"])
+        logger.info("SH synthesis")
+        grid_info = read_grid_definition(file_name=config_dict["optional_settings"]["grid"])
+        load_love_numbers = read_load_love_numbers(file_name=config_dict["optional_settings"]["love_numbers"])
 
         new_results = []
         for r in results:
             if r.filter_name == 'nofilt':
                 new_results.append(r)
             else:
-                output_grid = sh_synthesis(r.value,
-                                           grid_info,
-                                           load_love_numbers,
-                                           config_dict["optional_settings"]["max_degree"],
-                                           config_dict["optional_settings"]["reference_surface"])
+                output_grid = sh_synthesis(shc=r.value,
+                                           gridinfo=grid_info,
+                                           love_numbers=load_love_numbers,
+                                           n_max=config_dict["optional_settings"]["max_degree"],
+                                           ref_surface=config_dict["optional_settings"]["reference_surface"])
                 new_results.append(ResultObjects('grid', 'shs',
                                                  output_grid, filter_name=r.filter_name))
         results = new_results
@@ -177,17 +183,20 @@ def run_pipeline(*, config_dict: dict):
     if any(domain in land
            for domain in config_dict["optional_settings"]["domain"]
            for land in ["all", "land"]):
-        oo_mask = read_mask(config_dict["optional_settings"]["open_ocean_mask"])
+        oo_mask = read_mask(file_name=config_dict["optional_settings"]["open_ocean_mask"])
         if 'land' in config_dict["optional_settings"]["domain"]:
-            lo_mask_all, lo_mask = prepare_land_ocean_masks(config_dict["optional_settings"]["land_ocean_mask"],
-                                                            config_dict["optional_settings"]["land_ice_mask"])
+            lo_mask_all, lo_mask = prepare_land_ocean_masks(
+                file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
+                file_ice_mask=config_dict["optional_settings"]["land_ice_mask"],
+                logger=logger)
             for r in results:
                 if r.filter_name == 'nofilt':
                     continue
-                tws, tws_std = tws_processing(r.value,
-                                              lo_mask,
-                                              oo_mask,
-                                              'land')
+                tws, tws_std = tws_processing(logger=logger,
+                                              input_ewh_grid=r.value,
+                                              land_mask=lo_mask,
+                                              ocean_mask=oo_mask,
+                                              domain='land')
                 new_results.append(ResultObjects('grid', 'shs',
                                                  {'tws': tws, 'tws_std': tws_std},
                                                  filter_name=r.filter_name,
@@ -199,10 +208,11 @@ def run_pipeline(*, config_dict: dict):
             for r in results:
                 if r.filter_name == 'nofilt':
                     continue
-                tws, tws_std = tws_processing(r.value,
-                                              lo_mask,
-                                              oo_mask,
-                                              'all')
+                tws, tws_std = tws_processing(logger=logger,
+                                              input_ewh_grid=r.value,
+                                              land_mask=lo_mask,
+                                              ocean_mask=oo_mask,
+                                              domain='all')
                 new_results.append(ResultObjects('grid', 'shs',
                                                  {'tws': tws, 'tws_std': tws_std},
                                                  filter_name=r.filter_name,
@@ -211,17 +221,20 @@ def run_pipeline(*, config_dict: dict):
     # Prepare OBP
 
     # Prepare IM
+    logger.info("IM calculation")
     if any(domain in ice
            for domain in config_dict["optional_settings"]["domain"]
            for ice in ["ice", "greenland", "antarctica"]):
         result_nofilt = [r for r in results if r.filter_name == "nofilt"][0]
-        load_love = read_load_love_numbers(config_dict["optional_settings"]["love_numbers"])
+        load_love = read_load_love_numbers(file_name=config_dict["optional_settings"]["love_numbers"])
         if any(domain in ice
                for domain in config_dict["optional_settings"]["domain"]
                for ice in ["ice", "greenland"]):
-            im, im_std = im_processing(result_nofilt.value,
-                                       config_dict["optional_settings"]["sensitivity_kernel_greenland"],
-                                       load_love)
+            im, im_std = im_processing(
+                shc=result_nofilt.value,
+                file_name_sensitivity_kernel=config_dict["optional_settings"]["sensitivity_kernel_greenland"],
+                love_numbers=load_love,
+                logger=logger)
             new_results.append(ResultObjects('grid', 'shs',
                                              {'im': im, 'im_std': im_std},
                                              filter_name='nofilt',
@@ -229,9 +242,11 @@ def run_pipeline(*, config_dict: dict):
         if any(domain in ice
                for domain in config_dict["optional_settings"]["domain"]
                for ice in ["ice", "antarctica"]):
-            im, im_std = im_processing(result_nofilt.value,
-                                       config_dict["optional_settings"]["sensitivity_kernel_antarctica"],
-                                       load_love)
+            im, im_std = im_processing(
+                shc=result_nofilt.value,
+                file_name_sensitivity_kernel=config_dict["optional_settings"]["sensitivity_kernel_antarctica"],
+                love_numbers=load_love,
+                logger=logger)
             new_results.append(ResultObjects('grid', 'shs',
                                              {'im': im, 'im_std': im_std},
                                              filter_name='nofilt',

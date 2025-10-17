@@ -92,7 +92,6 @@ def sh_synthesis(
         n = np.arange(n_max + 1).reshape(-1, 1)  # shape (n_max+1, 1)
         mat_appr = (ellips_radius / ellip) ** (n + 2)
 
-    print('Do SH Synthesis ....')
     # Time loop
     grid = np.zeros((n_time, num_latitudes, num_longitudes))
     for t, shc_t in enumerate(shc):

@@ -6,6 +6,7 @@
 import os
 import re
 import datetime as dt
+from logging import Logger
 from pathlib import Path
 from typing import Any, ClassVar, List, Optional, Dict
 
@@ -988,12 +989,13 @@ def load_configuration(path_config: str) -> dict:
         raise ValueError(f"Config file {path_config} is neither a json nor an xml file.")
 
 
-def check_configuration(config_dict: Dict):
+def check_configuration(logger: Logger, config_dict: Dict):
     """
     Check consistency of the config definition prior to further processing.
 
     Parameters
     ----------
+    logger (Logger): logger object to log the error messages
     config_dict (dict): dictionary storing the configuration provided by the config file
 
     """
@@ -1003,18 +1005,21 @@ def check_configuration(config_dict: Dict):
         land_ocean_mask = read_mask(config_dict["optional_settings"]['land_ocean_mask'])
         grid_definition = read_grid_definition(config_dict["optional_settings"]["grid"])
         if land_ocean_mask.shape != (grid_definition['xsize'], grid_definition['xsize']):
-            raise ValueError(f"The grid size of the required land-ocean mask"
-                             f" {config_dict["optional_settings"]['land_ocean_mask']} does not match the grid "
-                             f"dimensions for the output provided in {config_dict["optional_settings"]["grid"]}")
+            message = (f"The shape of the land_ocean_mask ({land_ocean_mask.shape}) does not match the "
+                       f"grid definition ({grid_definition['xsize']}, {grid_definition['xsize']}).")
+            logger.error(message)
+            raise ValueError(message)
 
     # check if the shape of the optional land-ice mask matches the shape of the land-ocean-mask
     if config_dict["optional_settings"]['land_ice_mask'] is not None:
         land_ocean_mask = read_mask(config_dict["optional_settings"]['land_ocean_mask'])
         land_ice_mask = read_mask(config_dict["optional_settings"]['land_ice_mask'])
         if land_ocean_mask.shape != land_ice_mask.shape:
-            raise ValueError(f"The grid size of the land-ice mask "
-                             f"{config_dict["optional_settings"]['land_ice_mask']} does not match the grid "
-                             f"size of the land-ocean mask {config_dict["optional_settings"]["land_ocean_mask"]}")
+            message = (f"The grid size of the land-ice mask "
+                       f"{config_dict["optional_settings"]['land_ice_mask']} does not match the grid "
+                       f"size of the land-ocean mask {config_dict["optional_settings"]["land_ocean_mask"]}")
+            logger.error(message)
+            raise ValueError(message)
 
     # Check maxDegree of GIA model against maxDegree, tbd when GIA model input has been clarified
 

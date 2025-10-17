@@ -15,6 +15,7 @@ from os_l3_publication.processing.shc_processing.ddk_filter import filt_ddk, _ex
 from os_l3_publication.io.readers import read_shnc_coeff_2_SHObject
 from os_l3_publication.datamodels.shc import SHObject
 from os_l3_publication.processing.shc_processing.run_filter import run_ddk_filter
+from os_l3_publication.utils.utils import create_test_logger
 from ... import path_testdata
 
 
@@ -25,6 +26,7 @@ class TestFiltDDK:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestFiltDDK class")
+        cls.logger = create_test_logger()
 
     @classmethod
     def teardown_class(cls):
@@ -191,17 +193,17 @@ class TestFiltDDK:
         filename_output_ref_shc = os.path.join(path_testdata, "gfz06ml2b_gsm_ddk3_10.sh.nc")
         output_ref_shc = read_shnc_coeff_2_SHObject(filename_output_ref_shc, 'SHM')
 
-        output_shc = run_ddk_filter(input_shc, ddk, None)
+        output_shc = run_ddk_filter(input_shc=input_shc, ddk_name=ddk, lmax=None, logger=self.logger)
         assert np.allclose(output_shc[0].cnm, output_ref_shc[0].cnm)
         assert np.allclose(output_shc[0].snm, output_ref_shc[0].snm)
 
-        output_shc = run_ddk_filter(input_shc, ddk, 60)
+        output_shc = run_ddk_filter(input_shc=input_shc, ddk_name=ddk, lmax=60, logger=self.logger)
         assert np.allclose(output_shc[0].cnm, output_ref_shc[0].cnm[:61, :61])
         assert np.allclose(output_shc[0].snm, output_ref_shc[0].snm[:61, :61])
         assert output_shc[0].cnm.shape == (61, 61)
         assert output_shc[0].snm.shape == (61, 61)
 
-        output_shc = run_ddk_filter(input_shc, ddk, 120)
+        output_shc = run_ddk_filter(input_shc=input_shc, ddk_name=ddk, lmax=120, logger=self.logger)
         assert np.allclose(output_shc[0].cnm, output_ref_shc[0].cnm)
         assert np.allclose(output_shc[0].snm, output_ref_shc[0].snm)
         assert output_shc[0].cnm.shape == (max_deg_input + 1, max_deg_input + 1)
