@@ -11,6 +11,7 @@ import pytest
 from os_l3_publication.processing.shc_processing.gaussian_filter import filt_gaussian
 from os_l3_publication.io.readers import read_shnc_coeff_2_SHObject
 from os_l3_publication.processing.shc_processing.run_filter import run_gauss_filter
+from os_l3_publication.utils.utils import create_test_logger
 from ... import path_testdata
 
 TOL = 10**-10
@@ -23,6 +24,7 @@ class TestGaussianFilter:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestGaussianFilter class")
+        cls.logger = create_test_logger()
 
     @classmethod
     def teardown_class(cls):
@@ -39,7 +41,7 @@ class TestGaussianFilter:
 
     @pytest.mark.parametrize("Lmax", [0, 1, 5, 32])
     def test_R_zero_returns_constant(self, Lmax):
-        gW = filt_gaussian(Lmax, r=0.0)
+        gW = filt_gaussian(Lmax, radius=0.0)
         expected = 1.0 / (2.0 * np.pi)
         assert gW.shape == (Lmax + 1,)
         assert np.allclose(gW, expected, atol=TOL)
@@ -70,14 +72,14 @@ class TestGaussianFilter:
 
     def test_stronger_smoothing_means_smaller_high_degree_weights(self):
         Lmax = 60
-        a = filt_gaussian(Lmax, r=100)
-        b = filt_gaussian(Lmax, r=1000)
+        a = filt_gaussian(lmax=Lmax, radius=100)
+        b = filt_gaussian(lmax=Lmax, radius=1000)
         assert np.isclose(a[0], b[0], atol=TOL)
         assert np.all(b[1:] <= a[1:] + TOL)
 
     @pytest.mark.parametrize("R", [50, 200, 800])
     def test_no_nan_inf_across_range(self, R):
-        gW = filt_gaussian(lmax=100, r=R)
+        gW = filt_gaussian(lmax=100, radius=R)
         assert np.all(np.isfinite(gW))
 
     def test_filter_coefficients(self):
@@ -98,7 +100,7 @@ class TestGaussianFilter:
                 line = ln.split()
                 degrees.append(int(line[0]))
                 filter_coefficients.append(float(line[1]))
-        gW = filt_gaussian(96, 300)
+        gW = filt_gaussian(lmax=96, radius=300)
         for i in range(len(gW)):
             assert np.allclose(filter_coefficients[i], gW[i])
 
@@ -118,27 +120,27 @@ class TestGaussianFilter:
         - Raising ValueError if filter width is invalid
         """
         filename_input_shc = os.path.join(path_testdata, "gfz06ml2b_gsm_nofi_10.sh.nc")
-        input_shc = read_shnc_coeff_2_SHObject(filename_input_shc, 'SHM')
+        input_shc = read_shnc_coeff_2_SHObject(filename=filename_input_shc, variable_name='SHM')
         max_deg_input = input_shc[0].get_max_degree()
 
         filename_output_ref_shc = os.path.join(path_testdata, "gfz06ml2b_gsm_gauss300_10.sh.nc")
-        output_ref_shc = read_shnc_coeff_2_SHObject(filename_output_ref_shc, 'SHM')
+        output_ref_shc = read_shnc_coeff_2_SHObject(filename=filename_output_ref_shc, variable_name='SHM')
 
-        output_shc = run_gauss_filter(input_shc, 300, None)
+        output_shc = run_gauss_filter(input_shc=input_shc, radius_km=300, lmax=None, logger=self.logger)
         assert np.allclose(output_shc[0].cnm, output_ref_shc[0].cnm)
         assert np.allclose(output_shc[0].snm, output_ref_shc[0].snm)
 
-        output_shc = run_gauss_filter(input_shc, 300, 60)
+        output_shc = run_gauss_filter(input_shc=input_shc, radius_km=300, lmax=60, logger=self.logger)
         assert np.allclose(output_shc[0].cnm, output_ref_shc[0].cnm[:61, :61])
         assert np.allclose(output_shc[0].snm, output_ref_shc[0].snm[:61, :61])
         assert output_shc[0].cnm.shape == (61, 61)
         assert output_shc[0].snm.shape == (61, 61)
 
-        output_shc = run_gauss_filter(input_shc, 300, 120)
+        output_shc = run_gauss_filter(input_shc=input_shc, radius_km=300, lmax=120, logger=self.logger)
         assert np.allclose(output_shc[0].cnm, output_ref_shc[0].cnm)
         assert np.allclose(output_shc[0].snm, output_ref_shc[0].snm)
         assert output_shc[0].cnm.shape == (max_deg_input + 1, max_deg_input + 1)
         assert output_shc[0].snm.shape == (max_deg_input + 1, max_deg_input + 1)
 
         with pytest.raises(ValueError):
-            run_gauss_filter(input_shc, -300, None)
+            run_gauss_filter(input_shc=input_shc, radius_km=-300, lmax=None, logger=self.logger)

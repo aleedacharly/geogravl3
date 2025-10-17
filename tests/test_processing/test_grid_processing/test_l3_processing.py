@@ -15,7 +15,7 @@ import os_l3_publication.io.readers as rd
 from os_l3_publication.config import load_configuration
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.datamodels.shc import SHObject
-from os_l3_publication.utils.utils import datetime_from_nc_time
+from os_l3_publication.utils.utils import datetime_from_nc_time, create_test_logger
 from ... import path_testdata, path_resources
 
 
@@ -25,6 +25,7 @@ class TestL3Processing:
     @classmethod
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
+        cls.logger = create_test_logger()
         print("Setting up TestL3Processing class")
         cls.root_path = "../../"
         if os.path.basename(os.getcwd()) == "tests":
@@ -80,13 +81,15 @@ class TestL3Processing:
                                          'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc')
         file_name_ice_mask = os.path.join(path_resources, 'masks', 'ice_mask.nc')
 
-        lo_mask = l3.prepare_land_ocean_masks(file_name_lo_mask)
+        lo_mask = l3.prepare_land_ocean_masks(logger=self.logger, file_land_ocean_mask=file_name_lo_mask)
         assert lo_mask.shape == (180, 360)
         assert lo_mask.grid[50, 90]  # land
         assert lo_mask.grid[90, 180] is np.False_  # ocean
         assert lo_mask.grid[175, 10]  # Antarctica
 
-        lo_mask, lo_mask_wo_ice = l3.prepare_land_ocean_masks(file_name_lo_mask, file_name_ice_mask)
+        lo_mask, lo_mask_wo_ice = l3.prepare_land_ocean_masks(logger=self.logger,
+                                                              file_land_ocean_mask=file_name_lo_mask,
+                                                              file_ice_mask=file_name_ice_mask)
         assert lo_mask.shape == (180, 360)
         assert lo_mask.grid[50, 90]  # land
         assert lo_mask.grid[90, 180] is np.False_  # ocean
@@ -133,16 +136,19 @@ class TestL3Processing:
     def test_im_processing(self):
 
         input_file = os.path.join(path_testdata, 'GRAVIS-2B_GFZOP_0603_NFIL_0004.sh.nc')
-        input_shc = rd.read_shnc_coeff_2_SHObject(input_file, 'SHM')
+        input_shc = rd.read_shnc_coeff_2_SHObject(filename=input_file, variable_name='SHM')
 
         ref_output_filename = os.path.join(path_testdata, 'GIS_grid.nc')
-        ref_output_nc = rd.read_nc(ref_output_filename)
+        ref_output_nc = rd.read_nc(file_name=ref_output_filename)
 
         # read sensitivity kernel
         filename_sens_kernel = os.path.join(path_resources, "Sensitivity_Kernels", "Eta_and_grid_information_GIS.nc")
         filenname_love = os.path.join(path_resources, "love", "Load_Love2_CF.dat")
-        load_love = rd.read_load_love_numbers(filenname_love)
-        output_ice, output_ice_std = l3.im_processing(input_shc, filename_sens_kernel, load_love)
+        load_love = rd.read_load_love_numbers(file_name=filenname_love)
+        output_ice, output_ice_std = l3.im_processing(shc=input_shc,
+                                                      file_name_sensitivity_kernel=filename_sens_kernel,
+                                                      love_numbers=load_love,
+                                                      logger=self.logger)
 
         assert np.allclose(ref_output_nc['dm']['value'], output_ice.grid, equal_nan=True)
         assert np.all(np.isnan(output_ice_std.grid[:, 6, 6]))

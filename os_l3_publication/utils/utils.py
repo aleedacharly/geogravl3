@@ -34,15 +34,6 @@ def get_constant(name: str):
         raise AttributeError(f"Constant '{name}' not found.")
 
 
-def print_constant(name: str):
-    """Print the global constants."""
-    if hasattr(constants, name):
-        value = getattr(constants, name)
-        print(f"{name} = {value}")
-    else:
-        print(f"constant '{name}' not found.")
-
-
 def create_logger(config_dict: Dict) -> logging.Logger:
     """
     Create and configure a logger based on the provided configuration.
@@ -60,9 +51,32 @@ def create_logger(config_dict: Dict) -> logging.Logger:
     logger = logging.getLogger(__name__)
     logger.handlers.clear()  # Avoid duplicate logs if this is called multiple times
 
+    os.makedirs(logging_dir, exist_ok=True)
     file_handler = logging.FileHandler(f"{logging_dir}/os_l3_logfile.log", mode="w")
     file_handler.setFormatter(log_formatter)
     logger.addHandler(file_handler)
+
+    console_handler = logging.StreamHandler(sys.stdout)
+    console_handler.setFormatter(log_formatter)
+    logger.addHandler(console_handler)
+
+    logger.setLevel(logging_level)
+
+    return logger
+
+
+def create_test_logger() -> logging.Logger:
+    """
+    Create and configure a logger.
+
+    Returns:
+        logging.Logger: Configured logger instance.
+    """
+    logging_level = logging.getLevelName("DEBUG")
+
+    log_formatter = logging.Formatter("[%(levelname)-5.5s]  %(message)s")
+    logger = logging.getLogger(__name__)
+    logger.handlers.clear()  # Avoid duplicate logs if this is called multiple times
 
     console_handler = logging.StreamHandler(sys.stdout)
     console_handler.setFormatter(log_formatter)

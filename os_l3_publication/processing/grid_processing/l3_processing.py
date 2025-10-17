@@ -4,6 +4,7 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """L3 functions for os_l3_publication package."""
+from logging import Logger
 from typing import Union, Tuple, Optional, List
 import numpy as np
 
@@ -16,9 +17,11 @@ from ...io.readers import read_mask, read_nc
 from ...datamodels.shc import SHObject
 
 
-def prepare_land_ocean_masks(file_land_ocean_mask: str,
-                             file_ice_mask: Optional[str] = None) \
-        -> Union[Grid2DObject, Tuple[Grid2DObject, Grid2DObject]]:
+def prepare_land_ocean_masks(logger: Logger,
+                             file_land_ocean_mask: str,
+                             file_ice_mask: Optional[str] = None
+                             ) \
+                             -> Union[Grid2DObject, Tuple[Grid2DObject, Grid2DObject]]:
     """
     Prepare land-ocean (and ice) mask.
 
@@ -26,6 +29,7 @@ def prepare_land_ocean_masks(file_land_ocean_mask: str,
 
     Parameters
     ----------
+    logger: Logger, logger object to log the error messages
     file_land_ocean_mask: str, file name from config file
     file_ice_mask: str, file name from config file
 
@@ -45,14 +49,15 @@ def prepare_land_ocean_masks(file_land_ocean_mask: str,
             return land_ocean_mask, no_ice_mask
         else:
             # Comment to do: Once the grid conversion is ready, this could be tried first
-            print(f"WARNING: {file_land_ocean_mask} and {file_ice_mask} do not have the same dimensions!"
-                  f" {file_ice_mask} is ignored")
+            logger.warning(f"WARNING: {file_land_ocean_mask} and {file_ice_mask} do not have the same dimensions!"
+                           f" {file_ice_mask} is ignored")
             return land_ocean_mask
     else:
         return land_ocean_mask
 
 
-def tws_processing(input_ewh_grid: Grid3DObject,
+def tws_processing(logger: Logger,
+                   input_ewh_grid: Grid3DObject,
                    file_land_ocean_mask: str,
                    domain: str,
                    list_earthquakes: List[str],
@@ -67,6 +72,7 @@ def tws_processing(input_ewh_grid: Grid3DObject,
 
     Parameters
     ----------
+    logger: Logger, logger object to log the error messages
     input_ewh_grid: Grid3DObject, filtered global ewh grid in the unit meter, [t x n x m]
     file_land_ocean_mask: str, path to file of land-mask [n x m] 1 for the land grid points, 0 everywhere else
     domain: either "all" - no land-mask applied, or "land" - land-mask applied
@@ -97,12 +103,12 @@ def tws_processing(input_ewh_grid: Grid3DObject,
 
     # estimate uncertainty in the form of ocean std
     masked_ewh_ocean = np.where(open_ocean_mask.grid, input_ewh_grid.grid, np.nan)
-    ewh_grid_ocean = Grid3DObject(masked_ewh_ocean,
-                                  input_ewh_grid.dates,
-                                  input_ewh_grid.lon, input_ewh_grid.lat)
+    ewh_grid_ocean = Grid3DObject(grid=masked_ewh_ocean,
+                                  dates=input_ewh_grid.dates,
+                                  lon=input_ewh_grid.lon, lat=input_ewh_grid.lat)
 
     cfg = FitConfig(include_mean=False, trend=True, annual=True, semiannual=True)
-    ewh_grid_ocean_reduced_dict = apply_harmonic_components_grid(ewh_grid_ocean, components=cfg)
+    ewh_grid_ocean_reduced_dict = apply_harmonic_components_grid(logger=logger, grid3d=ewh_grid_ocean, components=cfg)
     ewh_grid_ocean_reduced = ewh_grid_ocean_reduced_dict['output'].grid
     std_per_timestep = np.nanstd(ewh_grid_ocean_reduced, axis=(1, 2))
     std_tws = np.broadcast_to(std_per_timestep[:, np.newaxis, np.newaxis], input_ewh_grid.shape)
@@ -212,7 +218,8 @@ def obp_processing(input_ewh_grid: Grid3DObject,
     return sle_grid, sle_std_grid, residual_obp_grid, residual_obp_std_grid
 
 
-def im_processing(shc: list[SHObject],
+def im_processing(logger: Logger,
+                  shc: list[SHObject],
                   file_name_sensitivity_kernel: str,
                   love_numbers: dict) -> Tuple[Grid3DIceObject, Grid3DIceObject]:
     """
@@ -220,16 +227,18 @@ def im_processing(shc: list[SHObject],
 
     Parameters
     ----------
+    logger (Logger): logger object
     shc (list[SHObjects]): list SHObjects
     file_name_sensitivity_kernel (str): name to sensitivity kernel file
     love_numbers (dict): dictionary containing load love numbers
+
 
     Returns
     -------
     Grid3DIceObject of im results
     """
     # read sensitivity kernel
-    sensitivity_kernel_nc = read_nc(file_name_sensitivity_kernel)
+    sensitivity_kernel_nc = read_nc(file_name=file_name_sensitivity_kernel)
     sens_kernel = sensitivity_kernel_nc['Eta']['value']
 
     # Check for max degrees of coefficients and sensitivity kernel
@@ -238,9 +247,9 @@ def im_processing(shc: list[SHObject],
     if n_max < n_max_sens_kernel:  # Reduce max degree of sensitivity kernels
         sens_kernel = sens_kernel[sensitivity_kernel_nc['degrees'] <= n_max, :]
     elif n_max > n_max_sens_kernel:
-        print(""f'WARNING: maximum degree of data {n_max} is larger than maximum degree {n_max_sens_kernel} of '
-              f'sensitivity kernels! Reduced to  {n_max_sens_kernel}')
-        shc_reduced = reduce_max_degree_SHObject(shc, n_max_sens_kernel)
+        logger.warning(""f'WARNING: maximum degree of data {n_max} is larger than maximum degree {n_max_sens_kernel} '
+                       f'of sensitivity kernels! Reduced to  {n_max_sens_kernel}')
+        shc_reduced = reduce_max_degree_SHObject(shc=shc, n_max=n_max_sens_kernel)
         shc = shc_reduced
         n_max = n_max_sens_kernel
 
@@ -254,25 +263,31 @@ def im_processing(shc: list[SHObject],
                                          s.snm * factor_smd[:, None])
                                 for s in shc]
 
-    vectorized_shc = reformat_shc(shc_surface_mass_density)
+    vectorized_shc = reformat_shc(shc=shc_surface_mass_density)
 
     # Apply sensitivity kernel
     im_mass_vectorized = (4 * np.pi * r ** 2) * sens_kernel.T @ vectorized_shc
 
     # reformat to grid
     dates = np.array([s.date for s in shc])
-    im_grid_object = reformat_im_grid(im_mass_vectorized, sensitivity_kernel_nc["Mask_masconnumbers"]['value'],
-                                      sensitivity_kernel_nc["area"]['value'], dates,
-                                      sensitivity_kernel_nc["x"]['value'],
-                                      sensitivity_kernel_nc["y"]['value'],
-                                      sensitivity_kernel_nc["lon"]['value'],
-                                      sensitivity_kernel_nc["lat"]['value'],
-                                      sensitivity_kernel_nc["crs"]['attributes'])
+    im_grid_object = reformat_im_grid(im=im_mass_vectorized,
+                                      mask_grid_number=sensitivity_kernel_nc["Mask_masconnumbers"]['value'],
+                                      area=sensitivity_kernel_nc["area"]['value'],
+                                      dates=dates,
+                                      x=sensitivity_kernel_nc["x"]['value'],
+                                      y=sensitivity_kernel_nc["y"]['value'],
+                                      lon=sensitivity_kernel_nc["lon"]['value'],
+                                      lat=sensitivity_kernel_nc["lat"]['value'],
+                                      projection=sensitivity_kernel_nc["crs"]['attributes'])
     # estimate uncertainty
     cfg = FitConfig(include_mean=True, trend=True, annual=True, semiannual=True, quadratic=True,
                     period161_cos=True, period161_sin=True)
-    im_grid_object_deterministic_reduced = apply_harmonic_components_grid(im_grid_object, components=cfg)['output']
-    im_grid_object_gauss_smoothed = gaussian_filter_grid(im_grid_object_deterministic_reduced, sigma=0.25, cutdist=0.75)
+    im_grid_object_deterministic_reduced = apply_harmonic_components_grid(logger=logger,
+                                                                          grid3d=im_grid_object,
+                                                                          components=cfg)['output']
+    im_grid_object_gauss_smoothed = gaussian_filter_grid(grid3d=im_grid_object_deterministic_reduced,
+                                                         sigma=0.25,
+                                                         cutdist=0.75)
 
     im_grid_gauss_smoothed = im_grid_object_gauss_smoothed.grid
     im_grid_std_per_grid = np.std(im_grid_gauss_smoothed, axis=0)
