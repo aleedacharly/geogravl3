@@ -15,7 +15,7 @@ import os_l3_publication.io.readers as rd
 from os_l3_publication.config import load_configuration
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.datamodels.shc import SHObject
-from os_l3_publication.utils.utils import datetime_from_nc_time, create_test_logger
+from os_l3_publication.utils.utils import datetime_from_nc_time, create_test_logger, get_eq_filenames
 from ... import path_testdata, path_resources
 
 
@@ -40,8 +40,7 @@ class TestL3Processing:
         cls.sample_lo_mask = rd.read_mask(cls.lo_file)
         cls.li_file = str(cls.configuration["optional_settings"]["land_ice_mask"])
         cls.sample_li_mask = rd.read_mask(cls.li_file)
-        cls.oo_file = str(cls.configuration["optional_settings"]["open_ocean_mask"])
-        cls.sample_oo_mask = rd.read_mask(cls.oo_file)
+        cls.sample_eq = ['2010']
 
     @classmethod
     def teardown_class(cls):
@@ -107,10 +106,14 @@ class TestL3Processing:
                                                               input_data['time']['attributes']),
                                   lon=input_data['lon']['value'],
                                   lat=input_data['lat']['value'])
+        list_earthquakes_filenames = get_eq_filenames(self.sample_eq)
 
-        land_ocean_mask, no_ice_mask = l3.prepare_land_ocean_masks(self.lo_file, self.li_file)
-        tws, tws_std = l3.tws_processing(input_grid, no_ice_mask,
-                                         self.sample_oo_mask, domain='land')
+        tws, tws_std = l3.tws_processing(logger=self.logger,
+                                         input_ewh_grid=input_grid,
+                                         file_land_ocean_mask=self.lo_file,
+                                         file_ice_mask=self.li_file,
+                                         list_earthquakes=list_earthquakes_filenames,
+                                         domain='land')
 
         reference_data = rd.read_nc(os.path.join(path_testdata, "twsa.nc"))
         tws_ref = reference_data['tws']['value']
@@ -154,5 +157,3 @@ class TestL3Processing:
         assert np.all(np.isnan(output_ice_std.grid[:, 6, 6]))
         assert np.all(output_ice_std.grid[:, 16, 16] == output_ice_std.grid[0, 16, 16])
 
-    # def test_tws_processing(self):
-    #     assert False

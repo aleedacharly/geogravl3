@@ -370,12 +370,13 @@ def standardize_lat_lon_grid(
     raise TypeError("grid must be Grid2DObject, Grid3DObject, or None")
 
 
-def land_ocean_mask_buffer(lo_mask: Grid2DObject, buffer: float) -> Grid2DObject:
+def land_ocean_mask_buffer(logger: logging.Logger, lo_mask: Grid2DObject, buffer: float) -> Grid2DObject:
     """
     Produce buffered land-ocean mask.
 
     Parameters
     ----------
+    logger: Logger, logger object to log the error messages
     lo_mask (Grid2DObject): Mask of the land (1 or True) and ocean (0 or False)
     buffer (float): Buffer (in km) around the coast, >=0
 
@@ -386,7 +387,9 @@ def land_ocean_mask_buffer(lo_mask: Grid2DObject, buffer: float) -> Grid2DObject
 
     """
     if buffer < 0:
-        raise ValueError(f'Buffer set to {buffer}, but needs to be >=0.')
+        message = f'Buffer set to {buffer}, but needs to be >=0.'
+        logger.error(message)
+        raise ValueError(message)
 
     # --- Prepare coordinate mesh ---
     lon2d, lat2d = np.meshgrid(lo_mask.lon, lo_mask.lat)
@@ -430,6 +433,7 @@ def land_ocean_mask_buffer(lo_mask: Grid2DObject, buffer: float) -> Grid2DObject
 
     return lo_masked_buffered
 
+
 def get_eq_filenames(eq_years: List[str]) -> List[str]:
     """
     Return the filenames for the earthquakes specified by their year.
@@ -439,6 +443,8 @@ def get_eq_filenames(eq_years: List[str]) -> List[str]:
     eq_years (List[str]): List collection the years of the earthquakes
 
     """
+    if eq_years is None:
+        return []
     folder_resources_eq = os.path.join(path_resources, 'earthquakes')
     year_to_filename = {'2004': os.path.join(folder_resources_eq, 'Sumatra-Andaman_2004.dat'),
                         '2010': os.path.join(folder_resources_eq, 'Maule-Chile_2010.dat'),
