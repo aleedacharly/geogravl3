@@ -13,7 +13,6 @@ import pytest
 import logging
 from os_l3_publication.config.json_config import load_json_configuration
 from os_l3_publication.io.readers import read_mask
-from os_l3_publication.utils.utils import get_constant, print_constant, datetime_to_date_float, \
 from os_l3_publication.utils.utils import get_constant, datetime_to_date_float, \
     date_float_to_datetime, standardize_lat_lon_grid, datetime_from_nc_time, create_logger, ellipsoid_radius, \
     dates_to_days_since_ref, land_ocean_mask_buffer, get_eq_filenames, create_test_logger
@@ -330,19 +329,21 @@ class TestUtils:
         Test the mask_buffer
         Assert the correct ValueError raising
         Assert that buffer=0 returns input mask
-        Assert that with buffer of 250km the black sea is closed
+        Assert that with buffer of 250km the Black Sea is closed
         """
         lo_mask_file = os.path.join(path_resources, "masks",
                                     "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc")
         lo_mask = read_mask(lo_mask_file)
 
         with pytest.raises(ValueError):
-            land_ocean_mask_buffer(lo_mask.copy(), -100)
+            land_ocean_mask_buffer(logger=create_test_logger(), lo_mask=lo_mask.copy(), buffer=-100)
 
-        lo_mask_buffer0 = land_ocean_mask_buffer(lo_mask.copy(), 0)
+        lo_mask_buffer0 = land_ocean_mask_buffer(logger=create_test_logger(),
+                                                 lo_mask=lo_mask.copy(), buffer=0)
         assert np.allclose(lo_mask.grid, lo_mask_buffer0.grid)
 
-        lo_mask_buffer250 = land_ocean_mask_buffer(lo_mask.copy(), 250)
+        lo_mask_buffer250 = land_ocean_mask_buffer(logger=create_test_logger(),
+                                                   lo_mask=lo_mask.copy(), buffer=250)
         mask_black_sea = lo_mask_buffer250.grid[40:51, 27:42]
         assert np.all(mask_black_sea)
         assert ~np.all(lo_mask.grid[40:51, 27:42])
@@ -363,4 +364,6 @@ class TestUtils:
         assert eq_filenames[1] == os.path.join(path_resources, 'earthquakes', 'Maule-Chile_2010.dat')
         assert eq_filenames[2] == os.path.join(path_resources, 'earthquakes', 'Tohoku-Oki_2011.dat')
 
-
+        eq_years = None
+        eq_filenames = get_eq_filenames(eq_years=eq_years)
+        assert len(eq_filenames) == 0

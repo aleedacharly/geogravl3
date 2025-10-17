@@ -86,13 +86,18 @@ def tws_processing(logger: Logger,
     """
     # Prepare land_ocean_ice masks
     if file_ice_mask is not None:
-        lo_mask_all, lo_mask = prepare_land_ocean_masks(file_land_ocean_mask,
-                                                        file_ice_mask)
-        open_ocean_mask = land_ocean_mask_buffer(lo_mask_all, buffer=1000)
+        lo_mask_all, lo_mask = prepare_land_ocean_masks(logger=logger,
+                                                        file_land_ocean_mask=file_land_ocean_mask,
+                                                        file_ice_mask=file_ice_mask)
+        open_ocean_mask = land_ocean_mask_buffer(logger=logger,
+                                                 lo_mask=lo_mask_all,
+                                                 buffer=1000)
         open_ocean_mask.grid = ~open_ocean_mask.grid
     else:
-        lo_mask = prepare_land_ocean_masks(file_land_ocean_mask)
-        open_ocean_mask = land_ocean_mask_buffer(lo_mask, buffer=1000)
+        lo_mask = prepare_land_ocean_masks(logger=logger, file_land_ocean_mask=file_land_ocean_mask)
+        open_ocean_mask = land_ocean_mask_buffer(logger=logger,
+                                                 lo_mask=lo_mask,
+                                                 buffer=1000)
         open_ocean_mask.grid = ~open_ocean_mask.grid
 
     # Removal of earthquakes
@@ -132,7 +137,8 @@ def tws_processing(logger: Logger,
     return tws, std_tws_grid
 
 
-def obp_processing(input_ewh_grid: Grid3DObject,
+def obp_processing(logger: Logger,
+                   input_ewh_grid: Grid3DObject,
                    file_land_ocean_mask: str,
                    love_numbers: dict,
                    list_earthquakes: List[str]) \
@@ -149,6 +155,7 @@ def obp_processing(input_ewh_grid: Grid3DObject,
 
     Parameters
     ----------
+    logger: Logger, logger object to log the error messages
     input_ewh_grid: Grid3DObject, filtered global ewh grid in the unit meter, [t x n x m]
     file_land_ocean_mask: str, path to file of land-mask [n x m] 1 for the land grid points, 0 everywhere else
     love_numbers: dict, Dictionary of Love number series, where 'k', 'h', and 'l' corresponds to the
@@ -164,7 +171,7 @@ def obp_processing(input_ewh_grid: Grid3DObject,
 
     """
     # read land_ocean_mask
-    lo_mask = prepare_land_ocean_masks(file_land_ocean_mask)
+    lo_mask = prepare_land_ocean_masks(logger=logger, file_land_ocean_mask=file_land_ocean_mask)
 
     # factor m -> hPa
     water_density = get_constant('water_density')
@@ -175,7 +182,8 @@ def obp_processing(input_ewh_grid: Grid3DObject,
     sle_in = input_ewh_grid.copy()
     sle_in.grid = sle_in.grid * lo_mask.grid
 
-    sle_grid = calc_sle(sle_in,
+    sle_grid = calc_sle(logger=logger,
+                        grid_ocean=sle_in,
                         n_iterations=2,
                         n_max=180,
                         love_numbers=love_numbers,

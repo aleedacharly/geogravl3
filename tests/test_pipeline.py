@@ -72,7 +72,7 @@ class Test_Pipeline:
     def test_run_pipeline(self):
         """Test the entire pipeline."""
         config = load_json_configuration(path=os.path.join(path_testdata, 'default_config.json'))
-
+        config['optional_settings']['earthquake'] = None
         with TemporaryDirectory() as td:
             config['default_settings']['output_folder'] = td
             run_pipeline(config_dict=config)

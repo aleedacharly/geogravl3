@@ -3,6 +3,8 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Module to solve the sea level equation."""
 import copy
+from logging import Logger
+
 import numpy as np
 import datetime as dt
 
@@ -13,20 +15,21 @@ from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_syn
 from os_l3_publication.utils.utils import get_constant, ellipsoid_radius
 
 
-def calc_sle(
-        grid_ocean: Grid3DObject,
-        *,
-        n_iterations: int = 2,
-        n_max: int = 180,
-        love_numbers: dict,
-        rotational_feedback: bool = False,
-        only_ocean: bool = False,
-        lo_mask: Grid2DObject) -> Grid3DObject:
+def calc_sle(logger: Logger,
+             grid_ocean: Grid3DObject,
+             *,
+             n_iterations: int = 2,
+             n_max: int = 180,
+             love_numbers: dict,
+             rotational_feedback: bool = False,
+             only_ocean: bool = False,
+             lo_mask: Grid2DObject) -> Grid3DObject:
     """
     Calculate Sea-Level Pattern for Surface Load on grid.
 
     Parameters
     ----------
+    logger: Logger, logger object to log the error messages
     grid_ocean (Grid3DObject): grid storing the ocean mass
     n_iterations (int): Number of iterations, positive int, default=2
     n_max (int): maximum degree and order for SHA and SHS, positive int, default 180
@@ -53,13 +56,15 @@ def calc_sle(
 
     # --- Rotational feedback correction ---
     rotational_corr_cnm, rotational_corr_snm = _init_rotational_correction(
-        rotational_feedback, n_max, k_lovenumber)
+        rotational_feedback=rotational_feedback,
+        n_max=n_max,
+        k_love=k_lovenumber)
 
     # compute the area of the oceans
     ocean_area = global_weighted_sum(lo_mask, ellips_radius)
 
     # transform to shc for initial values
-    initial_shc = sh_analysis(copy.deepcopy(grid_ocean), love_numbers=love_numbers, n_max=n_max)
+    initial_shc = sh_analysis(logger=logger, grid=copy.deepcopy(grid_ocean), love_numbers=love_numbers, n_max=n_max)
 
     # loop over all time steps
     grid_sea_level_pattern_out = Grid3DObject(grid=np.zeros(grid_ocean.shape),
@@ -68,32 +73,32 @@ def calc_sle(
                                               lat=grid_ocean.lat)
     for t in range(grid_ocean.ntime - 1):
         grid_ocean_t = grid_ocean.to_Grid2DObject(t)
-        grid_sle_t = _compute_single_timestep(
-            grid_ocean_t,
-            lo_mask,
-            ellips_radius,
-            love_numbers,
-            rotational_corr_cnm,
-            rotational_corr_snm,
-            n_max,
-            n_iterations,
-            ocean_area,
-            initial_shc[t],
-            only_ocean)
+        grid_sle_t = _compute_single_timestep(logger=logger,
+                                              grid_ocean_timestep=grid_ocean_t,
+                                              lo_mask=lo_mask,
+                                              ellips_radius=ellips_radius,
+                                              love_numbers=love_numbers,
+                                              rotational_corr_cnm=rotational_corr_cnm,
+                                              rotational_corr_snm=rotational_corr_snm,
+                                              n_max=n_max,
+                                              n_iterations=n_iterations,
+                                              ocean_area=ocean_area,
+                                              initial_shc=initial_shc[t],
+                                              only_ocean=only_ocean)
 
         grid_sea_level_pattern_out.grid[t, :, :] = grid_sle_t
     return grid_sea_level_pattern_out
 
 
-def _compute_single_timestep(
-        grid_ocean_timestep: Grid2DObject,
-        lo_mask: Grid2DObject,
-        ellips_radius: float,
-        love_numbers: dict,
-        rotational_corr_cnm: np.ndarray,
-        rotational_corr_snm: np.ndarray,
-        n_max: int, n_iterations: int, ocean_area: float,
-        initial_shc: SHObject, only_ocean: bool) -> np.ndarray:
+def _compute_single_timestep(logger: Logger,
+                             grid_ocean_timestep: Grid2DObject,
+                             lo_mask: Grid2DObject,
+                             ellips_radius: float,
+                             love_numbers: dict,
+                             rotational_corr_cnm: np.ndarray,
+                             rotational_corr_snm: np.ndarray,
+                             n_max: int, n_iterations: int, ocean_area: float,
+                             initial_shc: SHObject, only_ocean: bool) -> np.ndarray:
     """Compute sea level pattern for one time step.
 
     Parameters
@@ -158,9 +163,10 @@ def _compute_single_timestep(
         grid_crust_ocean[:, :] = 0
         if iteration > 0:
             # grid_height_ocean -> shc for equation 11
-            height_ocean_shc = sh_analysis(Grid3DObject(grid=grid_height_ocean[None, :, :],
-                                                        dates=np.array([dt.date(2000, 1, 1)]),
-                                                        lon=grid_ocean_timestep.lon, lat=grid_ocean_timestep.lat),
+            height_ocean_shc = sh_analysis(logger=logger,
+                                           grid=Grid3DObject(grid=grid_height_ocean[None, :, :],
+                                                             dates=np.array([dt.date(2000, 1, 1)]),
+                                                             lon=grid_ocean_timestep.lon, lat=grid_ocean_timestep.lat),
                                            love_numbers=love_numbers, n_max=n_max)
 
             # equation 11: relative sea-level (sea-level equation)

@@ -59,7 +59,6 @@ def sh_analysis(
     if n_max is None:
         n_max = 90
     if n_max <= 0:
-
         logger.error(message)
         raise ValueError(message)
     if not isinstance(n_max, int):

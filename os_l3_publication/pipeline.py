@@ -183,7 +183,7 @@ def run_pipeline(*, config_dict: dict):
     if any(domain in land
            for domain in config_dict["optional_settings"]["domain"]
            for land in ["all", "land"]):
-        list_earthquakes_filenames = get_eq_filenames(config_dict["optional_settings"])
+        list_earthquakes_filenames = get_eq_filenames(config_dict["optional_settings"]["earthquake"])
         if 'land' in config_dict["optional_settings"]["domain"]:
 
             for r in results:
