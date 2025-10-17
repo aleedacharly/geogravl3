@@ -19,16 +19,16 @@ from .ddk_filter import filt_ddk
 from .gaussian_filter import filt_gaussian
 
 
-def run_filter(filter_name: str, input_shc: List[SHObject], lmax: int, logger: Logger) -> List[SHObject]:
+def run_filter(logger: Logger, filter_name: str, input_shc: List[SHObject], lmax: int) -> List[SHObject]:
     """
     Run the filter given in filter_name to a list of SHObjects.
 
     Parameters
     ----------
+    logger (Logger): logger object
     filter_name (str): name of the filter
     input_shc (List[SHObject]): List of the SHObjects to be filtered
     lmax (int=None): Maximum degree and order of  the filter, if None, max Degree of input is used
-    logger (Logger): logger object
 
     Returns
     -------
@@ -53,15 +53,15 @@ def run_filter(filter_name: str, input_shc: List[SHObject], lmax: int, logger: L
     return filtered_output_shc
 
 
-def run_gauss_filter(input_shc: List[SHObject], radius_km: float, logger: Logger, lmax: int = None) -> List[SHObject]:
+def run_gauss_filter(logger: Logger, input_shc: List[SHObject], radius_km: float, lmax: int = None) -> List[SHObject]:
     """
     Run the Gaussian filter on list of SHObjects.
 
     Parameters
     ----------
+    logger (Logger): logger object
     input_shc (List[SHObject]): List of the SHObjects to be filtered
     radius_km (float): Positive float of the filter width
-    logger (Logger): logger object
     lmax (int=None): Maximum degree and order of  the filter, if None, max Degree of input is used
 
     Returns
@@ -99,16 +99,16 @@ def run_gauss_filter(input_shc: List[SHObject], radius_km: float, logger: Logger
     return filtered_output_shc
 
 
-def run_ddk_filter(input_shc: List[SHObject], ddk_name: str, lmax: int, logger: Logger) -> List[SHObject]:
+def run_ddk_filter(logger: Logger, input_shc: List[SHObject], ddk_name: str, lmax: int) -> List[SHObject]:
     """
     Run the DDK filter on list of SHObjects.
 
     Parameters
     ----------
+    logger (Logger): logger object
     input_shc (List[SHObject]): List of the SHObjects to be filtered
     ddk_name (float): Name of the DDK filter to be used. Possible names DDK[1-8]
     lmax (int=None): Maximum degree and order of  the filter, if None, max Degree of input is used
-    logger (Logger): logger object
 
     Returns
     -------
