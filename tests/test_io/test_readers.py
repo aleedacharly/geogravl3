@@ -13,6 +13,7 @@ import json
 
 from os_l3_publication.datamodels.shc import SHObject
 import os_l3_publication.io.readers as rd
+from os_l3_publication.utils.utils import create_test_logger
 from .. import path_testdata, path_resources
 from os_l3_publication.io.readers import read_region_geojson, read_ice_basins_from_kernel
 
@@ -24,6 +25,7 @@ class TestReaders:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestReaders class")
+        cls.logger = create_test_logger()
 
     @classmethod
     def teardown_class(cls):
@@ -52,7 +54,7 @@ class TestReaders:
         """
         folder_name = os.path.join(path_testdata, 'GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered')
 
-        sh_objects = rd.read_folder_gfc(folder_name)
+        sh_objects = rd.read_folder_gfc(logger=self.logger, file_list=folder_name)
         assert len(sh_objects) == 70
         assert sh_objects[0].date == dt.datetime(2018, 6, 15, 12, 0)
         assert sh_objects[0].cnm.shape == (97, 97)
@@ -78,19 +80,19 @@ class TestReaders:
         folder_name = os.path.join(path_testdata, 'GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered')
         file_name = os.path.join(folder_name, "GSM-2_2018152-2018181_GRFO_GFZOP_BB01_0601.gfc")
 
-        sh_object = rd.read_gfc(file_name)
+        sh_object = rd.read_gfc(file_name=file_name)
         assert isinstance(sh_object, SHObject)
         assert sh_object.date == dt.datetime(2018, 6, 15, 12, 0)
         assert sh_object.cnm.shape == (97, 97)
         assert sh_object.snm.shape == (97, 97)
         assert sh_object.cnm[1, 0] == sh_object.snm[1, 0]
 
-        sh_object = rd.read_gfc(file_name, max_degree=60)
+        sh_object = rd.read_gfc(file_name=file_name, max_degree=60)
         assert sh_object.cnm.shape == (61, 61)
         assert sh_object.snm.shape == (61, 61)
 
         file_name = os.path.join(path_resources, 'gia', 'ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc')
-        sh_object = rd.read_gfc(file_name, max_degree=None)
+        sh_object = rd.read_gfc(file_name=file_name, max_degree=None)
         assert isinstance(sh_object, SHObject)
         assert sh_object.date == dt.datetime(2010, 1, 1, 0, 0)
         assert sh_object.cnm.shape == (257, 257)
@@ -314,7 +316,7 @@ class TestReaders:
         - cnm and snm are stored correctly
         """
         testfile = os.path.join(path_testdata, 'ICE-6G_D-STOKES_GraceApprox.sh.nc')
-        gia_SHObject = rd.read_shnc_coeff_2_SHObject(testfile, 'GIA')[0]
+        gia_SHObject = rd.read_shnc_coeff_2_SHObject(filename=testfile, variable_name='GIA')[0]
         assert gia_SHObject.date == dt.date(2000, 1, 1)
         assert gia_SHObject.cnm[0, 0] == 0
         assert gia_SHObject.cnm[5, 20] == 0
