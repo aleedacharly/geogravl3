@@ -92,7 +92,6 @@ def sh_analysis(
     polynomials = legendre(lmax=n_max, lat_rows=grid.nlat, sin_lat=sinj)
 
     # loop over time
-    logger.info('Do SH Analysis ....')
     list_cnm_snm = []
     for t in range(grid.ntime):
         grid_t = grid.grid[t, :, :] * area / area_globe
