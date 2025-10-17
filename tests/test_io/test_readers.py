@@ -52,7 +52,7 @@ class TestReaders:
         """
         folder_name = os.path.join(path_testdata, 'GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered')
 
-        sh_objects = rd.read_folder_gfc(folder_name, self.logger)
+        sh_objects = rd.read_folder_gfc(logger=self.logger, file_list=folder_name)
         assert len(sh_objects) == 70
         assert sh_objects[0].date == dt.datetime(2018, 6, 15, 12, 0)
         assert sh_objects[0].cnm.shape == (97, 97)
