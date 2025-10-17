@@ -79,6 +79,7 @@ def run_pipeline(*, config_dict: dict):
         or initializing the logging pipeline, an exception is raised that includes
         details of the underlying issue.
     """
+    logger = None
     try:
         config_dict = Config(**config_dict).model_dump(by_alias=True)
 
@@ -86,7 +87,10 @@ def run_pipeline(*, config_dict: dict):
 
         logger.info(f"Starting os l3 pipeline with the following configuration: {config_dict}")
     except Exception as e:
-        raise Exception(f"Failed to start os l3 pipeline => {e}") from e
+        message = f"Failed to start os l3 pipeline => {e}"
+        if logger is not None:
+            logger.error(message)
+        raise Exception(message) from e
 
     # Check the config for its consistency
     check_configuration(config_dict=config_dict, logger=logger)
