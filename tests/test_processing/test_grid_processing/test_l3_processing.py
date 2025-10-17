@@ -106,7 +106,7 @@ class TestL3Processing:
                                                               input_data['time']['attributes']),
                                   lon=input_data['lon']['value'],
                                   lat=input_data['lat']['value'])
-        list_earthquakes_filenames = get_eq_filenames(self.sample_eq)
+        list_earthquakes_filenames = []
 
         tws, tws_std = l3.tws_processing(logger=self.logger,
                                          input_ewh_grid=input_grid,

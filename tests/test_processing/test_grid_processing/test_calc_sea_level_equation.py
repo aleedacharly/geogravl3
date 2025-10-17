@@ -15,7 +15,7 @@ import pytest
 from os_l3_publication.config import load_configuration
 from os_l3_publication.datamodels.grids import Grid2DObject, Grid3DObject
 from os_l3_publication.io.readers import read_load_love_numbers, read_mask, read_nc
-from os_l3_publication.utils.utils import get_constant
+from os_l3_publication.utils.utils import get_constant, create_test_logger
 from os_l3_publication.processing.grid_processing.calc_sea_level_equation import global_weighted_sum, calc_sle, \
     _init_rotational_correction
 from tests import path_testdata
@@ -33,7 +33,7 @@ class TestCalcSLE:
         cls.root_path = "../../"
         if os.path.basename(os.getcwd()) == "tests":
             cls.root_path = "../../../"
-
+        cls.logger = create_test_logger()
         cls.config_file = os.path.join(path_testdata, "default_config.json")
         cls.configuration = load_configuration(path_config=cls.config_file)
 
@@ -138,13 +138,15 @@ class TestCalcSLE:
         ocean_mask = copy.copy(self.sample_lo_mask)
 
         with pytest.raises(ValueError):
-            calc_sle(grid_sle_input, n_iterations=-1,
+            calc_sle(logger=self.logger,
+                     grid_ocean=grid_sle_input, n_iterations=-1,
                      n_max=60,
                      love_numbers=self.sample_love_numbers,
                      rotational_feedback=True,
                      lo_mask=ocean_mask)
         with pytest.raises(ValueError):
-            calc_sle(grid_sle_input, n_iterations=2,
+            calc_sle(logger=self.logger,
+                     grid_ocean=grid_sle_input, n_iterations=2,
                      n_max=-2,
                      love_numbers=self.sample_love_numbers,
                      rotational_feedback=True,
