@@ -288,6 +288,10 @@ def read_load_love_numbers(file_name: str) -> dict:
         for line in lines:
             # Extract columns based on the format description
             parts = line.split()
+            if len(parts) < 4:
+                message = (f"Load love numbers file {file_name} contain less then 4 columns. "
+                           f"Required columns are degree, h, l, and k")
+                raise ValueError(message)
             degree.append(int(parts[0]))  # (Column 1)
             h.append(np.float64(parts[1].replace("D", "E")))  # (Column 2)
             var_l.append(np.float64(parts[2].replace("D", "E")))  # (Column 3)

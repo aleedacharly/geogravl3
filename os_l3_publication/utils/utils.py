@@ -450,3 +450,25 @@ def get_eq_filenames(eq_years: List[str]) -> List[str]:
                         '2010': os.path.join(folder_resources_eq, 'Maule-Chile_2010.dat'),
                         '2011': os.path.join(folder_resources_eq, 'Tohoku-Oki_2011.dat')}
     return [year_to_filename[year] for year in eq_years]
+
+
+
+def global_weighted_sum(grid: Grid2DObject,
+                        radius: float = None) -> float:
+    """
+    Compute the global area weighted sum of input grid.
+
+    Parameters
+    ----------
+    grid (Grid2DObject: Grid which is summed up weighted by area
+    radius (float): Reference radius to use with the area function. Default set to earths_radius from constants
+
+    Returns
+    -------
+    weighted sum (float)
+    """
+    if radius is None:
+        radius = get_constant('earths_radius_iers')
+    area = grid.get_grid_area(radius)
+    weighted_sum = np.nansum(area * grid.grid)
+    return weighted_sum

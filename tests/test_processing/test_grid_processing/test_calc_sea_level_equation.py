@@ -56,43 +56,48 @@ class TestCalcSLE:
     def teardown_method(self, method):
         """Run after each test method to clean up."""
         print(f"Tearing down {method.__name__}")
+
     # tests commented out until we know how to test the functions without usable other data
-    # def test_calc_sle(self):
-    #     import matplotlib.pyplot as plt
-    #     def _plot_grids(grid1, grid2):
-    #         plt.figure()
-    #         plt.subplot(1, 3, 1)
-    #         plt.imshow(grid1, vmin=-0.015, vmax=0.03)
-    #         plt.colorbar(orientation='horizontal')
-    #         plt.title('my processing')
-    #         plt.subplot(1, 3, 2)
-    #         plt.imshow(grid2, vmin=-0.015, vmax=0.03)
-    #         plt.colorbar(orientation='horizontal')
-    #         plt.title('reference')
-    #         plt.subplot(1, 3, 3)
-    #         plt.imshow(grid1 - grid2)
-    #         plt.colorbar(orientation='horizontal')
-    #         plt.title('my processing - reference')
-    #         return None
-    #
-    #     input_data = read_nc(os.path.join(path_testdata, "sle_in.nc"))
-    #     grid_sle_input = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
-    #                                   dates=np.array([dt.date(2010, 1, 15), dt.date(2010, 2, 15)]),
-    #                                   lon=input_data['lon']['value'],
-    #                                   lat=input_data['lat']['value'])
-    #     ocean_mask = copy.copy(self.sample_lo_mask)
-    #     # ocean_mask.grid = ~ocean_mask.grid
-    #
-    #     # rotational feedback no, only ocean no:
-    #     grid_sle = calc_sle(grid_sle_input, n_iterations=2,
-    #                                             n_max=180,
-    #                                             love_numbers=self.sample_love_numbers,
-    #                                             rotational_feedback=False,
-    #                                             only_ocean=False,
-    #                                             lo_mask=ocean_mask)
-    #     ref_data = read_nc(os.path.join(path_testdata, "sleout.nc"))
-    #     grid_sle_ref = ref_data['SLE']['value']
-    #     _plot_grids(grid_sle.grid[0], grid_sle_ref[0])
+    def test_calc_sle(self):
+        # import matplotlib.pyplot as plt
+        # def _plot_grids(grid1, grid2):
+        #     plt.figure()
+        #     plt.subplot(1, 3, 1)
+        #     plt.imshow(grid1, vmin=-0.015, vmax=0.03)
+        #     plt.colorbar(orientation='horizontal')
+        #     plt.title('my processing')
+        #     plt.subplot(1, 3, 2)
+        #     plt.imshow(grid2, vmin=-0.015, vmax=0.03)
+        #     plt.colorbar(orientation='horizontal')
+        #     plt.title('reference')
+        #     plt.subplot(1, 3, 3)
+        #     plt.imshow(grid1 - grid2)
+        #     plt.colorbar(orientation='horizontal')
+        #     plt.title('my processing - reference')
+        #     return None
+
+        input_data = read_nc(os.path.join(path_testdata, "sle_in.nc"))
+        grid_sle_input = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
+                                      dates=np.array([dt.date(2010, 1, 15), dt.date(2010, 2, 15)]),
+                                      lon=input_data['lon']['value'],
+                                      lat=input_data['lat']['value'])
+        ocean_mask = copy.copy(self.sample_lo_mask)
+        # ocean_mask.grid = ~ocean_mask.grid
+
+        # rotational feedback no, only ocean no:
+        grid_sle = calc_sle(logger=self.logger,
+                            ewh_grid=grid_sle_input,
+                            n_iterations=2,
+                            n_max=180,
+                            love_numbers=self.sample_love_numbers,
+                            rotational_feedback=False,
+                            only_ocean=False,
+                            lo_mask=ocean_mask)
+
+        ref_data = read_nc(os.path.join(path_testdata, "sleout.nc"))
+        grid_sle_ref = ref_data['SLE']['value']
+        # _plot_grids(grid_sle.grid[0], grid_sle_ref[0])
+        # plt.show()
     #
     #     # rotational feedback yes, only ocean yes:
     #     grid_sle = calc_sle(grid_sle_input, n_iterations=2,
@@ -139,14 +144,14 @@ class TestCalcSLE:
 
         with pytest.raises(ValueError):
             calc_sle(logger=self.logger,
-                     grid_ocean=grid_sle_input, n_iterations=-1,
+                     ewh_grid=grid_sle_input, n_iterations=-1,
                      n_max=60,
                      love_numbers=self.sample_love_numbers,
                      rotational_feedback=True,
                      lo_mask=ocean_mask)
         with pytest.raises(ValueError):
             calc_sle(logger=self.logger,
-                     grid_ocean=grid_sle_input, n_iterations=2,
+                     ewh_grid=grid_sle_input, n_iterations=2,
                      n_max=-2,
                      love_numbers=self.sample_love_numbers,
                      rotational_feedback=True,
@@ -161,11 +166,3 @@ class TestCalcSLE:
         assert corr_cnm[10, 36] == 0
         assert corr_snm[10, 36] == 0
 
-    def test_global_weighted_sum(self):
-        grid2D = Grid2DObject(grid=np.ones((180, 360)),
-                              lon=np.arange(0.5, 360, 1),
-                              lat=np.arange(89.5, -90, -1))
-        global_sum = global_weighted_sum(grid2D)
-
-        global_area = 4 * np.pi * get_constant('earths_radius_iers') ** 2
-        assert global_sum == global_area

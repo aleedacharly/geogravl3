@@ -40,10 +40,11 @@ def legendre(lmax: int, lat_rows: int, sin_lat: np.ndarray) -> np.ndarray:
 
 def legendre_normalized(lmax: int, z: float) -> np.ndarray:
     """
-    Calculate legendre polynomials.
+    Calculates and returns legendre functions not polynomials.
 
-    Fully normalized associated Legendre functions P̄_lm(z)
-    up to degree lmax (geophysical convention, no rescaling).
+    Fully normalized associated Legendre functions P̄_lm(z) up to degree lmax
+    (geophysical convention, no rescaling) based on Holmes & Featherstone
+    (2002, 10.1007/s00190-002-0216-2) (Eqs. 11 & 12).
 
     Parameters
     ----------
@@ -62,12 +63,13 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
         raise ValueError("z must be in [-1, 1]")
 
     phase = 1.0
+    # scaling factors to prevent over- / underflow. See Holmes & Featherstone Sec. 2.7. Allows computation up to 2700.
     tiny_scale = 1.0e-280
 
-    # Precompute square roots
+    # Precompute square roots, with zero-indexing there is a shift between index and the associated sqr by one!
     sqr = np.sqrt(np.arange(1, 2 * lmax + 2, dtype=np.float64))
 
-    # Precompute recursion coefficients
+    # Precompute recursion coefficients, index of the array corresponds to l*(l+1)/2 + m
     f1 = np.zeros((lmax + 1) * (lmax + 2) // 2, dtype=np.float64)
     f2 = np.zeros_like(f1)
 
@@ -103,7 +105,7 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
         p[k] = f1[k] * z * p[k - n] - f2[k] * p[k - 2 * n + 1]
 
     # General case: P(m,m), P(m+1,m), and P(l,m)
-    u = math.sqrt(1.0 - z * z)
+    u = math.sqrt(1.0 - z * z)  # z=cos(colat) -> u=sqrt(1-z**2)=sin(colat)
     pmm = sqr[1] * tiny_scale
     rescale = 1.0 / tiny_scale
     kstart = 0
@@ -111,7 +113,8 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
     for m in range(1, lmax):
         rescale *= u
         kstart += m + 1
-        # P(m,m)
+        # P(m,m), this value is used unscaled in the for loop below and then gets modified with the
+        # scaling factor and sin(colat) below as well.
         pmm = phase * pmm * sqr[2 * m] / sqr[2 * m - 1]
         p[kstart] = pmm
 

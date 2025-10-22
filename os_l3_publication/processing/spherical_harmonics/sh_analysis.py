@@ -71,6 +71,9 @@ def sh_analysis(
 
     # Precompute constants
     ellips_radius = ellipsoid_radius(45 * get_constant('deg_2_rad'))
+    # For the analysis, the grid must be converted to a unitless gravitational potential anomaly.
+    # Scaling factor for that is s = 3*rho_water / (rho_earth * ellips_radius * (2l+1)).
+    # 'factor' is the degree-independant component of that conversion.
     factor = (3.0 * rho_water)/(ellips_radius * rho_earth)
     grid.grid *= factor
 
@@ -103,25 +106,22 @@ def sh_analysis(
 
         # --- Step 1: integrate over longitude (fastest dimension)
         # shape after: (m, nlat)
-        lon_cos = mat_cosm[:n_max + 1, :] @ grid_t.T  # (m, nlat)
-        lon_sin = mat_sinm[:n_max + 1, :] @ grid_t.T  # (m, nlat)
+        lon_cos = mat_cosm @ grid_t.T  # (m, nlat)
+        lon_sin = mat_sinm @ grid_t.T  # (m, nlat)
 
         # --- Step 2: apply polynomials and integrate over latitude
         # Align (n, m, i) with (m, i)
         cnm = np.zeros((n_max + 1, n_max + 1))
         snm = np.zeros((n_max + 1, n_max + 1))
 
-        # Broadcast correctly: lon_cos[m, i] → (1, m, i)
+        # Broadcast correctly: lon_cos[m, nlat] -> (l, m, nlat)
         lon_cos_exp = lon_cos[None, :, :]
         lon_sin_exp = lon_sin[None, :, :]
 
         # Multiply and sum over latitude (axis=2)
-        cnm[:n_max + 1, :n_max + 1] = (
-            scale[:, None] * np.sum(polynomials[:n_max + 1, :n_max + 1, :] * lon_cos_exp[:, :n_max + 1, :], axis=2)
-        )
-        snm[:n_max + 1, :n_max + 1] = (
-            scale[:, None] * np.sum(polynomials[:n_max + 1, :n_max + 1, :] * lon_sin_exp[:, :n_max + 1, :], axis=2)
-        )
+        cnm = scale[:, None] * np.sum(polynomials[:n_max + 1, :n_max + 1, :] * lon_cos_exp[:, :n_max + 1, :], axis=2)
+        snm = scale[:, None] * np.sum(polynomials[:n_max + 1, :n_max + 1, :] * lon_sin_exp[:, :n_max + 1, :], axis=2)
+
         # above is vectorized from of:
         # cnm = np.zeros((n_max + 1, n_max + 1))
         # snm = np.zeros((n_max + 1, n_max + 1))

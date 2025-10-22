@@ -15,7 +15,7 @@ from os_l3_publication.config.json_config import load_json_configuration
 from os_l3_publication.io.readers import read_mask
 from os_l3_publication.utils.utils import get_constant, datetime_to_date_float, \
     date_float_to_datetime, standardize_lat_lon_grid, datetime_from_nc_time, create_logger, ellipsoid_radius, \
-    dates_to_days_since_ref, land_ocean_mask_buffer, get_eq_filenames, create_test_logger
+    dates_to_days_since_ref, land_ocean_mask_buffer, get_eq_filenames, create_test_logger, global_weighted_sum
 from os_l3_publication.datamodels.grids import Grid2DObject, Grid3DObject
 from .. import path_testdata, path_temp_results, path_resources
 
@@ -367,3 +367,12 @@ class TestUtils:
         eq_years = None
         eq_filenames = get_eq_filenames(eq_years=eq_years)
         assert len(eq_filenames) == 0
+
+    def test_global_weighted_sum(self):
+        grid2D = Grid2DObject(grid=np.ones((180, 360)),
+                              lon=np.arange(0.5, 360, 1),
+                              lat=np.arange(89.5, -90, -1))
+        global_sum = global_weighted_sum(grid2D)
+
+        global_area = 4 * np.pi * get_constant('earths_radius_iers') ** 2
+        assert global_sum == global_area

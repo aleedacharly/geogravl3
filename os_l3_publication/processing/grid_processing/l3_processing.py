@@ -183,7 +183,7 @@ def obp_processing(logger: Logger,
     sle_in.grid = sle_in.grid * lo_mask.grid
 
     sle_grid = calc_sle(logger=logger,
-                        grid_ocean=sle_in,
+                        ewh_grid=sle_in,
                         n_iterations=2,
                         n_max=180,
                         love_numbers=love_numbers,
