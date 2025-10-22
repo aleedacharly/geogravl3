@@ -10,7 +10,7 @@ from os_l3_publication.utils.utils import datetime_from_nc_time
 from tests import path_testdata
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.processing.grid_processing.remove_coseismic import first_of_next_month, last_of_month, smooth9, \
-    smooth, in_lon_box, box_mask, remove_coseismic_signal
+    smooth, in_lon_box, box_mask  # , remove_coseismic_signal
 from os_l3_publication.io.readers import read_nc
 
 

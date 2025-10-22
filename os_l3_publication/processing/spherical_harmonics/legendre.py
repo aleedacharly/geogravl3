@@ -40,7 +40,7 @@ def legendre(lmax: int, lat_rows: int, sin_lat: np.ndarray) -> np.ndarray:
 
 def legendre_normalized(lmax: int, z: float) -> np.ndarray:
     """
-    Calculates and returns legendre functions not polynomials.
+    Calculate and returns legendre functions not polynomials.
 
     Fully normalized associated Legendre functions P̄_lm(z) up to degree lmax
     (geophysical convention, no rescaling) based on Holmes & Featherstone

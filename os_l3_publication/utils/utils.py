@@ -452,7 +452,6 @@ def get_eq_filenames(eq_years: List[str]) -> List[str]:
     return [year_to_filename[year] for year in eq_years]
 
 
-
 def global_weighted_sum(grid: Grid2DObject,
                         radius: float = None) -> float:
     """
