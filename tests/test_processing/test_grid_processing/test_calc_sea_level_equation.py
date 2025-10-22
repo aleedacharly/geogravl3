@@ -40,8 +40,7 @@ class TestCalcSLE:
         # Set up resources before tests.
         lovefile = str(cls.configuration["optional_settings"]["love_numbers"])
         cls.sample_love_numbers = read_load_love_numbers(file_name=lovefile)
-        lo_file = "/home/boergens/Dokumente/Programme/def/lwmask/sleocn_aod06_1.0.nc"
-        # str(cls.configuration["optional_settings"]["land_ocean_mask"])
+        lo_file = str(cls.configuration["optional_settings"]["land_ocean_mask"])
         cls.sample_lo_mask = read_mask(lo_file)
 
     @classmethod
