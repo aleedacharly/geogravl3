@@ -51,7 +51,10 @@ def remove_coseismic_signal(
     grid_data = grid.grid
     lat = grid.lat
     lon = grid.lon
-    time = grid.dates
+    if isinstance(grid.dates[0], datetime):
+        time = np.array([d.date() for d in grid.dates])
+    else:
+        time = grid.dates
 
     # --- Time-mean removal (anomaly)
     grid_data_mean = np.nanmean(grid_data, axis=0, keepdims=True)  # (1, lat, lon)

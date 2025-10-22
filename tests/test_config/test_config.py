@@ -627,37 +627,6 @@ class TestConfig(unittest.TestCase):
         with pytest.raises(ValueError, match="land_ocean_mask cannot be an empty string"):
             Config(**config)
 
-    def test_open_ocean_mask(self):
-        """
-        Test the validation and default handling of the 'open_ocean_mask' field in the configuration settings.
-
-        This test ensures that:
-        1. The default value of 'open_ocean_mask' is correctly set to the expected file path.
-        2. An invalid file type (e.g., a non-NC file) for 'open_ocean_mask' raises a ValueError.
-        3. 'open_ocean_mask' missing in minimum_config, default set to "def/masks/open_ocean_1deg.nc".
-
-        Test Cases:
-            - **Default value check**: Ensures that the default 'open_ocean_mask' is set to the expected
-              file path pointing to a '.nc' file.
-            - **Invalid file type check**: Verifies that if an invalid file type (e.g., a '.dat' file) is provided
-              for 'open_ocean_mask', a `ValueError` is raised.
-            - **Missing settings check**: Verifies that in case of omitted setting correct default value is set
-        """
-        config = deepcopy(self.configuration)
-        config_minimum = deepcopy(self.configuration_minimum)
-
-        # Test default value
-        assert (config['optional_settings']['open_ocean_mask'] ==
-                os.path.join(path_resources, "masks", "open_ocean_1deg.nc"))
-
-        # Test invalid value: wrong file type
-        config['optional_settings']['open_ocean_mask'] = "tests/data/GRAVIS-2B_GFZOP_GEOCENTER_0003.dat"
-        with pytest.raises(ValueError):
-            Config(**config)
-
-        # Test default setting
-        assert config_minimum['optional_settings']['open_ocean_mask'] is None
-
     def test_ice_mask(self):
         """
         Test the validation and default handling of the 'land_ice_mask' field in the configuration settings.

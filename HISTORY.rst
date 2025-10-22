@@ -8,9 +8,10 @@
 History
 =======
 
-0.3.0 (coming soon)
+1.0.0 (2025-10-22)
 -------------------
-
+* add ocean pipeline
+* add solving for the sea level equation
 * Revised the entire package structure and also reflected the new structure in the tests.
 * Added Remove Coseismic functionality
 

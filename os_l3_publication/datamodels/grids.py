@@ -10,8 +10,9 @@ This module defines:
 - GridBase: a base class with lat/lon coordinate handling
 - Grid2DObject: 2D grids [nlat, nlon]
 - Grid3DObject: 3D grids [ntime, nlat, nlon] with time axis
+- Grid3DIceObject: Polar stereographic projected 3D grids [ntime, nx, ny] with time axis for Ice
 """
-
+import copy
 from abc import ABC
 import numpy as np
 
@@ -76,6 +77,10 @@ class GridBase(ABC):
             and np.array_equal(self.lon, other.lon)
         )
 
+    def copy(self, deep=True):
+        """Return a copy of the object."""
+        return copy.deepcopy(self) if deep else copy.copy(self)
+
     # Convenience properties
     @property
     def nlat(self) -> int:
@@ -110,9 +115,11 @@ class GridBase(ABC):
         """
         return self.grid.shape
 
-    def get_grid_area(self) -> np.ndarray:
+    def get_grid_area(self, radius: float = None) -> np.ndarray:
         """
         Area of the grid cells.
+
+        radius (float): Reference radius. If omitted or set to None, the global constant earths_radius_iers is used
 
         Returns
         -------
@@ -120,23 +127,42 @@ class GridBase(ABC):
         """
         from ..utils.utils import get_constant  # import here to avoid circular import
 
-        def _get_area(lon_ll, lat_ll, lon_ur, lat_ur):
+        def _get_area(lon_ll, lat_ll, lon_ur, lat_ur, R):
             # returns area of rectangular on sphere, defined by corner points lower left ll and upper right ur
             deg_to_rad = get_constant('deg_2_rad')
             a = (np.abs((lon_ll - lon_ur) * deg_to_rad) *
-                 np.abs((np.sin(lat_ll * deg_to_rad) - np.sin(lat_ur * deg_to_rad))) * get_constant(
-                    'earths_radius_iers') ** 2)
+                 np.abs((np.sin(lat_ll * deg_to_rad) - np.sin(lat_ur * deg_to_rad))) * R ** 2)
             return a
+
+        if radius is None:
+            radius = get_constant('earths_radius_iers')
 
         delta_lon = np.abs(self.lon[1] - self.lon[0])
         delta_lat = np.abs(self.lat[1] - self.lat[0])
         # Compute all band areas at once (vectorized)
         a_vals = np.array([
-            _get_area(0, lat - delta_lat / 2, delta_lon, lat + delta_lat / 2)
+            _get_area(0, lat - delta_lat / 2, delta_lon, lat + delta_lat / 2, radius)
             for lat in self.lat
         ])
         w = np.repeat(a_vals[:, None], self.nlon, axis=1)
         return w
+
+    def get_grid_info_dict(self) -> dict:
+        """
+        Get the grid information of self and store it in a grid info dict.
+
+        Returns
+        -------
+        grid_infos (dict)
+        """
+        grid_info = {}
+        grid_info["xsize"] = self.nlon
+        grid_info["ysize"] = self.nlat
+        grid_info["xfirst"] = self.lon[0]
+        grid_info["xinc"] = self.lon[1] - self.lon[0]
+        grid_info["yfirst"] = self.lat[0]
+        grid_info["yinc"] = self.lat[1] - self.lat[0]
+        return grid_info
 
 
 class Grid2DObject(GridBase):
@@ -173,6 +199,10 @@ class Grid2DObject(GridBase):
         if grid.ndim != 2:
             raise ValueError(f"Grid2DObject expects 2D grid, got {grid.ndim}D")
         super().__init__(grid, lon, lat)
+
+    def to_Grid3DObject(self, date):
+        """Convert a Grid2DObject to a 3D Object with the provided time."""
+        return Grid3DObject(grid=np.expand_dims(self.grid, axis=0), dates=np.array([date]), lon=self.lon, lat=self.lat)
 
 
 class Grid3DObject(GridBase):
@@ -220,6 +250,10 @@ class Grid3DObject(GridBase):
 
         super().__init__(grid, lon, lat)
         self.dates = dates
+
+    def to_Grid2DObject(self, index: int) -> Grid2DObject:
+        """Reduce Grid3DObject to Grid2DObject for one given timestep (index)."""
+        return Grid2DObject(grid=np.squeeze(self.grid[index]), lon=self.lon, lat=self.lat)
 
     # Extra comparison for time dimension
     def same_time(self, other: "Grid3DObject") -> bool:
@@ -350,6 +384,10 @@ class Grid3DIceObject():
             and np.array_equal(self.y, other.y)
             and np.array_equal(self.dates, other.dates)
         )
+
+    def copy(self, deep=True):
+        """Return a copy of the object."""
+        return copy.deepcopy(self) if deep else copy.copy(self)
 
     @property
     def ntime(self) -> int:

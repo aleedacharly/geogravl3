@@ -12,8 +12,10 @@ import datetime as dt
 
 import os_l3_publication.processing.grid_processing.l3_processing as l3
 import os_l3_publication.io.readers as rd
+from os_l3_publication.config import load_configuration
+from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.datamodels.shc import SHObject
-from os_l3_publication.utils.utils import create_test_logger
+from os_l3_publication.utils.utils import datetime_from_nc_time, create_test_logger
 from ... import path_testdata, path_resources
 
 
@@ -25,6 +27,20 @@ class TestL3Processing:
         """Run once for the entire class to set up any state."""
         cls.logger = create_test_logger()
         print("Setting up TestL3Processing class")
+        cls.root_path = "../../"
+        if os.path.basename(os.getcwd()) == "tests":
+            cls.root_path = "../../../"
+
+        cls.config_file = os.path.join(path_testdata, "default_config.json")
+        cls.configuration = load_configuration(path_config=cls.config_file)
+
+        # Set up resources before tests.
+
+        cls.lo_file = str(cls.configuration["optional_settings"]["land_ocean_mask"])
+        cls.sample_lo_mask = rd.read_mask(cls.lo_file)
+        cls.li_file = str(cls.configuration["optional_settings"]["land_ice_mask"])
+        cls.sample_li_mask = rd.read_mask(cls.li_file)
+        cls.sample_eq = ['2010']
 
     @classmethod
     def teardown_class(cls):
@@ -83,7 +99,25 @@ class TestL3Processing:
         assert lo_mask_wo_ice.grid[90, 180] is np.False_  # ocean
         assert lo_mask_wo_ice.grid[175, 10] is np.False_  # Antarctica
 
-    # resources test_tws_processing(self):
+    def test_tws_processing(self):
+        input_data = rd.read_nc(os.path.join(path_testdata, "gsm_ddk3_gia_spherical.nc"))
+        input_grid = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
+                                  dates=datetime_from_nc_time(input_data['time']['value'],
+                                                              input_data['time']['attributes']),
+                                  lon=input_data['lon']['value'],
+                                  lat=input_data['lat']['value'])
+        list_earthquakes_filenames = []
+
+        tws, tws_std = l3.tws_processing(logger=self.logger,
+                                         input_ewh_grid=input_grid,
+                                         file_land_ocean_mask=self.lo_file,
+                                         file_ice_mask=self.li_file,
+                                         list_earthquakes=list_earthquakes_filenames,
+                                         domain='land')
+
+        reference_data = rd.read_nc(os.path.join(path_testdata, "twsa.nc"))
+        tws_ref = reference_data['tws']['value']
+        assert np.allclose(tws.grid, tws_ref, equal_nan=True)
 
     def test_reformat_shc(self):
         c = np.array([[1, 0, 0],
@@ -122,6 +156,3 @@ class TestL3Processing:
         assert np.allclose(ref_output_nc['dm']['value'], output_ice.grid, equal_nan=True)
         assert np.all(np.isnan(output_ice_std.grid[:, 6, 6]))
         assert np.all(output_ice_std.grid[:, 16, 16] == output_ice_std.grid[0, 16, 16])
-
-    # def test_tws_processing(self):
-    #     assert False
