@@ -9,7 +9,7 @@ from typing import Dict, Union, List
 import numpy as np
 
 from os_l3_publication.processing.grid_processing.l3_processing import (
-    tws_processing, prepare_land_ocean_masks, im_processing
+    tws_processing, im_processing, obp_processing
 )
 from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
 from os_l3_publication.processing.shc_processing.gia_correction import reduce_gia_model
@@ -17,8 +17,8 @@ from os_l3_publication.processing.shc_processing.run_filter import run_filter
 from .processing.timeseries import remove_mean_sh
 from .datamodels.grids import Grid3DObject, Grid3DIceObject
 from .datamodels.shc import SHObject
-from .io.readers import read_folder_gfc, read_grid_definition, read_mask, read_load_love_numbers
-from .utils.utils import datetime_to_date_float, create_logger
+from .io.readers import read_folder_gfc, read_grid_definition, read_load_love_numbers
+from .utils.utils import datetime_to_date_float, get_eq_filenames, create_logger
 # from .utils.utils import create_logger
 from .config import Config, check_configuration
 
@@ -154,7 +154,7 @@ def run_pipeline(*, config_dict: dict):
         results = new_results
 
     # insert coefficients of geocentre motion
-    # subtract aliasing signal 161d period
+    # subtract aliasing signal 161d period optional
 
     # SH synthesis
     if any(domain in land_ocean
@@ -183,42 +183,54 @@ def run_pipeline(*, config_dict: dict):
     if any(domain in land
            for domain in config_dict["optional_settings"]["domain"]
            for land in ["all", "land"]):
-        oo_mask = read_mask(file_name=config_dict["optional_settings"]["open_ocean_mask"])
+        list_earthquakes_filenames = get_eq_filenames(config_dict["optional_settings"]["earthquake"])
         if 'land' in config_dict["optional_settings"]["domain"]:
-            lo_mask_all, lo_mask = prepare_land_ocean_masks(
-                file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
-                file_ice_mask=config_dict["optional_settings"]["land_ice_mask"],
-                logger=logger)
+
             for r in results:
                 if r.filter_name == 'nofilt':
                     continue
                 tws, tws_std = tws_processing(logger=logger,
                                               input_ewh_grid=r.value,
-                                              land_mask=lo_mask,
-                                              ocean_mask=oo_mask,
-                                              domain='land')
+                                              file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
+                                              domain='land',
+                                              file_ice_mask=config_dict["optional_settings"]["land_ice_mask"],
+                                              list_earthquakes=list_earthquakes_filenames)
                 new_results.append(ResultObjects('grid', 'shs',
                                                  {'tws': tws, 'tws_std': tws_std},
                                                  filter_name=r.filter_name,
                                                  domain='land'))
 
         elif 'all' in config_dict["optional_settings"]["domain"]:
-            lo_mask = np.ones((results[0].value.nlat, results[0].value.nlat))
-
             for r in results:
                 if r.filter_name == 'nofilt':
                     continue
                 tws, tws_std = tws_processing(logger=logger,
                                               input_ewh_grid=r.value,
-                                              land_mask=lo_mask,
-                                              ocean_mask=oo_mask,
-                                              domain='all')
+                                              file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
+                                              domain='all',
+                                              list_earthquakes=list_earthquakes_filenames)
                 new_results.append(ResultObjects('grid', 'shs',
                                                  {'tws': tws, 'tws_std': tws_std},
                                                  filter_name=r.filter_name,
                                                  domain='all'))
 
     # Prepare OBP
+    if 'ocean' in config_dict["optional_settings"]["domain"]:
+        list_earthquakes_filenames = get_eq_filenames(config_dict["optional_settings"])
+
+        for r in results:
+            if r.filter_name == 'nofilt':
+                continue
+            sle, sle_std, residual_obp, residual_obp_std = (
+                obp_processing(r.value,
+                               file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
+                               love_numbers=load_love_numbers,
+                               list_earthquakes=list_earthquakes_filenames))
+            new_results.append(ResultObjects('grid', 'shs',
+                                             {'sle': sle, 'sle_std': sle_std,
+                                              'residual_obp': residual_obp, 'residual_obp_std': residual_obp_std},
+                                             filter_name=r.filter_name,
+                                             domain='ocean'))
 
     # Prepare IM
     logger.info("IM calculation")

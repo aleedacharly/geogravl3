@@ -12,11 +12,12 @@ import numpy as np
 import pytest
 import logging
 from os_l3_publication.config.json_config import load_json_configuration
+from os_l3_publication.io.readers import read_mask
 from os_l3_publication.utils.utils import get_constant, datetime_to_date_float, \
     date_float_to_datetime, standardize_lat_lon_grid, datetime_from_nc_time, create_logger, ellipsoid_radius, \
-    dates_to_days_since_ref, create_test_logger
+    dates_to_days_since_ref, land_ocean_mask_buffer, get_eq_filenames, create_test_logger, global_weighted_sum
 from os_l3_publication.datamodels.grids import Grid2DObject, Grid3DObject
-from .. import path_testdata, path_temp_results
+from .. import path_testdata, path_temp_results, path_resources
 
 
 class TestUtils:
@@ -156,6 +157,18 @@ class TestUtils:
         for lat in np.linspace(-math.pi / 2, math.pi / 2, 20):
             r = ellipsoid_radius(lat)
             assert b <= r <= a
+
+    def test_radius_at_pole_equator(self):
+        # assert that ellipsoid radius at pola and equator are equal to mayor and minor axis
+        a = get_constant("earths_radius_iers")
+        f = get_constant("earths_flattening_iers")
+        b = a * (1 - f)
+
+        r_equator = ellipsoid_radius(0)
+        assert r_equator == a
+
+        r_pole = ellipsoid_radius(90*get_constant('deg_2_rad'))
+        assert r_pole == b
 
     # ---------- datetime_to_date_float ----------
     def test_datetime_to_date_float_single(self):
@@ -309,4 +322,57 @@ class TestUtils:
         """Test conversion of dates to days since reference date."""
         dates = [dt.date(2002, 4, 19), dt.date(2002, 4, 20)]
         result = dates_to_days_since_ref(dates)
-        assert (result == np.array([1, 2])).all()
+        assert np.allclose(result, np.array([1, 2]))
+
+    def test_mask_buffer(self):
+        """
+        Test the mask_buffer
+        Assert the correct ValueError raising
+        Assert that buffer=0 returns input mask
+        Assert that with buffer of 250km the Black Sea is closed
+        """
+        lo_mask_file = os.path.join(path_resources, "masks",
+                                    "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc")
+        lo_mask = read_mask(lo_mask_file)
+
+        with pytest.raises(ValueError):
+            land_ocean_mask_buffer(logger=create_test_logger(), lo_mask=lo_mask.copy(), buffer=-100)
+
+        lo_mask_buffer0 = land_ocean_mask_buffer(logger=create_test_logger(),
+                                                 lo_mask=lo_mask.copy(), buffer=0)
+        assert np.allclose(lo_mask.grid, lo_mask_buffer0.grid)
+
+        lo_mask_buffer250 = land_ocean_mask_buffer(logger=create_test_logger(),
+                                                   lo_mask=lo_mask.copy(), buffer=250)
+        mask_black_sea = lo_mask_buffer250.grid[40:51, 27:42]
+        assert np.all(mask_black_sea)
+        assert ~np.all(lo_mask.grid[40:51, 27:42])
+
+    def test_eq_filenames(self):
+        """
+        Assert the correct filenames for given earthquake years
+        """
+
+        eq_years = ['2004']
+        eq_filenames = get_eq_filenames(eq_years=eq_years)
+        assert len(eq_filenames) == 1
+        assert eq_filenames[0] == os.path.join(path_resources, 'earthquakes', 'Sumatra-Andaman_2004.dat')
+
+        eq_years = ['2004', '2010', '2011']
+        eq_filenames = get_eq_filenames(eq_years=eq_years)
+        assert eq_filenames[0] == os.path.join(path_resources, 'earthquakes', 'Sumatra-Andaman_2004.dat')
+        assert eq_filenames[1] == os.path.join(path_resources, 'earthquakes', 'Maule-Chile_2010.dat')
+        assert eq_filenames[2] == os.path.join(path_resources, 'earthquakes', 'Tohoku-Oki_2011.dat')
+
+        eq_years = None
+        eq_filenames = get_eq_filenames(eq_years=eq_years)
+        assert len(eq_filenames) == 0
+
+    def test_global_weighted_sum(self):
+        grid2D = Grid2DObject(grid=np.ones((180, 360)),
+                              lon=np.arange(0.5, 360, 1),
+                              lat=np.arange(89.5, -90, -1))
+        global_sum = global_weighted_sum(grid2D)
+
+        global_area = 4 * np.pi * get_constant('earths_radius_iers') ** 2
+        assert global_sum == global_area

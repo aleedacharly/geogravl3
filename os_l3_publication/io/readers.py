@@ -18,7 +18,6 @@ from netCDF4 import Dataset
 
 from ..datamodels.grids import Grid2DObject
 from ..datamodels.shc import SHObject
-from ..utils.utils import datetime_from_nc_time
 
 
 def read_folder_gfc(logger: Logger, file_list: Union[list[str], str], max_degree: int = 96) -> list[SHObject]:
@@ -289,6 +288,10 @@ def read_load_love_numbers(file_name: str) -> dict:
         for line in lines:
             # Extract columns based on the format description
             parts = line.split()
+            if len(parts) < 4:
+                message = (f"Load love numbers file {file_name} contain less then 4 columns. "
+                           f"Required columns are degree, h, l, and k")
+                raise ValueError(message)
             degree.append(int(parts[0]))  # (Column 1)
             h.append(np.float64(parts[1].replace("D", "E")))  # (Column 2)
             var_l.append(np.float64(parts[2].replace("D", "E")))  # (Column 3)
@@ -348,6 +351,7 @@ def read_shnc_coeff_2_SHObject(filename: str, variable_name: str) -> list[SHObje
     -------
     list_SHObjects (list[SHObjects]): List of the SHObjects read from file. One object per time slice
     """
+    from ..utils.utils import datetime_from_nc_time
     data_nc = read_nc(filename)
     coefficients_shnc = data_nc[variable_name]['value']
     degrees = data_nc['Degree']['value']

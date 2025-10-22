@@ -1,4 +1,5 @@
 import numpy as np
+import datetime as dt
 
 import os_l3_publication.datamodels.grids as grids
 import pytest
@@ -174,6 +175,18 @@ class TestGridObject:
         area = grid.get_grid_area()
         assert area.shape == grid.shape
 
+    def test_Grid3D_to_Grid2D(self):
+        grid3D = grids.Grid3DObject(2 * np.ones((5, 2, 3)),
+                                    np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
+        grid2D = grid3D.to_Grid2DObject(1)
+        assert grid2D.shape == (2, 3)
+
+    def test_Grid2D_to_Grid3D(self):
+        grid2D = grids.Grid2DObject(np.ones((2, 3)), np.arange(1, 4), np.arange(1, 3))
+        grid3D = grid2D.to_Grid3DObject(dt.date(2010, 1, 1))
+        assert grid3D.shape == (1, 2, 3)
+        assert grid3D.dates == np.array([dt.date(2010, 1, 1)])
+
     def test_Grid3DIce(self):
         """ Tests Grid3DIce Objects.
         Asserts:
@@ -230,3 +243,17 @@ class TestGridObject:
             grids.Grid3DIceObject(np.ones((3, 3, 4)),
                                   np.ones(3), x, y,
                                   lon[0:2, 0:3], lat[0:2, 0:3], projection)
+
+    def test_copy(self):
+        grid3D = grids.Grid3DObject(np.random.randint(0, 10, (5, 2, 3)),
+                                    np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
+
+        grid3D_copy = grid3D.copy(deep=False)
+        assert np.allclose(grid3D.grid, grid3D_copy.grid)
+        grid3D_copy.grid[1, 1] = 100
+        assert np.allclose(grid3D.grid, grid3D_copy.grid)
+
+        grid3D_copy = grid3D.copy(deep=True)
+        assert np.allclose(grid3D.grid, grid3D_copy.grid)
+        grid3D_copy.grid[1, 1] = 100
+        assert ~np.allclose(grid3D.grid, grid3D_copy.grid)

@@ -5,19 +5,21 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """L3 functions for os_l3_publication package."""
 from logging import Logger
-from typing import Union, Tuple, Optional
+from typing import Union, Tuple, Optional, List
 import numpy as np
 
+from .calc_sea_level_equation import calc_sle
+from .remove_coseismic import remove_coseismic_signal
 from ...processing.timeseries import apply_harmonic_components_grid, FitConfig, gaussian_filter_grid
 from ...datamodels.grids import Grid2DObject, Grid3DObject, Grid3DIceObject
-from ...utils.utils import get_constant
+from ...utils.utils import get_constant, land_ocean_mask_buffer
 from ...io.readers import read_mask, read_nc
 from ...datamodels.shc import SHObject
 
 
 def prepare_land_ocean_masks(logger: Logger,
                              file_land_ocean_mask: str,
-                             file_ice_mask: Optional[str] = None,
+                             file_ice_mask: Optional[str] = None
                              ) \
                              -> Union[Grid2DObject, Tuple[Grid2DObject, Grid2DObject]]:
     """
@@ -56,53 +58,175 @@ def prepare_land_ocean_masks(logger: Logger,
 
 def tws_processing(logger: Logger,
                    input_ewh_grid: Grid3DObject,
-                   land_mask: Grid2DObject,
-                   ocean_mask: Grid2DObject,
-                   domain: str) \
-                   -> Tuple[Grid3DObject, Grid3DObject]:
+                   file_land_ocean_mask: str,
+                   domain: str,
+                   list_earthquakes: List[str],
+                   file_ice_mask: Optional[str] = None) \
+        -> Tuple[Grid3DObject, Grid3DObject]:
     """
     Process TWS and TWS uncertainties.
 
-    - Masking out the ocean and possibly ice covered regions
+    - Removal of earthquake signal
     - Estimating uncertainties
+    - Masking out the ocean and possibly ice covered regions
 
     Parameters
     ----------
     logger: Logger, logger object to log the error messages
     input_ewh_grid: Grid3DObject, filtered global ewh grid in the unit meter, [t x n x m]
-    land_mask: Grid2DObject, land-mask [n x m] 1 for the land grid points, 0 everywhere else
-    ocean_mask: Grid2DObject, ocean-mask [n x m] 1 for the ocean grid points needed for the std, 0 everywhere else
+    file_land_ocean_mask: str, path to file of land-mask [n x m] 1 for the land grid points, 0 everywhere else
     domain: either "all" - no land-mask applied, or "land" - land-mask applied
+    list_earthquakes: List[str] list of filenames for earthquake definitions
+    file_ice_mask: Optional, str, path to file of ice mask
 
     Returns
     -------
     tws: Grid3DObject, Masked out tws field
     std_tws: Grid3DObject, tws standard deviation
     """
+    # Prepare land_ocean_ice masks
+    if file_ice_mask is not None:
+        lo_mask_all, lo_mask = prepare_land_ocean_masks(logger=logger,
+                                                        file_land_ocean_mask=file_land_ocean_mask,
+                                                        file_ice_mask=file_ice_mask)
+        open_ocean_mask = land_ocean_mask_buffer(logger=logger,
+                                                 lo_mask=lo_mask_all,
+                                                 buffer=1000)
+        open_ocean_mask.grid = ~open_ocean_mask.grid
+    else:
+        lo_mask = prepare_land_ocean_masks(logger=logger, file_land_ocean_mask=file_land_ocean_mask)
+        open_ocean_mask = land_ocean_mask_buffer(logger=logger,
+                                                 lo_mask=lo_mask,
+                                                 buffer=1000)
+        open_ocean_mask.grid = ~open_ocean_mask.grid
+
+    # Removal of earthquakes
+    ewh_eq_grid = input_ewh_grid.copy()
+    for eq_file in list_earthquakes:
+        ewh_eq_grid = remove_coseismic_signal(ewh_eq_grid.copy(),
+                                              eq_file)
+
     # estimate uncertainty in the form of ocean std
-    ewh_grid_ocean = Grid3DObject(grid=input_ewh_grid.grid * ocean_mask.grid, dates=input_ewh_grid.dates,
+    masked_ewh_ocean = np.where(open_ocean_mask.grid, input_ewh_grid.grid, np.nan)
+    ewh_grid_ocean = Grid3DObject(grid=masked_ewh_ocean,
+                                  dates=input_ewh_grid.dates,
                                   lon=input_ewh_grid.lon, lat=input_ewh_grid.lat)
 
-    cfg = FitConfig(include_mean=True, trend=True, annual=True, semiannual=True)
+    cfg = FitConfig(include_mean=False, trend=True, annual=True, semiannual=True)
     ewh_grid_ocean_reduced_dict = apply_harmonic_components_grid(logger=logger, grid3d=ewh_grid_ocean, components=cfg)
     ewh_grid_ocean_reduced = ewh_grid_ocean_reduced_dict['output'].grid
     std_per_timestep = np.nanstd(ewh_grid_ocean_reduced, axis=(1, 2))
     std_tws = np.broadcast_to(std_per_timestep[:, np.newaxis, np.newaxis], input_ewh_grid.shape)
-    std_tws_grid = Grid3DObject(std_tws * 1000,  # units mm
-                                input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
 
     if domain == 'land':
         # mask out ocean and possible ice
-        tws = Grid3DObject((input_ewh_grid.grid * land_mask.grid) * 1000,  # units mm
-                           input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
+        masked_ewh = np.where(lo_mask.grid, ewh_eq_grid.grid, np.nan)
+        tws = input_ewh_grid.copy()
+        tws.grid = masked_ewh * 1000  # units mm
+
+        masked_std_tws = np.where(lo_mask.grid, std_tws, np.nan)
+        std_tws_grid = input_ewh_grid.copy()
+        std_tws_grid.grid = masked_std_tws * 1000  # units mm
     else:
-        tws = Grid3DObject((input_ewh_grid.grid) * 1000,  # units mm
-                           input_ewh_grid.dates, input_ewh_grid.lon, input_ewh_grid.lat)
+        tws = input_ewh_grid.copy()
+        tws.grid = ewh_eq_grid.grid * 1000  # units mm
+
+        std_tws_grid = input_ewh_grid.copy()
+        std_tws_grid.grid = std_tws * 1000  # units mm
+
     return tws, std_tws_grid
 
 
-def im_processing(
-                  logger: Logger,
+def obp_processing(logger: Logger,
+                   input_ewh_grid: Grid3DObject,
+                   file_land_ocean_mask: str,
+                   love_numbers: dict,
+                   list_earthquakes: List[str]) \
+        -> Tuple[Grid3DObject, Grid3DObject, Grid3DObject, Grid3DObject]:
+    """
+    Process SLE and residual OBP and their uncertainties.
+
+    - Solving sea level equation
+        - SLE uncertainty
+    - Residual OBP = Input - SLE
+        - Remove earthquake signals
+        - Residual OBP uncertainty
+    - Masking out land
+
+    Parameters
+    ----------
+    logger: Logger, logger object to log the error messages
+    input_ewh_grid: Grid3DObject, filtered global ewh grid in the unit meter, [t x n x m]
+    file_land_ocean_mask: str, path to file of land-mask [n x m] 1 for the land grid points, 0 everywhere else
+    love_numbers: dict, Dictionary of Love number series, where 'k', 'h', and 'l' corresponds to the
+        relevant series of Love numbers up to degree l_max.
+    list_earthquakes: List[str] list of filenames for earthquake definitions
+
+    Returns
+    -------
+    sle_grid: Grid3DObject, Masked out sle field
+    sle_std_grid: Grid3DObject, sle standard deviation
+    residual_obp_grid: Grid3DObject, Masked out residual obp field
+    residual_obp_std_grid: Grid3DObject, residual obp standard deviation
+
+    """
+    # read land_ocean_mask
+    lo_mask = prepare_land_ocean_masks(logger=logger, file_land_ocean_mask=file_land_ocean_mask)
+
+    # factor m -> hPa
+    water_density = get_constant('water_density')
+    standard_gravity = get_constant('standard_gravity_acceleration_pole')
+    factor = water_density * standard_gravity / 100
+
+    # --- Estimate sea level pattern - SLE ---
+    sle_in = input_ewh_grid.copy()
+    sle_in.grid = sle_in.grid * lo_mask.grid
+
+    sle_grid = calc_sle(logger=logger,
+                        ewh_grid=sle_in,
+                        n_iterations=2,
+                        n_max=180,
+                        love_numbers=love_numbers,
+                        lo_mask=lo_mask)
+    sle_grid.grid = sle_grid.grid * factor
+
+    # SLE uncertainties
+    fsle = 0.1  # factor for sle
+    # Temporal standard deviation
+    sle_std = np.nanstd(sle_grid.grid, axis=0)
+    # Multiply by constant
+    sle_std_scaled = fsle * sle_std
+    sle_std_grid = sle_grid.copy()
+    sle_std_grid.grid = sle_std_scaled * factor
+
+    # --- residual circulation ---
+    residual_obp_grid = input_ewh_grid.copy()
+    residual_obp_grid.grid = (input_ewh_grid.grid - sle_grid.grid) * factor
+
+    # Earthquakes
+    for eq_file in list_earthquakes:
+        residual_obp_grid = remove_coseismic_signal(residual_obp_grid.copy(),
+                                                    eq_file)
+
+    # estimate uncertainty for residual circulation in the form of ocean std
+    cfg = FitConfig(include_mean=False, trend=True, annual=True, semiannual=True)
+    input_ewh_grid_reduced_dict = apply_harmonic_components_grid(input_ewh_grid, components=cfg)
+    ewh_grid_ocean_reduced = input_ewh_grid_reduced_dict['output'].grid
+    std_per_timestep = np.nanstd(ewh_grid_ocean_reduced, axis=(1, 2))
+    std_residobp_grid = np.broadcast_to(std_per_timestep[:, np.newaxis, np.newaxis], input_ewh_grid.shape)
+    residual_obp_std_grid = input_ewh_grid.copy()
+    residual_obp_std_grid.grid = std_residobp_grid * factor
+
+    # --- masking ---
+    sle_grid.grid = sle_grid.grid * ~lo_mask.grid
+    sle_std_grid.grid = sle_std_grid.grid * ~lo_mask.grid
+    residual_obp_grid.grid = residual_obp_grid.grid * ~lo_mask.grid
+    residual_obp_std_grid.grid = residual_obp_std_grid.grid * ~lo_mask.grid
+
+    return sle_grid, sle_std_grid, residual_obp_grid, residual_obp_std_grid
+
+
+def im_processing(logger: Logger,
                   shc: list[SHObject],
                   file_name_sensitivity_kernel: str,
                   love_numbers: dict) -> Tuple[Grid3DIceObject, Grid3DIceObject]:
@@ -296,24 +420,3 @@ def reformat_im_grid(im: np.ndarray,
     im_grid_output = Grid3DIceObject(im_grid, dates, x, y, lat, lon, projection)
 
     return im_grid_output
-
-# def obp_processing(input_ewh_grid: np.ndarray, land_ocean_mask: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-#     # estimate uncertainty in the form of ocean std
-#     ewh_grid_ocean = input_ewh_grid * ~land_ocean_mask
-#     std_per_timestep = np.nanstd(ewh_grid_ocean, dim=[1, 2])
-#     std_obp = np.broadcast_to(std_per_timestep[:, np.newaxis, np.newaxis], input_ewh_grid.shape)
-#
-#     # change units to hPa for ocean data
-#     rho_water = 1000  # to be taken from the constants
-#     g = 9.81  # to be taken from the constants
-#     obp = input_ewh_grid * rho_water * g / 100  # Units hPa, rho_water and g from the global constants file
-#     std_obp = std_obp * rho_water * g / 100  # Units hPa, rho_water and g from the global constants file
-#     return obp, std_obp
-#
-#
-# def ice_processing():
-#     # Martins input
-#     return 1
-
-
-# def solve_sea_level_equation(ocean_mask: Grid2DObject, number_iterations: int)
