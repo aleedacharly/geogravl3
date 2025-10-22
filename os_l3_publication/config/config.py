@@ -6,13 +6,12 @@
 import os
 import re
 import datetime as dt
-from logging import Logger
 from pathlib import Path
-from typing import Any, ClassVar, List, Optional, Dict
+from typing import Any, ClassVar, List, Optional
 
 from pydantic import BaseModel, Field, FieldValidationInfo, field_validator, model_validator
 
-from ..io.readers import read_mask, read_grid_definition
+from ..io.readers import read_mask, read_grid_definition, read_gfc
 from .json_config import load_json_configuration  # import here to avoid circular import
 from .xml_config import load_xml_configuration  # import here to avoid circular import
 
@@ -97,38 +96,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     GRID_KEYS: ClassVar[list[str]] = ["xsize", "ysize", "xfirst", "yfirst", "xinc", "yinc"]
 
-    grid: str = Field(title="Grid definition.",
-                      description="Must contain parameters: xsize, ysize, xfirst, yfirst, xinc "
-                                  "and yinc. E.g. grid description provided by CDO griddes of an"
-                                  "existing netcdf file.",
-                      default=os.path.join(path_resources, "grid", "grid_parameters_360x180.dat"))
-
-    love_numbers: str = Field(title="File path for love numbers file.",
-                              default=os.path.join(path_resources, "love", "Load_Love2_CF.dat"))
-
-    lowdegree_coefficients: Optional[str] = Field(title="Path to lowdegree coefficients file.",
-                                                  description="If None is provided or setting is omitted, "
-                                                              "no lowdegree coefficients are replaced.",
-                                                  default=None)
-
-    filter: Optional[List[str]] = Field(
-        title="Filter. Possible values: None, DDK1-8, VDK1-8, GaussXXX or any combination.",
-        description="If None is provided (or list is empty or setting is omitted), no filter is used. "
-                    "GaussXXX: XXX = any positive Integer.",
-        default=None,
-    )
-
-    gia_model: Optional[str] = Field(title="Path to GIA Model",
-                                     description="If None is provided or setting is omitted, no GIA model is corrected",
-                                     default=None)
-
-    earthquake: Optional[List[str]] = Field(
-        title="List of earthquakes to be considered.",
-        description="Can be 2004, 2010, 2011, any combination, or None. If None is selected, "
-        "no earthquakes are considered.",
-        default=None,
-    )
-
     time_mean: str = Field(
         title="Time mean in format YYYY/MM or YYYY/MM-YYYY-MM.",
         description="Anything between 2002/04 to today is possible. Either one month or a time range. "
@@ -137,11 +104,52 @@ class OptionalSettings(BaseModel, extra="forbid"):
         default="2002/04-2020/03",
     )
 
+    filter: Optional[List[str]] = Field(
+        title="Filter. Possible values: None, DDK1-8, VDK1-8, GaussXXX or any combination.",
+        description="If None is provided (or list is empty or setting is omitted), no filter is used. "
+                    "GaussXXX: XXX = any positive Integer.",
+        default=None,
+    )
+
+    lowdegree_coefficients: Optional[str] = Field(title="Path to lowdegree coefficients file.",
+                                                  description="If None is provided or setting is omitted, "
+                                                              "no lowdegree coefficients are replaced.",
+                                                  default=None)
+
+    gia_model: Optional[str] = Field(title="Path to GIA Model",
+                                     description="If None is provided or setting is omitted, no GIA model is corrected",
+                                     default=None)
+
+    insert_geocenter_motion: bool = Field(title="Flag for estimation and insertion of geocentre motion",
+                                          description="Degree 1 coefficients. If 'True' signal is "
+                                                      "estimated and inserted",
+                                          default=True)
+
+    remove_s2_aliased_signal: bool = Field(title="Flag for s2 aliased signal removal",
+                                           description="If 'True' signal is estimated and removed",
+                                           default=True)
+
+    grid: str = Field(title="Grid definition.",
+                      description="Must contain parameters: xsize, ysize, xfirst, yfirst, xinc "
+                                  "and yinc. E.g. grid description provided by CDO griddes of an"
+                                  "existing netcdf file.",
+                      default=os.path.join(path_resources, "grid", "grid_parameters_360x180.dat"))
+
     max_degree: int = Field(
         title="Max degree.",
         description="Positive Integer. If files with lower max_degree exists, the minimum will be used. If setting is"
                     "omitted, set to 96.",
         default=96,
+    )
+
+    love_numbers: str = Field(title="File path for love numbers file.",
+                              default=os.path.join(path_resources, "love", "Load_Love2_CF.dat"))
+
+    earthquake: Optional[List[str]] = Field(
+        title="List of earthquakes to be considered.",
+        description="Can be 2004, 2010, 2011, any combination, or None. If None is selected, "
+                    "no earthquakes are considered.",
+        default=None,
     )
 
     domain: List[str] = Field(
@@ -489,7 +497,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
         # If the value is a string, assume it is a comma-separated list of years.
         if isinstance(v, str):
-            tokens = [token.strip() for token in v.split(",") if token.strip()]     # pragma: no cover
+            tokens = [token.strip() for token in v.split(",") if token.strip()]  # pragma: no cover
         elif isinstance(v, list):
             tokens = v
         else:
@@ -869,6 +877,95 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError("Logging level, it should be one of: DEBUG, INFO, WARN, or ERROR.")
         return v
 
+    @field_validator("insert_geocenter_motion", mode="before")
+    def validate_insert_geocenter_motion(cls, value: Any) -> bool:
+        """
+        Validate and normalizes the `insert_geocenter_motion` field, ensuring it is a valid string.
+
+        Args:
+            value (Any): The input value to be validated, expected to be a string.
+
+        Returns:
+            Bool: The validated and normalized `insert_geocenter_motion` value.
+            Defaults to `True` if no value is provided.
+
+        Raises:
+            ValueError: If the value is not a string or is not one of the allowed options (True False.
+
+        Validation Steps:
+            1. If the value is `None` or an empty string, it defaults to `True`.
+            2. Ensures the value is a string.
+            3. Trims whitespace and converts the string to lowercase.
+            4. Checks that the value is one of the allowed options: {"true", "True", "false", "False", "y", "n"}
+            5. Returns true or false as bool
+        """
+        # If the value is None or an empty string, default to "ellipsoidal".
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return True
+        if not (isinstance(value, str) or isinstance(value, bool)):
+            raise ValueError("insert_geocenter_motion must be provided as a string or bool.")
+
+        if isinstance(value, bool):
+            return value
+        else:
+            # Normalize the string (trim whitespace and convert to lowercase).
+            value = value.strip().lower()
+            allowed = {"true", "True", "false", "False", "y", "n"}
+            if value not in allowed:
+                raise ValueError(
+                    f"Invalid insert_geocenter_motion value: '{value}'. "
+                    f"Allowed values are: {allowed}."
+                )
+
+            if value in {"true", "True", "y"}:
+                return True
+            else:
+                return False
+
+    @field_validator("remove_s2_aliased_signal", mode="before")
+    def validate_remove_s2_aliased_signal(cls, value: Any) -> bool:
+        """
+        Validate and normalizes the `remove_s2_aliased_signal` field, ensuring it is a valid string.
+
+        Args:
+            value (Any): The input value to be validated, expected to be a string.
+
+        Returns:
+            Bool: The validated and normalized `remove_s2_aliased_signal` value.
+            Defaults to `True` if no value is provided.
+
+        Raises:
+            ValueError: If the value is not a string or is not one of the allowed options (True False.
+
+        Validation Steps:
+            1. If the value is `None` or an empty string, it defaults to `True`.
+            2. Ensures the value is a string.
+            3. Trims whitespace and converts the string to lowercase.
+            4. Checks that the value is one of the allowed options: {"true", "True", "false", "False", "y", "n"}
+            5. Returns true or false as bool
+        """
+        # If the value is None or an empty string, default to True.
+        if value is None or (isinstance(value, str) and not value.strip()):
+            return True
+        if not (isinstance(value, str) or isinstance(value, bool)):
+            raise ValueError("remove_s2_aliased_signal must be provided as a string.")
+        if isinstance(value, bool):
+            return value
+        else:
+            # Normalize the string (trim whitespace and convert to lowercase).
+            value = value.strip().lower()
+            allowed = {"true", "True", "false", "False", "y", "n"}
+            if value not in allowed:
+                raise ValueError(
+                    f"Invalid remove_s2_aliased_signal value: '{value}'. "
+                    f"Allowed values are: {allowed}."
+                )
+
+            if value in {"true", "True", "y"}:
+                return True
+            else:
+                return False
+
 
 class Config(BaseModel):
     """Template for the configuration file."""
@@ -878,7 +975,7 @@ class Config(BaseModel):
     optional_settings: OptionalSettings = Field(title="Optional settings.", description="")
 
     @model_validator(mode="after")
-    def checkDependencyIce_kernel(cls, v: Dict[str, Any]) -> Dict[str, Any]:
+    def check_dependency_ice_kernel(cls, v):
         """
         Validate the model configuration for specific dependencies related to ice domains.
 
@@ -888,11 +985,11 @@ class Config(BaseModel):
         domain scenarios.
 
         Parameters:
-            v (Dict[str, Any]): Input configuration dictionary containing optional settings,
+            v: Input configuration containing optional settings,
             including 'domain' and 'sensitivity_kernel_greenland'/'sensitivity_kernel_antarctica'.
 
         Returns:
-            Dict[str, Any]: The validated configuration dictionary.
+            The validated configuration.
 
         Raises:
             ValueError: If the domain contains ice-related identifiers (e.g., "ice",
@@ -908,6 +1005,80 @@ class Config(BaseModel):
             raise ValueError("For antarctica domain, sensitivity kernel antarctica must be provided")
         if "ice" in domain and sensitivity_kernel_antarctica is None and sensitivity_kernel_greenland is None:
             raise ValueError("For ice domain, sensitivity kernel antarctica and greenland must be provided")
+
+        return v
+
+    @model_validator(mode="after")
+    def check_dependency_spatial_resolution(cls, v):
+        """
+        Check if spatial resolution of grid, lo mask and ice mask fit.
+
+        Parameters
+        ----------
+            v: Input configuration containing optional settings,
+            including 'domain' and 'sensitivity_kernel_greenland'/'sensitivity_kernel_antarctica'.
+
+        Returns:
+        ---------
+            The validated configuration.
+
+        Raises:
+        ----------
+            ValueError: grid definition and grid of lo mask do not fit.
+            ValueError: grid of ice mask and grid of lo mask do not fit.
+        """
+        grid_file = v.optional_settings.grid
+        grid = read_grid_definition(grid_file)
+
+        lo_mask_file = v.optional_settings.land_ocean_mask
+        lo_mask = read_mask(lo_mask_file)
+        lon_mask = lo_mask.lon
+        lat_mask = lo_mask.lat
+
+        if (lon_mask[0] != grid['xfirst'] or (lon_mask[1] - lon_mask[0]) != grid['xinc'] or
+                lat_mask[0] != grid['yfirst'] or (lat_mask[1] - lat_mask[0]) != grid['yinc']):
+            raise ValueError(f"Grid definition between grid and land-ocean mask do not match with: "
+                             f"mask lon_0={lon_mask[0]}, lat_0={lat_mask[0]}, "
+                             f"delta_lon={lon_mask[1] - lon_mask[0]}, delta_lat={lat_mask[1] - lat_mask[0]} "
+                             f"and grid definition lon_0={grid['xfirst']}, lat_0={grid['xfirst']}, "
+                             f"delta_lon={grid['xinc']}, delta_lat={grid['yinc']}")
+
+        if v.optional_settings.land_ice_mask is not None:
+            ice_mask_file = v.optional_settings.land_ice_mask
+            ice_mask = read_mask(ice_mask_file)
+            if not ice_mask.same_coords(lo_mask):
+                raise ValueError("Grid definition ofLand-ocean and ice mask do not match")
+
+        return v
+
+    @model_validator(mode="after")
+    def check_gia_model_max_degree(cls, v):
+        """
+        Check if max degree of configuration is smaller than max degree of GIA model.
+
+        Parameters
+        ----------
+            v: Input configuration containing optional settings,
+            including 'domain' and 'sensitivity_kernel_greenland'/'sensitivity_kernel_antarctica'.
+
+        Returns:
+        ---------
+            The validated configuration.
+
+        Raises:
+        ----------
+            ValueError: If max degree of gia model is smaller than max degree of configuration.
+        """
+        if v.optional_settings.gia_model is not None:
+            gia_model_file = v.optional_settings.gia_model
+            gia_model_shc = read_gfc(file_name=gia_model_file, max_degree=None)
+            n_max_gia = gia_model_shc.get_max_degree()
+
+            n_max_config = v.optional_settings.max_degree
+
+            if n_max_gia < n_max_config:
+                raise ValueError(f"max degree of gia model {n_max_gia} is smaller than max degree set in config for "
+                                 f"SH synthesis {n_max_config}")
 
         return v
 
@@ -939,40 +1110,3 @@ def load_configuration(path_config: str) -> dict:
         return load_xml_configuration(path_config)
     else:
         raise ValueError(f"Config file {path_config} is neither a json nor an xml file.")
-
-
-def check_configuration(logger: Logger, config_dict: Dict):
-    """
-    Check consistency of the config definition prior to further processing.
-
-    Parameters
-    ----------
-    logger (Logger): logger object to log the error messages
-    config_dict (dict): dictionary storing the configuration provided by the config file
-
-    """
-    # Check if land_ocean_mask is required, depending on domain
-    # if yes, if its is matching the grid definition in grid
-    if any(domain in config_dict["optional_settings"]['domain'] for domain in ['land', 'ocean']):
-        land_ocean_mask = read_mask(config_dict["optional_settings"]['land_ocean_mask'])
-        grid_definition = read_grid_definition(config_dict["optional_settings"]["grid"])
-        if land_ocean_mask.shape != (grid_definition['xsize'], grid_definition['xsize']):
-            message = (f"The shape of the land_ocean_mask ({land_ocean_mask.shape}) does not match the "
-                       f"grid definition ({grid_definition['xsize']}, {grid_definition['xsize']}).")
-            logger.error(message)
-            raise ValueError(message)
-
-    # check if the shape of the optional land-ice mask matches the shape of the land-ocean-mask
-    if config_dict["optional_settings"]['land_ice_mask'] is not None:
-        land_ocean_mask = read_mask(config_dict["optional_settings"]['land_ocean_mask'])
-        land_ice_mask = read_mask(config_dict["optional_settings"]['land_ice_mask'])
-        if land_ocean_mask.shape != land_ice_mask.shape:
-            message = (f"The grid size of the land-ice mask "
-                       f"{config_dict["optional_settings"]['land_ice_mask']} does not match the grid "
-                       f"size of the land-ocean mask {config_dict["optional_settings"]["land_ocean_mask"]}")
-            logger.error(message)
-            raise ValueError(message)
-
-    # Check maxDegree of GIA model against maxDegree, tbd when GIA model input has been clarified
-
-    return

@@ -7,6 +7,9 @@
 =======
 History
 =======
+1.0.1 (upcoming)
+-------------------
+* Add removal of s2 aliased signal (161d signal)
 
 1.0.0 (2025-10-22)
 -------------------

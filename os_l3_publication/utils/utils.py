@@ -471,3 +471,37 @@ def global_weighted_sum(grid: Grid2DObject,
     area = grid.get_grid_area(radius)
     weighted_sum = np.nansum(area * grid.grid)
     return weighted_sum
+
+
+def reference_period_2_datetime(ref_period: str) -> np.ndarray[dt.date]:
+    """
+    Convert string to datetime for reference period.
+
+    Parameters
+    ----------
+    ref_period (str): as provided from the config file
+
+    Returns
+    -------
+    np.ndarray: reference period given as array of datetime objects
+
+    """
+    # Pattern for a single month: "YYYY/MM"
+    single_pattern = re.compile(r"^(\d{4})/(\d{2})$")
+    # Pattern for a range: "YYYY/MM-YYYY/MM"
+    range_pattern = re.compile(r"^(\d{4})/(\d{2})-(\d{4})/(\d{2})$")
+
+    m_single = single_pattern.fullmatch(ref_period)
+    if m_single:
+        year = int(m_single.group(1))
+        month = int(m_single.group(2))
+        return np.array([dt.date(year, month, 15)])
+
+    m_range = range_pattern.fullmatch(ref_period)
+    if m_range:
+        year1 = int(m_range.group(1))
+        month1 = int(m_range.group(2))
+        year2 = int(m_range.group(3))
+        month2 = int(m_range.group(4))
+        return np.array([dt.date(year1, month1, 15), dt.date(year2, month2, 15)])
+    return None
