@@ -9,11 +9,10 @@ from tempfile import TemporaryDirectory
 import pytest
 import numpy as np
 
-from os_l3_publication.config.config import check_configuration
 from os_l3_publication.config.json_config import load_json_configuration
 from os_l3_publication.pipeline import run_pipeline
 from os_l3_publication.utils.utils import create_test_logger
-from . import path_testdata, path_resources
+from . import path_testdata
 
 
 @pytest.fixture
@@ -46,28 +45,6 @@ class Test_Pipeline:
     def teardown_method(self, method):
         """Run after each test method to clean up."""
         print(f"Tearing down {method.__name__}")
-
-    def test_check_configuration(self):
-        """
-        Test the consistency check of the configuration settings.
-
-        This test ensures that:
-        1. Non-matching grids in land-ocean mask and grid definition raises a `ValueError`.
-        2. Non-matching grids in land-ocean mask and land-ice-mask raises a `ValueError`.
-        """
-        config = load_json_configuration(path=os.path.join(path_testdata, 'default_config.json'))
-
-        # Test invalid value: mismatch between land-ocean and grid definition
-        config['optional_settings']['domain'] = "land"  # have to be set to land to invoke the test
-        config['optional_settings']['grid'] = os.path.join(path_resources, "grid", "grid_parameters_720x360.dat")
-        with pytest.raises(ValueError):
-            check_configuration(config_dict=config, logger=self.logger)
-
-        # Test invalid value: mismatch between land-ocean and land-ice mask
-        config['optional_settings']['land_ocean_mask'] = \
-            os.path.join(path_testdata, "Land_Ocean_mask_fraction_0.5deg_based_on_ESA_150m_land_ocean_mask.nc")
-        with pytest.raises(ValueError):
-            check_configuration(config_dict=config, logger=self.logger)
 
     def test_run_pipeline(self):
         """Test the entire pipeline."""

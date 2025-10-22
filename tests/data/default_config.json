@@ -4,14 +4,17 @@
         "output_folder": "tests/output"
     },
     "optional_settings": {
-        "grid": "resources/grid/grid_parameters_360x180.dat",
-        "love_numbers": "resources/love/Load_Love2_CF.dat",
-        "lowdegree_coefficients": "tests/data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat",
-        "filter": ["DDK3"],
-        "gia_model": "resources/gia/ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc",
-        "earthquake": ["2004","2010"],
+
         "time_mean": "2002/04-2020/03",
+        "filter": ["DDK3"],
+        "lowdegree_coefficients": "tests/data/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat",
+        "gia_model": "resources/gia/ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc",
+        "insert_geocenter_motion": true,
+        "remove_s2_aliased_signal": true,
+        "grid": "resources/grid/grid_parameters_360x180.dat",
         "max_degree": 96,
+        "love_numbers": "resources/love/Load_Love2_CF.dat",
+        "earthquake": ["2004","2010"],
         "domain": ["all"],
         "land_ocean_mask": "resources/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc",
         "land_ice_mask" : "resources/masks/ice_mask.nc",

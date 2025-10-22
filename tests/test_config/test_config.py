@@ -744,6 +744,64 @@ class TestConfig(unittest.TestCase):
         # Test default setting
         assert config_minimum['optional_settings']['logging_level'] == "INFO"
 
+    def test_s2_flag(self):
+        """
+        Test the validation and default handling of the 'remove_s2_aliased_signal' field in the configuration settings.
+        """
+        config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
+
+        # Test valid value
+        assert config['optional_settings']['remove_s2_aliased_signal'] is True
+        instance = Config(**config)
+        assert instance.optional_settings.remove_s2_aliased_signal is True
+
+        config['optional_settings']['remove_s2_aliased_signal'] = "n"
+        instance = Config(**config)
+        assert instance.optional_settings.remove_s2_aliased_signal is False
+
+        # Test default value
+        config['optional_settings']['remove_s2_aliased_signal'] = None
+        instance = Config(**config)
+        assert instance.optional_settings.remove_s2_aliased_signal
+
+        # Test default setting
+        assert config_minimum['optional_settings']['remove_s2_aliased_signal'] is True
+
+        # Test invalid value
+        config['optional_settings']['remove_s2_aliased_signal'] = ["HI"]
+        with pytest.raises(ValueError):
+            Config(**config)
+
+    def test_deg1_flag(self):
+        """
+        Test the validation and default handling of the 'insert_geocenter_motion' field in the configuration settings.
+        """
+        config = deepcopy(self.configuration)
+        config_minimum = deepcopy(self.configuration_minimum)
+
+        # Test valid value
+        assert config['optional_settings']['insert_geocenter_motion'] is True
+        instance = Config(**config)
+        assert instance.optional_settings.insert_geocenter_motion is True
+
+        config['optional_settings']['insert_geocenter_motion'] = "n"
+        instance = Config(**config)
+        assert instance.optional_settings.insert_geocenter_motion is False
+
+        # Test default value
+        config['optional_settings']['insert_geocenter_motion'] = None
+        instance = Config(**config)
+        assert instance.optional_settings.insert_geocenter_motion
+
+        # Test default setting
+        assert config_minimum['optional_settings']['remove_s2_aliased_signal'] is True
+
+        # Test invalid value
+        config['optional_settings']['insert_geocenter_motion'] = ["HI"]
+        with pytest.raises(ValueError):
+            Config(**config)
+
     def test_ice_kernel_dependency(self):
         """
         Tests the sensitivity kernel dependency of the configuration settings.
@@ -783,5 +841,40 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
         config['optional_settings']['domain'] = ["ice"]
+        with pytest.raises(ValueError):
+            Config(**config)
+
+    def test_dependency_spatial_resolution(self):
+        """
+        Tests the spatial resolution kernel dependency of the configuration settings.
+
+        Raises
+        ------
+        ValueError
+            If masks and grid definition do not match.
+        """
+
+        config = deepcopy(self.configuration)
+        config['optional_settings']['grid'] = os.path.join(path_testdata, "grid_parameters_720x360.dat")
+        with pytest.raises(ValueError):
+            Config(**config)
+
+        config['optional_settings']['grid'] = os.path.join(path_resources, "grid_parameters_360x180.dat")
+        config['optional_settings']['land_ocean_mask'] = (
+            os.path.join(path_testdata, "Land_Ocean_mask_fraction_0.5deg_based_on_ESA_150m_land_ocean_mask.nc"))
+        with pytest.raises(ValueError):
+            Config(**config)
+
+    def test_dependency_max_n_gia(self):
+        """
+        Tests the dependency of the max degree of the configuration settings and the gia model.
+
+        Raises
+        ------
+        ValueError
+            If max degree of config larger than max degree of gia model.
+        """
+        config = deepcopy(self.configuration)
+        config['optional_settings']['max_degree'] = 300
         with pytest.raises(ValueError):
             Config(**config)

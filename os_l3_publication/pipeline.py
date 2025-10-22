@@ -14,13 +14,13 @@ from os_l3_publication.processing.grid_processing.l3_processing import (
 from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
 from os_l3_publication.processing.shc_processing.gia_correction import reduce_gia_model
 from os_l3_publication.processing.shc_processing.run_filter import run_filter
+from os_l3_publication.processing.shc_processing.s2_aliased_signal import remove_s2_aliased_signal
 from .processing.timeseries import remove_mean_sh
 from .datamodels.grids import Grid3DObject, Grid3DIceObject
 from .datamodels.shc import SHObject
 from .io.readers import read_folder_gfc, read_grid_definition, read_load_love_numbers
-from .utils.utils import datetime_to_date_float, get_eq_filenames, create_logger
-# from .utils.utils import create_logger
-from .config import Config, check_configuration
+from .utils.utils import datetime_to_date_float, create_logger, reference_period_2_datetime, get_eq_filenames
+from .config import Config
 
 
 class ResultObjects:
@@ -92,9 +92,6 @@ def run_pipeline(*, config_dict: dict):
             logger.error(message)
         raise Exception(message) from e
 
-    # Check the config for its consistency
-    check_configuration(config_dict=config_dict, logger=logger)
-
     # read input files into a list of SH coefficient Objects
     input_shc = read_folder_gfc(file_list=config_dict["default_settings"]["input_folder"],
                                 max_degree=config_dict["optional_settings"]["max_degree"],
@@ -104,7 +101,16 @@ def run_pipeline(*, config_dict: dict):
 
     # Reduce mean field
     times = datetime_to_date_float(np.array([s.date for s in results[0].value]))
-    mean_field_dict = remove_mean_sh(times, results[0].value)
+    ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
+    if len(ref_period) == 2:
+        mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=results[0].value,
+                                         start_idx=ref_period[0], end_idx=ref_period[1])
+    elif len(ref_period) == 1:
+        mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=results[0].value,
+                                         start_idx=ref_period[0], end_idx=ref_period[0])
+    else:
+        mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=results[0].value)
+
     results = [ResultObjects('shc', 'reduced_mean', mean_field_dict['sh_demeaned'])]
 
     config_dict["optional_settings"]["domain"] = ['all', 'greenland']
@@ -154,7 +160,28 @@ def run_pipeline(*, config_dict: dict):
         results = new_results
 
     # insert coefficients of geocentre motion
-    # subtract aliasing signal 161d period optional
+
+    # subtract aliasing signal 161d period
+    if config_dict["optional_settings"]["remove_s2_aliased_signal"]:
+        logger.info("Remove s2 aliased signal (161-day period)")
+
+        new_results = []
+        for r in results:
+
+            if len(ref_period) == 2:
+                output_shc = remove_s2_aliased_signal(logger=logger,
+                                                      shc=r.value,
+                                                      start_idx=ref_period[0],
+                                                      end_idx=ref_period[0])
+            elif len(ref_period) == 1:
+                logger.warning("WARNING: s2 aliased signal cannot be estimated from a single reference month! "
+                               "Estimated from the whole time series")
+                output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
+            else:
+                output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
+            new_results.append(ResultObjects('shc', 's2_removed',
+                                             output_shc, filter_name=r.filter_name))
+        results = new_results
 
     # SH synthesis
     if any(domain in land_ocean

@@ -13,9 +13,12 @@ import pytest
 import logging
 from os_l3_publication.config.json_config import load_json_configuration
 from os_l3_publication.io.readers import read_mask
-from os_l3_publication.utils.utils import get_constant, datetime_to_date_float, \
-    date_float_to_datetime, standardize_lat_lon_grid, datetime_from_nc_time, create_logger, ellipsoid_radius, \
-    dates_to_days_since_ref, land_ocean_mask_buffer, get_eq_filenames, create_test_logger, global_weighted_sum
+from os_l3_publication.utils.utils import (get_constant, datetime_to_date_float,
+                                           date_float_to_datetime, standardize_lat_lon_grid, datetime_from_nc_time,
+                                           create_logger, ellipsoid_radius,
+                                           dates_to_days_since_ref, land_ocean_mask_buffer, get_eq_filenames,
+                                           global_weighted_sum, create_test_logger,
+                                           reference_period_2_datetime)
 from os_l3_publication.datamodels.grids import Grid2DObject, Grid3DObject
 from .. import path_testdata, path_temp_results, path_resources
 
@@ -167,7 +170,7 @@ class TestUtils:
         r_equator = ellipsoid_radius(0)
         assert r_equator == a
 
-        r_pole = ellipsoid_radius(90*get_constant('deg_2_rad'))
+        r_pole = ellipsoid_radius(90 * get_constant('deg_2_rad'))
         assert r_pole == b
 
     # ---------- datetime_to_date_float ----------
@@ -376,3 +379,20 @@ class TestUtils:
 
         global_area = 4 * np.pi * get_constant('earths_radius_iers') ** 2
         assert global_sum == global_area
+
+    def test_reference_period_2_datetime(self):
+
+        ref_string = '2002/04'
+        ref_period = reference_period_2_datetime(ref_string)
+        assert len(ref_period) == 1
+        assert ref_period[0] == dt.date(2002, 4, 15)
+
+        ref_string = '2002/04-2020/09'
+        ref_period = reference_period_2_datetime(ref_string)
+        assert len(ref_period) == 2
+        assert ref_period[0] == dt.date(2002, 4, 15)
+        assert ref_period[1] == dt.date(2020, 9, 15)
+
+        ref_string = '2002-04'
+        ref_period = reference_period_2_datetime(ref_string)
+        assert ref_period is None

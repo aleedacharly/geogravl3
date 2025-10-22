@@ -10,7 +10,6 @@ It supports both windowed fits (populate results only inside the fit window) and
 full-apply behavior (fit on a window and evaluate over the full time axis).
 """
 
-
 from __future__ import annotations
 
 import copy
@@ -23,7 +22,7 @@ import numpy as np
 
 from ..datamodels.grids import Grid3DObject, Grid3DIceObject
 from ..datamodels.shc import SHObject
-from ..utils.utils import datetime_to_date_float
+from ..utils.utils import datetime_to_date_float, get_constant
 
 __all__ = [
     "year_days",
@@ -103,6 +102,7 @@ def _num_params(cfg: FitConfig) -> int:
 
 
 def _design_matrix(
+    logger: Logger,
     t: np.ndarray,
     cfg: FitConfig,
     *,
@@ -112,8 +112,9 @@ def _design_matrix(
 
     Parameters
     ----------
+    logger (Logger): Logger instance for logging information and debugging messages.
     t
-        Time in days (shape (N,)).
+        Time in date float (shape (N,)).
     cfg
         Component selection flags.
     t_center
@@ -143,29 +144,32 @@ def _design_matrix(
         cols.append(0.5 * (t - t_center) ** 2)
 
     if cfg.annual:
-        w1 = twopi / year_days
+        w1 = twopi
         cols.append(np.cos(w1 * t))
         cols.append(np.sin(w1 * t))
 
     if cfg.semiannual:
-        w2 = twopi / (year_days / 2.0)
+        w2 = twopi * 2.0
         cols.append(np.cos(w2 * t))
         cols.append(np.sin(w2 * t))
 
     if cfg.period161_cos or cfg.period161_sin:
-        w161 = twopi / 161.0
+        w161 = twopi * (year_days / 161.0)
         if cfg.period161_cos:
             cols.append(np.cos(w161 * t))
         if cfg.period161_sin:
             cols.append(np.sin(w161 * t))
 
     if not cols:
-        raise ValueError("Design matrix would be empty (no components selected).")
+        message = "'_design_matrix': Design matrix would be empty (no components selected)."
+        logger.error(message)
+        raise ValueError(message)
 
     return np.column_stack(cols)
 
 
 def _solve_lstsq(
+    logger: Logger,
     X: np.ndarray,
     y: np.ndarray,
     w: Optional[np.ndarray] = None,
@@ -175,6 +179,7 @@ def _solve_lstsq(
 
     Parameters
     ----------
+    logger (Logger): Logger instance for logging information and debugging messages.
     X : np.ndarray
         Design matrix with shape (Nv, P).
     y : np.ndarray
@@ -194,7 +199,9 @@ def _solve_lstsq(
         Estimated model parameters with shape (P,).
     """
     if w is not None and C is not None:
-        raise ValueError("Provide either weights `w` or covariance `C`, not both.")
+        message = "'_solve_lstsq': Provide either weights `w` or covariance `C`, not both."
+        logger.error(message)
+        raise ValueError(message)
 
     if C is not None:
         # Generalized least squares: solve (X^T C^-1 X) beta = X^T C^-1 y
@@ -203,9 +210,14 @@ def _solve_lstsq(
         beta = np.linalg.solve(Xt_Cinv @ X, Xt_Cinv @ y)
     elif w is not None:
         if np.any(~np.isfinite(w)):
-            raise ValueError("Weights contain non-finite values after masking.")
+            message = "'_solve_lstsq': Weights contain non-finite values after masking."
+            logger.error(message)
+            raise ValueError(message)
+
         if np.any(w < 0):
-            raise ValueError("Weights must be non-negative.")
+            message = "'_solve_lstsq': Weights must be non-negative."
+            logger.error(message)
+            raise ValueError(message)
         sw = np.sqrt(w)
         beta, *_ = np.linalg.lstsq(X * sw[:, None], y * sw, rcond=None)
     else:
@@ -249,7 +261,7 @@ def _amplitude_phase_from_beta(
     return amp, ph
 
 
-def _date_to_index(times: np.ndarray, d: Union[int, dt.date]) -> int:
+def _date_to_index(logger: Logger, times: np.ndarray, d: Union[int, dt.date]) -> int:
     """Convert either an integer index or a datetime.date into an index for times."""
     if isinstance(d, int):
         return d
@@ -257,7 +269,9 @@ def _date_to_index(times: np.ndarray, d: Union[int, dt.date]) -> int:
         tval = datetime_to_date_float(d)
         return int(np.argmin(np.abs(times - tval)))
     else:
-        raise TypeError(f"Expected int or datetime.date, got {type(d)}")
+        message = f"Expected int or datetime.date in '_date_to_index', got {type(d)}"
+        logger.error(message)
+        raise ValueError(message)
 
 
 # -----------------
@@ -266,6 +280,7 @@ def _date_to_index(times: np.ndarray, d: Union[int, dt.date]) -> int:
 
 
 def fit_harmonics(
+    logger: Logger,
     t: np.ndarray,
     y: np.ndarray,
     cfg: Optional[FitConfig] = None,
@@ -291,10 +306,10 @@ def fit_harmonics(
     P = _num_params(cfg)
 
     if Nv < P:
-        raise ValueError(
-            f"Insufficient observations: Nv={Nv} < P={P}. "
-            "At least as many observations as parameters are required."
-        )
+        message = (f"Insufficient observations: Nv={Nv} < P={P}. "
+                   "At least as many observations as parameters are required.")
+        logger.error(message)
+        raise ValueError(message)
 
     if Nv == 0:
         n = y.size
@@ -306,14 +321,15 @@ def fit_harmonics(
             "cfg": cfg,
             "mask_valid": mask_valid,
             "amplitude": {},
-            "phase": {},
-            "t_center": np.nan,
+            "phase": {}, f"Insufficient observations: Nv={Nv} < P={P}. "
+                         "At least as many observations as parameters are required."
+                         "t_center": np.nan,
             "coefficients": {},
         }
 
     t_center = float(np.nanmean(t_valid))
-    X = _design_matrix(t_valid, cfg, t_center=t_center)
-    beta = _solve_lstsq(X, y_valid, w=w_valid)
+    X = _design_matrix(logger=logger, t=t_valid, cfg=cfg, t_center=t_center)
+    beta = _solve_lstsq(logger=logger, X=X, y=y_valid, w=w_valid)
 
     y_fit_valid = X @ beta
     y_resid_valid = y_valid - y_fit_valid
@@ -367,6 +383,7 @@ def fit_harmonics(
 
 
 def remove_harmonic_components_windowed(
+    logger: Logger,
     t: np.ndarray,
     y: np.ndarray,
     cfg: Optional[FitConfig] = None,
@@ -374,7 +391,7 @@ def remove_harmonic_components_windowed(
     mode: str = "remove",
 ) -> Dict[str, Union[np.ndarray, Dict[str, np.ndarray]]]:
     """Wrap ``fit_harmonics`` and return output based on the selected mode."""
-    res = fit_harmonics(t, y, cfg=cfg, weights=weights)
+    res = fit_harmonics(logger=logger, t=t, y=y, cfg=cfg, weights=weights)
     if mode == "remove":
         res["output"] = res["y_resid"]
     elif mode == "fit":
@@ -386,11 +403,18 @@ def remove_harmonic_components_windowed(
             "phase": res["phase"],
         }
     else:
-        raise ValueError("mode must be one of: 'remove', 'fit', 'harmonics'")
+        message = (
+            f"Weights in 'remove_harmonic_components_windowed' must match the shape of data for "
+            f"extrapolate mode (same length as data). "
+            f"Length of weights: {weights.shape}, length data: {y.shape}"
+        )
+        logger.error(message)
+        raise ValueError(message)
     return res
 
 
 def deseason_series_windowed(
+    logger: Logger,
     times: np.ndarray,
     data: np.ndarray,
     *,
@@ -405,27 +429,39 @@ def deseason_series_windowed(
     y = np.asarray(data, dtype=float)
     n = y.size
 
-    s = 0 if start_idx is None else _date_to_index(t, start_idx)
-    e = n if end_idx is None else _date_to_index(t, end_idx)
+    s = 0 if start_idx is None else _date_to_index(logger=logger, times=times, d=start_idx)
+    e = n if end_idx is None else _date_to_index(logger=logger, times=times, d=end_idx)
     if not (0 <= s <= e <= n):
-        raise ValueError("Invalid fit window bounds.")
+        message = (f"Invalid bounds for deseasoning on subset of time series "
+                   f"with start: {start_idx}, end: {end_idx} and length timeseries: {n}")
+        logger.error(message)
+        raise ValueError(message)
 
     cfg = components or FitConfig()
     w_sub = None
     if weights is not None:
         weights = np.asarray(weights, dtype=float)
         if weights.shape != y.shape:
-            raise ValueError("weights must match the shape of data for windowed mode.")
-        w_sub = weights[s:e]
+            message = (
+                f"Weights in 'deseason_series_windowed' must match the shape of data for "
+                f"extrapolate mode (same length as data). "
+                f"Length of weights: {weights.shape}, length data: {y.shape}"
+            )
+        w_sub = weights[s:e + 1]
 
-    sub = remove_harmonic_components_windowed(t[s:e], y[s:e], cfg=cfg, weights=w_sub, mode=mode)
+    sub = remove_harmonic_components_windowed(logger=logger,
+                                              t=t[s:e + 1],
+                                              y=y[s:e + 1],
+                                              cfg=cfg,
+                                              weights=w_sub,
+                                              mode=mode)
 
     y_fit_full = np.full(n, np.nan, float)
     y_resid_full = np.full(n, np.nan, float)
     if isinstance(sub.get("y_fit"), np.ndarray):
-        y_fit_full[s:e] = sub["y_fit"]
+        y_fit_full[s:e + 1] = sub["y_fit"]
     if isinstance(sub.get("y_resid"), np.ndarray):
-        y_resid_full[s:e] = sub["y_resid"]
+        y_resid_full[s:e + 1] = sub["y_resid"]
 
     if mode == "remove":
         output_full: Union[np.ndarray, Dict[str, np.ndarray]] = y_resid_full
@@ -434,8 +470,13 @@ def deseason_series_windowed(
     elif mode == "harmonics":
         output_full = sub["output"]
     else:
-        raise ValueError("mode must be one of: 'remove', 'fit', 'harmonics'.")
-
+        message = (
+            f"Weights in 'deseason_series_windowed' must match the shape of data for "
+            f"extrapolate mode (same length as data). "
+            f"Length of weights: {weights.shape}, length data: {y.shape}"
+        )
+        logger.error(message)
+        raise ValueError(message)
     sub.update(
         {
             "y_fit_full": y_fit_full,
@@ -448,6 +489,7 @@ def deseason_series_windowed(
 
 
 def remove_harmonic_components_extrapolate(
+    logger: Logger,
     times: np.ndarray,
     data: np.ndarray,
     *,
@@ -455,29 +497,36 @@ def remove_harmonic_components_extrapolate(
     start_idx: Optional[Union[int, dt.date]] = None,
     end_idx: Optional[Union[int, dt.date]] = None,
     mode: str = "remove",
-    weights: Optional[np.ndarray] = None,
+    weights: Optional[np.ndarray] = None
 ) -> Dict[str, Union[np.ndarray, Dict[str, np.ndarray], Tuple[int, int]]]:
     """Fit on a window and then evaluate across the full time span."""
     t = np.asarray(times, dtype=float)
     y = np.asarray(data, dtype=float)
     n = y.size
 
-    s = 0 if start_idx is None else _date_to_index(t, start_idx)
-    e = n if end_idx is None else _date_to_index(t, end_idx)
+    s = 0 if start_idx is None else _date_to_index(logger=logger, times=times, d=start_idx)
+    e = n if end_idx is None else _date_to_index(logger=logger, times=times, d=end_idx)
     if not (0 <= s <= e <= n):
-        raise ValueError("Invalid fit window bounds.")
+        message = (f"Invalid bounds for estimation of harmonic components on subset of time series "
+                   f"with start: {start_idx}, end: {end_idx} and length timeseries: {n}")
+        logger.error(message)
+        raise ValueError(message)
 
     cfg = components or FitConfig()
     w_sub = None
     if weights is not None:
         weights = np.asarray(weights, dtype=float)
         if weights.shape != y.shape:
-            raise ValueError(
-                "weights must match the shape of data for extrapolate mode (same length as data)."
+            message = (
+                f"Weights in 'remove_harmonic_components_extrapolate' must match the shape of data for "
+                f"extrapolate mode (same length as data). "
+                f"Length of weights: {weights.shape}, length data: {y.shape}"
             )
-        w_sub = weights[s:e]
+            logger.error(message)
+            raise ValueError(message)
+        w_sub = weights[s:e + 1]
 
-    fit = fit_harmonics(t[s:e], y[s:e], cfg=cfg, weights=w_sub)
+    fit = fit_harmonics(logger=logger, t=t[s:e + 1], y=y[s:e + 1], cfg=cfg, weights=w_sub)
     beta = fit["beta"]
     t_center = fit["t_center"]
     mask_valid_window = fit["mask_valid"]
@@ -485,7 +534,7 @@ def remove_harmonic_components_extrapolate(
     if beta.size:
         fin_t = np.isfinite(t)
         y_fit_full = np.full(n, np.nan, float)
-        X_full = _design_matrix(t[fin_t], cfg, t_center=t_center)
+        X_full = _design_matrix(logger=logger, t=t[fin_t], cfg=cfg, t_center=t_center)
         y_fit_full[fin_t] = X_full @ beta
     else:
         y_fit_full = np.full(n, np.nan, float)
@@ -500,7 +549,11 @@ def remove_harmonic_components_extrapolate(
         amp, ph = fit["amplitude"], fit["phase"]
         output_full = {"beta": beta, "amplitude": amp, "phase": ph}
     else:
-        raise ValueError("mode must be one of: 'remove', 'fit', 'harmonics'.")
+        message = (f"mode provided in 'remove_harmonic_components_extrapolate' must be one of: "
+                   f"'remove', 'fit', 'harmonics'. "
+                   f"Provided: {mode}")
+        logger.error(message)
+        raise ValueError(message)
 
     return {
         "beta": beta,
@@ -582,8 +635,9 @@ def apply_harmonic_components_grid(
                 continue
             w_ts = _weights_for_cell(j, i)
             res = remove_harmonic_components_extrapolate(
-                t_days,
-                ts,
+                logger=logger,
+                times=t_days,
+                data=ts,
                 components=cfg,
                 start_idx=start_idx,
                 end_idx=end_idx,
@@ -616,13 +670,14 @@ def apply_harmonic_components_grid(
 
 
 def apply_harmonic_components_sh(
+    logger: Logger,
     sh_list: list[object],
     *,
     components: FitConfig | None = None,
-    start_idx: int | None = None,
-    end_idx: int | None = None,
+    start_idx: Optional[Union[int, dt.date]] = None,
+    end_idx: Optional[Union[int, dt.date]] = None,
     mode: str = "remove",
-    triangular: bool = True,
+    triangular: bool = True
 ) -> dict[str, list[object]]:
     """Apply subset-fit/full-apply deseasoning to a time series of SHObjects.
 
@@ -635,9 +690,6 @@ def apply_harmonic_components_sh(
         return {"output": []}
 
     C0 = np.asarray(sh_list[0].cnm, dtype=float)
-    S0 = np.asarray(sh_list[0].snm, dtype=float)
-    if C0.shape != S0.shape or C0.ndim != 2 or C0.shape[0] != C0.shape[1]:
-        raise ValueError("Each SHObject.cnm/snm must be square arrays with shape (L+1, L+1).")
     Lp1 = C0.shape[0]
 
     dates = np.array([obj.date for obj in sh_list])
@@ -655,14 +707,14 @@ def apply_harmonic_components_sh(
     for ell in range(Lp1):
         mmax = ell if triangular else Lp1 - 1
         for m in range(mmax + 1):
-            resC = remove_harmonic_components_extrapolate(
-                t_days, C[:, ell, m], components=cfg,
-                start_idx=start_idx, end_idx=end_idx, mode=mode
-            )
-            resS = remove_harmonic_components_extrapolate(
-                t_days, S[:, ell, m], components=cfg,
-                start_idx=start_idx, end_idx=end_idx, mode=mode
-            )
+            resC = remove_harmonic_components_extrapolate(logger=logger,
+                                                          times=t_days, data=C[:, ell, m], components=cfg,
+                                                          start_idx=start_idx, end_idx=end_idx, mode=mode
+                                                          )
+            resS = remove_harmonic_components_extrapolate(logger=logger,
+                                                          times=t_days, data=S[:, ell, m], components=cfg,
+                                                          start_idx=start_idx, end_idx=end_idx, mode=mode
+                                                          )
             outC = resC["output_full"]
             outS = resS["output_full"]
             if isinstance(outC, np.ndarray):
@@ -678,16 +730,18 @@ def apply_harmonic_components_sh(
 
 
 def remove_mean(
+    logger: Logger,
     times: np.ndarray,
     data: np.ndarray,
     *,
-    start_idx: int | None = None,
-    end_idx: int | None = None,
+    start_idx: Optional[Union[int, dt.date]] = None,
+    end_idx: Optional[Union[int, dt.date]] = None,
 ) -> dict[str, np.ndarray]:
     """Remove the mean from a time series.
 
     Parameters
     ----------
+    logger (Logger): Logger instance for logging information and debugging messages.
     times : np.ndarray
         Time axis (decimal years or days).
     data : np.ndarray
@@ -709,32 +763,22 @@ def remove_mean(
     y = np.asarray(data, dtype=float)
     n = y.size
 
-    s = 0 if start_idx is None else int(start_idx)
-    e = n if end_idx is None else int(end_idx)
+    s = 0 if start_idx is None else _date_to_index(logger=logger, times=times, d=start_idx)
+    e = n if end_idx is None else _date_to_index(logger=logger, times=times, d=end_idx)
     if not (0 <= s <= e <= n):
-        raise ValueError("Invalid window bounds for mean removal.")
+        message = (f"Invalid bounds for estimation of mean signal on subset of time series with start: {start_idx}, "
+                   f"end: {end_idx} and length timeseries: {n}")
+        logger.error(message)
+        raise ValueError(message)
 
     # Use only finite values
-    window_vals = y[s:e]
+    window_vals = y[s:e + 1]
     mask = np.isfinite(window_vals)
 
     if not mask.any():
         mean_val = np.nan
     else:
         mean_val = float(np.nanmean(window_vals))
-
-    # Corner case: if window covers exactly one calendar month
-    if e - s > 0 and np.nanmin(times[s:e]) >= 1.0:
-        try:
-            from os_l3_publication.utils import date_float_to_datetime
-            t_sel = times[s:e]
-            d_sel = date_float_to_datetime(t_sel)
-            d0 = np.min(d_sel)
-            d1 = np.max(d_sel)
-            if d0.year == d1.year and d0.month == d1.month:
-                mean_val = float(np.nanmean(window_vals[mask]))
-        except Exception:
-            pass
 
     data_demeaned = y - mean_val
 
@@ -746,11 +790,12 @@ def remove_mean(
 
 
 def remove_mean_grid(
+    logger: Logger,
     times: np.ndarray,
     grid_obj: Union[Grid3DObject, Grid3DIceObject],
     *,
-    start_idx: int | None = None,
-    end_idx: int | None = None,
+    start_idx: Optional[Union[int, dt.date]] = None,
+    end_idx: Optional[Union[int, dt.date]] = None,
 ) -> dict[str, Any]:
     """Remove the temporal mean from each grid cell of a 3-D gridded time series.
 
@@ -765,7 +810,7 @@ def remove_mean_grid(
 
     for j in range(Ny):
         for i in range(Nx):
-            res = remove_mean(times, data[:, j, i], start_idx=start_idx, end_idx=end_idx)
+            res = remove_mean(logger=logger, times=times, data=data[:, j, i], start_idx=start_idx, end_idx=end_idx)
             mean_values[j, i] = res["mean_value"]
             demeaned[:, j, i] = res["data_demeaned"]
 
@@ -790,17 +835,18 @@ def remove_mean_grid(
     return {
         "mean_values": mean_values,
         "grid_demeaned": grid_demeaned,
-        "fit_window": (0 if start_idx is None else start_idx,
-                       T if end_idx is None else end_idx),
+        "fit_window": (0 if start_idx is None else _date_to_index(logger=logger, times=times, d=start_idx),
+                       T if end_idx is None else _date_to_index(logger=logger, times=times, d=end_idx)),
     }
 
 
 def remove_mean_sh(
+    logger: Logger,
     times: np.ndarray,
     sh_list: list[SHObject],
     *,
-    start_idx: int | None = None,
-    end_idx: int | None = None,
+    start_idx: Optional[Union[int, dt.date]] = None,
+    end_idx: Optional[Union[int, dt.date]] = None,
 ) -> dict[str, Any]:
     """Remove the temporal mean from spherical harmonic coefficients.
 
@@ -824,8 +870,8 @@ def remove_mean_sh(
 
     for ell in range(Lp1):
         for m in range(Lp1):
-            res_C = remove_mean(times, C_all[:, ell, m], start_idx=start_idx, end_idx=end_idx)
-            res_S = remove_mean(times, S_all[:, ell, m], start_idx=start_idx, end_idx=end_idx)
+            res_C = remove_mean(logger=logger, times=times, data=C_all[:, ell, m], start_idx=start_idx, end_idx=end_idx)
+            res_S = remove_mean(logger=logger, times=times, data=S_all[:, ell, m], start_idx=start_idx, end_idx=end_idx)
 
             mean_values[ell, m, 0] = res_C["mean_value"]
             mean_values[ell, m, 1] = res_S["mean_value"]
@@ -841,8 +887,8 @@ def remove_mean_sh(
     return {
         "mean_values": mean_values,
         "sh_demeaned": sh_demeaned,
-        "fit_window": (0 if start_idx is None else start_idx,
-                       T if end_idx is None else end_idx),
+        "fit_window": (0 if start_idx is None else _date_to_index(logger=logger, times=times, d=start_idx),
+                       T if end_idx is None else _date_to_index(logger=logger, times=times, d=end_idx)),
     }
 
 
@@ -948,3 +994,122 @@ def gaussian_filter_sh(sh_list: list[SHObject], sigma: float, cutdist: float) ->
             C_out[:, ell, m] = gaussian_filter_series(t, C[:, ell, m], sigma, cutdist)
             S_out[:, ell, m] = gaussian_filter_series(t, S[:, ell, m], sigma, cutdist)
     return [SHObject(date=sh_list[k].date, cnm=C_out[k], snm=S_out[k]) for k in range(T)]
+
+
+def fit_161d_with_phaseoffset_sh(logger: Logger,
+                                 sh_list: list[SHObject],
+                                 phaseoffset: np.ndarray,
+                                 start_idx: Optional[Union[int, dt.date]] = None,
+                                 end_idx: Optional[Union[int, dt.date]] = None) \
+        -> Tuple[list[SHObject], list[SHObject]]:
+    """
+    Wrap the fit_161d_with_phaseoffset for shcs.
+
+    Parameters
+    ----------
+    logger (Logger): Logger instance for logging information and debugging messages.
+    sh_list: list[SHObject]
+        Sequence of SHObjects, each with .cnm, .snm arrays of shape (n_max+1, n_max+1).
+    phaseoffset: np.ndarray
+        Array containing the phase offsets applied in the estimation
+    start_idx: Union[int, dt.date]
+        If estimation is done on part of the timeseries, start index or start date
+    end_idx: Union[int, dt.date]
+        If estimation is done on part of the timeseries, end index or end date
+
+    Returns
+    -------
+    sh_list_fit: list[SHObject] List of fitted signal
+    sh_parameter: list[SHObject] len 2 fitted parameter
+
+    """
+    dates = np.array([obj.date for obj in sh_list])
+    t = datetime_to_date_float(dates)
+    n_max, _ = sh_list[0].cnm.shape
+    T = len(t)
+
+    C = np.stack([obj.cnm for obj in sh_list], axis=0)
+    S = np.stack([obj.snm for obj in sh_list], axis=0)
+    C_fit161 = np.zeros(C.shape)
+    para_c = np.zeros((2, n_max + 1, n_max + 1))
+    S_fit161 = np.zeros(S.shape)
+    para_s = np.zeros((2, n_max + 1, n_max + 1))
+    for n in range(n_max):
+        for m in range(n + 1):
+            para_c[:, n, m], C_fit161[:, n, m] = fit_161d_with_phaseoffset(logger=logger,
+                                                                           time=t,
+                                                                           timeseries=C[:, n, m],
+                                                                           phase_offset=phaseoffset,
+                                                                           start_idx=start_idx,
+                                                                           end_idx=end_idx)
+            para_s[:, n, m], S_fit161[:, n, m] = fit_161d_with_phaseoffset(logger=logger,
+                                                                           time=t,
+                                                                           timeseries=S[:, n, m],
+                                                                           phase_offset=phaseoffset,
+                                                                           start_idx=start_idx,
+                                                                           end_idx=end_idx)
+
+    sh_list_fit = [SHObject(date=sh_list[k].date, cnm=C_fit161[k], snm=S_fit161[k]) for k in range(T)]
+    # date is arbitrary no longer needed
+    sh_parameter = [SHObject(date=dt.date(2000, 1, 1 + k), cnm=para_c[k], snm=para_s[k]) for k in range(2)]
+
+    return sh_list_fit, sh_parameter
+
+
+def fit_161d_with_phaseoffset(logger: Logger,
+                              time: np.ndarray,
+                              timeseries: np.ndarray,
+                              phase_offset: np.ndarray,
+                              start_idx: Optional[Union[int, dt.date]] = None,
+                              end_idx: Optional[Union[int, dt.date]] = None) \
+        -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Fit the 161d signal (or s2 signal) to a time series with potentially included phase shifts.
+
+    Parameters
+    ----------
+    logger (Logger): Logger instance for logging information and debugging messages.
+    time (np.ndarray): time vector as date float yyyy.ffff
+    timeseries (np.ndarray): Observation vector
+    phase_offset (np.ndarray): phase offset vector in degree
+    start_idx (int or datetime.date): start index if estimation is only done on part of the time series
+    end_idx (int or datetime.date): end index if estimation is only done on part of the time series
+
+    Returns
+    -------
+    parameters (np.ndarray): estimated parameters [a, b] of functional model
+                            f(x) = a*cos(2pi*year_days/161.0)+b*sin(2pi*year_days/161.0) + e
+    timeseries_estimated (np.ndarray): estimated time series of function model
+                            f(x) = a*cos(2pi*year_days/161.0)+b*sin(2pi*year_days/161.0)
+
+    """
+    n = len(time)
+    s = 0 if start_idx is None else _date_to_index(logger=logger, times=time, d=start_idx)
+    e = n if end_idx is None else _date_to_index(logger=logger, times=time, d=end_idx)
+    if not (0 <= s <= e <= n):
+        message = (f"Invalid bounds for estimation of 161d signal on subset of time series with start: {start_idx}, "
+                   f"end: {end_idx} and length timeseries: {n}")
+        logger.error(message)
+        raise ValueError(message)
+
+    deg_2_rad = get_constant('deg_2_rad')
+    time_part = time[s:e + 1]
+    timeseries_part = timeseries[s:e + 1]
+    design_matrix = np.zeros((len(time_part), 2))
+    w161 = twopi * (year_days / 161.0)
+    design_matrix[:, 0] = np.cos(w161 * time_part + deg_2_rad * phase_offset[s:e + 1])
+    design_matrix[:, 1] = np.sin(w161 * time_part + deg_2_rad * phase_offset[s:e + 1])
+    parameter = _solve_lstsq(logger=logger,
+                             X=design_matrix,
+                             y=timeseries_part)
+
+    if len(time_part) < n:
+        design_matrix_extrapolate = np.zeros((len(time), 2))
+        w161 = twopi * (year_days / 161.0)
+        design_matrix_extrapolate[:, 0] = np.cos(w161 * time_part + deg_2_rad * phase_offset)
+        design_matrix_extrapolate[:, 1] = np.sin(w161 * time_part + deg_2_rad * phase_offset)
+        timeseries_estimated = design_matrix_extrapolate @ parameter
+    else:
+        timeseries_estimated = design_matrix @ parameter
+
+    return parameter, timeseries_estimated
