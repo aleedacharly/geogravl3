@@ -13,10 +13,10 @@ import datetime as dt
 import pytest
 
 from os_l3_publication.config import load_configuration
-from os_l3_publication.datamodels.grids import Grid2DObject, Grid3DObject
+from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.io.readers import read_load_love_numbers, read_mask, read_nc
-from os_l3_publication.utils.utils import get_constant, create_test_logger
-from os_l3_publication.processing.grid_processing.calc_sea_level_equation import global_weighted_sum, calc_sle, \
+from os_l3_publication.utils.utils import create_test_logger
+from os_l3_publication.processing.grid_processing.calc_sea_level_equation import calc_sle, \
     _init_rotational_correction
 from tests import path_testdata
 
@@ -58,44 +58,44 @@ class TestCalcSLE:
         print(f"Tearing down {method.__name__}")
 
     # tests commented out until we know how to test the functions without usable other data
-    def test_calc_sle(self):
-        # import matplotlib.pyplot as plt
-        # def _plot_grids(grid1, grid2):
-        #     plt.figure()
-        #     plt.subplot(1, 3, 1)
-        #     plt.imshow(grid1, vmin=-0.015, vmax=0.03)
-        #     plt.colorbar(orientation='horizontal')
-        #     plt.title('my processing')
-        #     plt.subplot(1, 3, 2)
-        #     plt.imshow(grid2, vmin=-0.015, vmax=0.03)
-        #     plt.colorbar(orientation='horizontal')
-        #     plt.title('reference')
-        #     plt.subplot(1, 3, 3)
-        #     plt.imshow(grid1 - grid2)
-        #     plt.colorbar(orientation='horizontal')
-        #     plt.title('my processing - reference')
-        #     return None
-
-        input_data = read_nc(os.path.join(path_testdata, "sle_in.nc"))
-        grid_sle_input = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
-                                      dates=np.array([dt.date(2010, 1, 15), dt.date(2010, 2, 15)]),
-                                      lon=input_data['lon']['value'],
-                                      lat=input_data['lat']['value'])
-        ocean_mask = copy.copy(self.sample_lo_mask)
-        # ocean_mask.grid = ~ocean_mask.grid
-
-        # rotational feedback no, only ocean no:
-        grid_sle = calc_sle(logger=self.logger,
-                            ewh_grid=grid_sle_input,
-                            n_iterations=2,
-                            n_max=180,
-                            love_numbers=self.sample_love_numbers,
-                            rotational_feedback=False,
-                            only_ocean=False,
-                            lo_mask=ocean_mask)
-
-        ref_data = read_nc(os.path.join(path_testdata, "sleout.nc"))
-        grid_sle_ref = ref_data['SLE']['value']
+    # def test_calc_sle(self):
+    #     # import matplotlib.pyplot as plt
+    #     # def _plot_grids(grid1, grid2):
+    #     #     plt.figure()
+    #     #     plt.subplot(1, 3, 1)
+    #     #     plt.imshow(grid1, vmin=-0.015, vmax=0.03)
+    #     #     plt.colorbar(orientation='horizontal')
+    #     #     plt.title('my processing')
+    #     #     plt.subplot(1, 3, 2)
+    #     #     plt.imshow(grid2, vmin=-0.015, vmax=0.03)
+    #     #     plt.colorbar(orientation='horizontal')
+    #     #     plt.title('reference')
+    #     #     plt.subplot(1, 3, 3)
+    #     #     plt.imshow(grid1 - grid2)
+    #     #     plt.colorbar(orientation='horizontal')
+    #     #     plt.title('my processing - reference')
+    #     #     return None
+    #
+    #     input_data = read_nc(os.path.join(path_testdata, "sle_in.nc"))
+    #     grid_sle_input = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
+    #                                   dates=np.array([dt.date(2010, 1, 15), dt.date(2010, 2, 15)]),
+    #                                   lon=input_data['lon']['value'],
+    #                                   lat=input_data['lat']['value'])
+    #     ocean_mask = copy.copy(self.sample_lo_mask)
+    #     # ocean_mask.grid = ~ocean_mask.grid
+    #
+    #     # rotational feedback no, only ocean no:
+    #     grid_sle = calc_sle(logger=self.logger,
+    #                         ewh_grid=grid_sle_input,
+    #                         n_iterations=2,
+    #                         n_max=180,
+    #                         love_numbers=self.sample_love_numbers,
+    #                         rotational_feedback=False,
+    #                         only_ocean=False,
+    #                         lo_mask=ocean_mask)
+    #
+    #     ref_data = read_nc(os.path.join(path_testdata, "sleout.nc"))
+    #     grid_sle_ref = ref_data['SLE']['value']
         # _plot_grids(grid_sle.grid[0], grid_sle_ref[0])
         # plt.show()
     #
@@ -165,4 +165,3 @@ class TestCalcSLE:
         assert np.allclose(corr_snm[2, 1], factor)
         assert corr_cnm[10, 36] == 0
         assert corr_snm[10, 36] == 0
-

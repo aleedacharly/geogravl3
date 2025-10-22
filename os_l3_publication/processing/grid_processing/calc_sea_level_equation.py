@@ -147,7 +147,8 @@ def _compute_single_timestep(logger: Logger,
     grid_sea_level = np.zeros((nlat, nlon))
     grid_height_ocean = np.zeros((nlat, nlon))
 
-    # Iteration adapted from Tamisiea et al. (2010, 10.1029/2009JC005687) but applying Eq. 12 in the spatial domain instead.
+    # Iteration adapted from Tamisiea et al. (2010, 10.1029/2009JC005687) but applying
+    # Eq. 12 in the spatial domain instead.
     #
     #          equ. 11 <------------------------
     #             |                            |
@@ -173,7 +174,8 @@ def _compute_single_timestep(logger: Logger,
             # Convert grid-Height_ocean (Delta S of Tamisiea et al.) to SHs for Eq. 11
             height_ocean_shc = sh_analysis(logger=logger,
                                            grid=Grid3DObject(grid=grid_height_ocean[None, :, :],
-                                                             dates=np.array([dt.date(2000, 1, 1)]),  # Arbitrary date not used in the following
+                                                             # Arbitrary date not used in the following
+                                                             dates=np.array([dt.date(2000, 1, 1)]),
                                                              lon=lon, lat=lat),
                                            love_numbers=love_numbers, n_max=n_max)
 
@@ -224,9 +226,8 @@ def _compute_single_timestep(logger: Logger,
     return grid_sea_level_pattern_out
 
 
-
 def _init_rotational_correction(rotational_feedback: bool, n_max: int, k_love: np.ndarray) \
-    -> (np.ndarray, np.ndarray):
+        -> (np.ndarray, np.ndarray):
     """
     Initialize rotational correction arrays.
 
