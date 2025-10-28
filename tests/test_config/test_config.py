@@ -33,10 +33,12 @@ class TestConfig(unittest.TestCase):
         OSError
             Failed to load the configuration json file.
         """
+        cls.test_folder = os.path.join(path_testdata, "config_testdata")
+
         cls.config_file = os.path.join(path_testdata, "default_config.json")
         cls.configuration = load_json_configuration(path=cls.config_file)
 
-        cls.config_file_minimum = os.path.join(path_testdata, "minimum_config.json")
+        cls.config_file_minimum = os.path.join(cls.test_folder, "minimum_config.json")
         cls.configuration_minimum = load_json_configuration(path=cls.config_file_minimum)
 
         cls.configuration['default_settings']['output_folder'] = path_temp_results
@@ -96,13 +98,13 @@ class TestConfig(unittest.TestCase):
 
         # Test invalid content: wrong grid type
         config['optional_settings']['grid'] = (
-            os.path.join(path_testdata, "invalid", "grid_parameters_360x180_inv.dat"))
+            os.path.join(self.test_folder, "grid_parameters_360x180_inv.dat"))
         with pytest.raises(ValueError):
             Config(**config)
 
         # Test invalid content: missing key
         config['optional_settings']['grid'] = (
-            os.path.join(path_testdata, "invalid", "grid_parameters_360x180_inv_key.dat"))
+            os.path.join(self.test_folder, "grid_parameters_360x180_inv_key.dat"))
         with pytest.raises(ValueError):
             Config(**config)
 
@@ -152,7 +154,7 @@ class TestConfig(unittest.TestCase):
 
         # Test invalid file type
         config['optional_settings']['love_numbers'] = \
-            os.path.join(path_testdata, "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc")
+            os.path.join(self.test_folder, "test.nc")
         with pytest.raises(ValueError) as excinfo:
             Config(**config)
         assert "love_numbers must point to a file with a '.dat' extension." in str(excinfo.value)
@@ -195,7 +197,7 @@ class TestConfig(unittest.TestCase):
 
         # Test default value
         assert (config['optional_settings']['lowdegree_coefficients'] ==
-                os.path.join(path_testdata, "GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat"))
+                os.path.join(self.test_folder, "GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat"))
 
         # Test Nones
         config['optional_settings']['lowdegree_coefficients'] = None
@@ -218,13 +220,13 @@ class TestConfig(unittest.TestCase):
 
         # File does not exist at given location
         config['optional_settings']['lowdegree_coefficients'] = (
-            os.path.abspath(os.path.join(path_testdata, "..", "GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat")))
+            os.path.abspath(os.path.join(self.test_folder, "..", "GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat")))
         with pytest.raises(ValueError):
             Config(**config)
 
         # Test invalid file type
         config['optional_settings']['lowdegree_coefficients'] = \
-            os.path.join(path_testdata, "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc")
+            os.path.join(self.test_folder, "test.nc")
         with pytest.raises(ValueError) as excinfo:
             Config(**config)
         assert "lowdegree_coefficients must point to a file with a '.dat' extension." in str(excinfo.value)
@@ -613,7 +615,7 @@ class TestConfig(unittest.TestCase):
 
         # Test invalid value: wrong file type
         config['optional_settings']['land_ocean_mask'] = \
-            os.path.join(path_testdata, "GRAVIS-2B_GFZOP_GEOCENTER_0003.dat")
+            os.path.join(self.test_folder, "test.dat")
         with pytest.raises(ValueError):
             Config(**config)
 
@@ -651,7 +653,7 @@ class TestConfig(unittest.TestCase):
                 os.path.join(path_resources, "masks", "ice_mask.nc"))
 
         # Test invalid value: wrong file type
-        config['optional_settings']['land_ice_mask'] = os.path.join(path_testdata, "GRAVIS-2B_GFZOP_GEOCENTER_0003.dat")
+        config['optional_settings']['land_ice_mask'] = os.path.join(self.test_folder, "test.dat")
         with pytest.raises(ValueError):
             Config(**config)
 
@@ -855,13 +857,13 @@ class TestConfig(unittest.TestCase):
         """
 
         config = deepcopy(self.configuration)
-        config['optional_settings']['grid'] = os.path.join(path_testdata, "grid_parameters_720x360.dat")
+        config['optional_settings']['grid'] = os.path.join(self.test_folder, "grid_parameters_720x360.dat")
         with pytest.raises(ValueError):
             Config(**config)
 
         config['optional_settings']['grid'] = os.path.join(path_resources, "grid_parameters_360x180.dat")
         config['optional_settings']['land_ocean_mask'] = (
-            os.path.join(path_testdata, "Land_Ocean_mask_fraction_0.5deg_based_on_ESA_150m_land_ocean_mask.nc"))
+            os.path.join(self.test_folder, "Land_Ocean_mask_fraction_0.5deg_based_on_ESA_150m_land_ocean_mask.nc"))
         with pytest.raises(ValueError):
             Config(**config)
 

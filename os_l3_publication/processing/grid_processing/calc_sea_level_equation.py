@@ -43,9 +43,13 @@ def calc_sle(logger: Logger,
 
     """
     if n_iterations < 0:
-        raise ValueError(f"Number of iterations has to be larger or equal to 0, n_iterations={n_iterations}")
+        message = f"Number of iterations has to be larger or equal to 0, n_iterations={n_iterations}"
+        logger.error(message)
+        raise ValueError(message)
     if n_max < 1:
-        raise ValueError(f"Maximum degree has to be larger than 0, n_max={n_max}")
+        message = f"Maximum degree has to be larger than 0, n_max={n_max}"
+        logger.error(message)
+        raise ValueError(message)
 
     # Reference ellipsoidal radius
     ellips_radius = ellipsoid_radius(45.0 * get_constant('deg_2_rad'))

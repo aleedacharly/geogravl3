@@ -462,8 +462,10 @@ class TestRemoveMeanSH:
         mean_vals = res["mean_values"]
         sh_demeaned = res["sh_demeaned"]
 
-        assert mean_vals.shape == (lmax + 1, lmax + 1, 2)
-        assert np.allclose(mean_vals, 3.0)
+        assert mean_vals.cnm.shape == (lmax + 1, lmax + 1)
+        assert mean_vals.snm.shape == (lmax + 1, lmax + 1)
+        assert np.allclose(mean_vals.cnm, 3.0)
+        assert np.allclose(mean_vals.snm, 3.0)
         for obj in sh_demeaned:
             assert np.allclose(obj.cnm, 0.0)
             assert np.allclose(obj.snm, 0.0)
@@ -482,7 +484,7 @@ class TestRemoveMeanSH:
         mean_vals = res["mean_values"]
         sh_demeaned = res["sh_demeaned"]
 
-        assert np.isclose(mean_vals[0, 0, 0], np.mean(np.arange(T) + 10.0))
+        assert np.isclose(mean_vals.cnm[0, 0], np.mean(np.arange(T) + 10.0))
         for k, obj in enumerate(sh_demeaned):
-            expected = (k + 10.0) - mean_vals[0, 0, 0]
+            expected = (k + 10.0) - mean_vals.cnm[0, 0]
             assert np.allclose(obj.cnm[0, 0], expected)
