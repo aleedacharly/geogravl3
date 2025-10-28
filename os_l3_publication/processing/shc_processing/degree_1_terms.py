@@ -67,7 +67,7 @@ def estimate_degree1_sh(
 
     # Build oc_mask_coefficients
     oc_mask_shc = sh_analysis(logger=logger,
-                              grid=ocean_mask.to_Grid3DObject(date=sh_objects),
+                              grid=ocean_mask.to_Grid3DObject(date=sh_objects[0].date),
                               n_max=lmax,
                               love_numbers=love_numbers)
 
