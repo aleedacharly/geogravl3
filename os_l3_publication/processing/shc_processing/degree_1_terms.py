@@ -10,6 +10,7 @@ from typing import Tuple
 import numpy as np
 
 from ..spherical_harmonics.legendre import legendre
+from ..spherical_harmonics.sh_analysis import sh_analysis
 from ...datamodels.grids import Grid2DObject
 from ...datamodels.shc import SHObject
 from ...processing.spherical_harmonics.sh_synthesis import sh_synthesis
@@ -18,13 +19,13 @@ from ...utils.utils import get_constant, land_ocean_mask_buffer
 
 def estimate_degree1_sh(
     logger: Logger,
-    cs_mat: SHObject,
+    sh_objects: list[SHObject],
     lomask: Grid2DObject,
     lmax: int,
     love_numbers: dict[str, float],
     n_it: int = 5,
     buf: int = 200
-) -> np.ndarray:
+) -> list[np.ndarray]:
     """
     Estimates degree-1 spherical harmonics expansion for solid Earth geophysics applications.
 
@@ -36,7 +37,7 @@ def estimate_degree1_sh(
 
     Parameters:
         logger (Logger): A logging object used to record computation progress and debug information.
-        cs_mat (SHObject): Input spherical harmonic coefficient matrix containing both
+        sh_objects (SHObject): Input spherical harmonic coefficient matrix containing both
             cosine (C) and sine (S) terms for expansion up to a certain degree.
         lomask (Grid2DObject): A 2D grid object representing the land-ocean mask data.
         lmax (int): The maximum spherical harmonic degree included in the calculation.
@@ -54,91 +55,78 @@ def estimate_degree1_sh(
     # constants:
     radius = get_constant("earths_radius_iers")
     density = get_constant("earths_density")
-
-    # ensure square sub-matrices up to lmax
-    cnm = cs_mat.cnm[: lmax + 1, : lmax + 1]
-    snm = cs_mat.snm[: lmax + 1, : lmax + 1]
-
-    # Build the combined C/S coefficient matrix (l2b_cs)
-    l2b_cs = np.zeros((lmax + 1, lmax + 1), dtype=float)
-    for degree in range(lmax + 1):
-        for m in range(degree + 1):
-            l2b_cs[degree, m] = cnm[degree, m]
-            if m != 0:
-                l2b_cs[m - 1, degree] = snm[degree, m]
-
-    # Convert to the concatenated [S... | C...] layout ("cs2") exactly like MATLAB:
-    c_tmp = np.tril(l2b_cs)                    # lower triangle (C)
-    s_tmp = np.triu(l2b_cs, 1).T               # (triu(...,1))' in MATLAB
-    s_part = s_tmp[:, (s_tmp.shape[1] - 2)::-1]  # columns end-1 down to 1 (0-based)
-    l2b_cs2 = np.concatenate([s_part, c_tmp], axis=1)  # shape: (lmax+1, 2*lmax+1)
+    four_pi_rr = 4.0 * np.pi * radius * radius
 
     k_lovenumber = np.asarray(love_numbers["k"])
     l_arr = np.arange(lmax + 1)
     f_ewh = (radius * density / 3.0) * (2 * l_arr + 1) / (1.0 + k_lovenumber[: lmax + 1])
 
-    # Apply diag(f_ewh)
-    l2b_cs2_ewh = (f_ewh[:, None]) * l2b_cs2
-
-    FourPiRR = 4.0 * np.pi * radius * radius
-
     # Ocean mask selection and prep
 
     ocean_mask = land_ocean_mask_buffer(logger=logger, lo_mask=lomask, buffer=buf)
 
-    # Build oc_mask_cs2 like for l2b_cs2
-    c_tmp = np.tril(ocean_mask)
-    s_tmp = np.triu(ocean_mask, 1).T
-    s_part = s_tmp[:, (s_tmp.shape[1] - 2)::-1]
-    oc_mask_cs2 = np.concatenate([s_part, c_tmp], axis=1)  # (lmax+1, 2*lmax+1)
+    # Build oc_mask_coefficients
+    oc_mask_shc = sh_analysis(logger=logger,
+                              grid=ocean_mask.to_Grid3DObject(date=sh_objects),
+                              n_max=lmax,
+                              love_numbers=love_numbers)
 
     # Ocean area
 
-    oc_area = float(int_sphere(logger=logger, lon=ocean_mask.lon, lat=ocean_mask.lat, func=oc_mask_cs2, radius=radius))
+    oc_area = float(int_sphere(logger=logger, grid=ocean_mask, radius=radius))
 
     # Call synthesis (returns Grid3DObject)
-    shc_list = [cs_mat]
     grid_obj = sh_synthesis(
-        shc=shc_list,
+        shc=sh_objects,
         gridinfo=ocean_mask.get_grid_info_dict(),
         love_numbers=love_numbers,
         n_max=lmax,
         ref_surface="spherical",
     )
 
-    l2b_grid = getattr(grid_obj, "grid")
-    l2b_grid_ewh = l2b_grid[0] if l2b_grid.ndim == 3 else l2b_grid
-
     # Iterations
     cs1_ewh_eust = np.zeros((3, n_it), dtype=float)
     cs1_eust = np.zeros((3, n_it), dtype=float)
 
+    results = []
+
     for it in range(n_it):
-        temp = l2b_cs2_ewh.copy()
-        if it > 0:
-            prev = cs1_ewh_eust[:, it - 1]
-            s11, c10, c11 = prev[2], prev[0], prev[1]
-            temp[1, [lmax - 1, lmax, lmax + 1]] = [s11, c10, c11]
 
-        oc_mass = FourPiRR * float(np.sum(temp * oc_mask_cs2))
+        for oc_sh in range(len(oc_mask_shc)):
+            oc_sh_object = oc_mask_shc[oc_sh]
 
-        row = 1  # 0-based for MATLAB row 2
-        c10_val = oc_mask_cs2[row, lmax] * oc_mass / oc_area          # lmax+1 -> index lmax
-        c11_val = oc_mask_cs2[row, lmax + 1] * oc_mass / oc_area      # lmax+2 -> index lmax+1
-        s11_val = oc_mask_cs2[row, lmax - 1] * oc_mass / oc_area      # lmax   -> index lmax-1
-        cs1_oc_eust_row = np.array([c10_val, c11_val, s11_val], dtype=float)
+            l2b_cs2_ewh_cnm = (f_ewh[:, None]) * oc_sh_object.cnm
+            l2b_cs2_ewh_snm = (f_ewh[:, None]) * oc_sh_object.snm
+            temp_cnm = l2b_cs2_ewh_cnm.copy()
+            temp_snm = l2b_cs2_ewh_snm.copy()
+            if it > 0:
+                prev = cs1_ewh_eust[:, it - 1]
+                s11, c10, c11 = prev[2], prev[0], prev[1]
+                temp_cnm[:, [lmax - 1, lmax, lmax + 1]] = [c10, c11]
+                temp_snm[1, [lmax - 1, lmax, lmax + 1]] = [s11]
 
-        d1 = degree_one_sw06(logger=logger, grid_obj=ocean_mask, kappa=l2b_grid_ewh, oc_n1=cs1_oc_eust_row)
-        d1 = np.asarray(d1, dtype=float).reshape(3)
+            oc_mass_cnm = four_pi_rr * float(np.sum(temp_cnm * oc_sh_object.cnm))
+            oc_mass_snm = four_pi_rr * float(np.sum(temp_snm * oc_sh_object.snm))
 
-        cs1_ewh_eust[:, it] = d1
+            row = 1  # 0-based for MATLAB row 2
+            c10_val = oc_sh_object.cnm[row, lmax] * oc_mass_cnm / oc_area          # lmax+1 -> index lmax
+            c11_val = oc_sh_object.cnm[row, lmax + 1] * oc_mass_cnm / oc_area      # lmax+2 -> index lmax+1
+            s11_val = oc_sh_object.snm[row, lmax - 1] * oc_mass_snm / oc_area      # lmax   -> index lmax-1
+            cs1_oc_eust_row = np.array([c10_val, c11_val, s11_val], dtype=float)
 
-        cs1_eust[:, it] = cs1_ewh_eust[:, it] / f_ewh[1]
+            d1 = degree_one_sw06(logger=logger, grid_obj=ocean_mask, kappa=grid_obj.grid, oc_n1=cs1_oc_eust_row)
+            d1 = np.asarray(d1, dtype=float).reshape(3)
 
-    return cs1_eust
+            cs1_ewh_eust[:, it] = d1
+
+            cs1_eust[:, it] = cs1_ewh_eust[:, it] / f_ewh[1]
+
+            results.append(cs1_eust[:, it])
+
+    return results
 
 
-def int_sphere(logger: Logger, lon: np.ndarray, lat: np.ndarray, func: np.ndarray, radius: float) -> float:
+def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
     """
     Numerical integration on a sphere over a regular lon/lat grid.
 
@@ -146,31 +134,24 @@ def int_sphere(logger: Logger, lon: np.ndarray, lat: np.ndarray, func: np.ndarra
     ----------
     logger: Logger
         Logger object
-    lon : (nlon,) array_like
-        Longitudes in degrees. Must be equally spaced.
-    lat : (nlat,) array_like
-        Latitudes in degrees. Must be equally spaced.
-    func : (nlat, nlon) array_like
-        Field values on the (lat x lon) grid.
+    grid : Grid2DObject
     radius : float
         Sphere radius (same units as desired for area, e.g. meters or 1 for unit sphere).
 
     Returns
     -------
     float
-        Integral over the sphere of `func`.
+        Integral over the sphere of `grid`.
     """
-    if lon is None or lat is None or func is None or radius is None:
-        raise ValueError("int_sphere: wrong number of arguments!")
-
-    lon = np.asarray(lon).reshape(-1)  # 1D
-    lat = np.asarray(lat).reshape(-1)  # 1D
-    func = np.asarray(func, dtype=float)
+    lat = grid.lat
+    lon = grid.lon
+    area = grid.get_grid_area()
+    grid = grid.grid
 
     nlat = lat.size
     nlon = lon.size
 
-    if func.shape != (nlat, nlon):
+    if grid.shape != (nlat, nlon):
         raise ValueError("int_sphere: Func must be of size lat x lon!")
 
     # equally spaced checks (tolerant to tiny float noise)
@@ -184,33 +165,33 @@ def int_sphere(logger: Logger, lon: np.ndarray, lat: np.ndarray, func: np.ndarra
     if not _equally_spaced(lat):
         logger.error(message)
         raise ValueError(message)
+    message = "int_sphere: longitude vector must be equally spaced!"
     if not _equally_spaced(lon):
         logger.error(message)
         raise ValueError(message)
 
-    # set NaNs to zero (MATLAB: func(isnan)=0)
-    func = np.nan_to_num(func, copy=False)
+    # set NaNs to zero (MATLAB: grid(isnan)=0)
+    grid = np.nan_to_num(grid, copy=False)
 
     # grid resolution (degrees)
-    dlon = (lon.max() - lon.min()) / (nlon - 1) if nlon > 1 else 0.0
     dlat = (lat.max() - lat.min()) / (nlat - 1) if nlat > 1 else 0.0
 
-    # handle global grid wrap (0..360 or -180..180) -> drop first column to avoid duplicate meridian
+    # handle global grid wrap (0..360 or -180..180) -> drop the first column to avoid duplicate meridian
     int_cap = 0.0
     if nlon >= 2 and np.isclose(abs(lon[0] - lon[-1]), 360.0):
-        func = func[:, 1:]
+        grid = grid[:, 1:]
         lon = lon[1:]
         nlon = lon.size
 
     # polar cap handling (gridline registration: pole exactly present)
     if nlat >= 1 and (np.isclose(abs(lat[0]), 90.0) or np.isclose(abs(lat[-1]), 90.0)):
         # warn if pole row values differ
-        if np.isclose(abs(lat[0]), 90.0) and not np.allclose(func[0, :], func[0, 0]):
+        if np.isclose(abs(lat[0]), 90.0) and not np.allclose(grid[0, :], grid[0, 0]):
             logger.warning(
                 "int_sphere: Grid seems to include the pole, but the grid values at the pole differ!",
                 RuntimeWarning,
             )
-        if np.isclose(abs(lat[-1]), 90.0) and not np.allclose(func[-1, :], func[-1, 0]):
+        if np.isclose(abs(lat[-1]), 90.0) and not np.allclose(grid[-1, :], grid[-1, 0]):
             logger.warning(
                 "int_sphere: Grid seems to include the pole, but the grid values at the pole differ!",
                 RuntimeWarning,
@@ -221,29 +202,22 @@ def int_sphere(logger: Logger, lon: np.ndarray, lat: np.ndarray, func: np.ndarra
         area_cap = 2.0 * np.pi * radius * h  # 2πR h
 
         if np.isclose(abs(lat[0]), 90.0):
-            int_cap += func[0, 0] * area_cap
-            func = func[1:, :]
+            int_cap += grid[0, 0] * area_cap
+            grid = grid[1:, :]
             lat = lat[1:]
             nlat = lat.size
 
         if nlat > 0 and np.isclose(abs(lat[-1]), 90.0):
-            int_cap += func[-1, 0] * area_cap
-            func = func[:-1, :]
+            int_cap += grid[-1, 0] * area_cap
+            grid = grid[:-1, :]
             lat = lat[:-1]
             nlat = lat.size
 
-    # area per grid cell (depends only on latitude), matching MATLAB expression:
-    # area = R^2 * (dlon*pi/180) * 2 * cosd(lat) * sind(dlat/2)
     if nlat == 0 or nlon == 0:
         # nothing left but possibly caps
         return float(int_cap)
 
-    cos_lat = np.cos(np.deg2rad(lat))                    # (nlat,)
-    sin_dlat2 = np.sin(np.deg2rad(dlat / 2.0))           # scalar
-    area_row = (radius ** 2) * (dlon * np.pi / 180.0) * 2.0 * cos_lat * sin_dlat2  # (nlat,)
-    area = np.repeat(area_row[:, None], nlon, axis=1)    # (nlat, nlon)
-
-    integral = np.sum(func * area) + int_cap
+    integral = np.sum(grid * area) + int_cap
     return float(integral)
 
 
@@ -257,23 +231,22 @@ def degree_one_sw06(logger: Logger, grid_obj: Grid2DObject, kappa: np.ndarray, o
     logger : Logger
     grid_obj : Grid2DObject
         Must provide attributes:
-          - grid : (nlat, nlon) array-like, ocean mask (0/1 or weights)
-          - lat  : (nlat,) latitudes in degrees, equally spaced
-          - lon  : (nlon,) longitudes in degrees, equally spaced
-    kappa : (nlat, nlon) array_like
+          - grid: (nlat, nlon) array-like, ocean mask (0/1 or weights)
+          - lat: latitudes in degrees, equally spaced
+          - lon: longitudes in degrees, equally spaced
+    kappa: (nlat, nlon) np.ndarray
         Surface mass change field [kg/m^2]. (Degree-1 must be excluded in its synthesis.)
-    oc_n1 : (3,) or (3,1) array_like
+    oc_n1: np.ndarray
         Degree-1 surface mass coefficients of the ocean [kg/m^2], ordered
         [g_deg1_order0_cos, g_deg1_order1_cos, g_deg1_order1_sin].
 
     Returns
     -------
-    degree1_coefficients : (3,) ndarray
+    degree1_coefficients: np.ndarray
         Estimated degree-1 surface mass coefficients [kg/m^2] (g_deg1_order0_cos, g_deg1_order1_cos, g_deg1_order1_sin).
-    g_vector : (3,) ndarray
+    g_vector: np.ndarray
         g_vector vector (g_deg1_order0_cos, g_deg1_order1_cos, g_deg1_order1_sin).
-    influence_matrix : (3,3) ndarray
-        influence_matrix matrix.
+    influence_matrix: (3,3) np.ndarray
     """
     oc_mask = grid_obj.grid
     lat = grid_obj.lat
@@ -312,43 +285,52 @@ def degree_one_sw06(logger: Logger, grid_obj: Grid2DObject, kappa: np.ndarray, o
     # --- Build fields and integrate (unit sphere radius=1 — matches your MATLAB usage)
     # g_vector vector
     func = p_deg1_order0 * oc_mask * kappa
-    g_deg1_order0_cos = (1.0 / (4.0 * np.pi)) * int_sphere(logger=logger, lon=lon, lat=lat, func=func, radius=1.0)
+    grid_obj_tmp = Grid2DObject(grid=func, lat=lat, lon=lon)
+    g_deg1_order0_cos = (1.0 / (4.0 * np.pi)) * int_sphere(logger=logger, grid=grid_obj_tmp, radius=1.0)
 
     func = p_deg1_order1 * cos_ml * oc_mask * kappa
-    g_deg1_order1_cos = (1.0 / (4.0 * np.pi)) * int_sphere(logger=logger, lon=lon, lat=lat, func=func, radius=1.0)
+    grid_obj_tmp.grid = func
+    g_deg1_order1_cos = (1.0 / (4.0 * np.pi)) * int_sphere(logger=logger, grid=grid_obj_tmp, radius=1.0)
 
     func = p_deg1_order1 * sin_ml * oc_mask * kappa
-    g_deg1_order1_sin = (1.0 / (4.0 * np.pi)) * int_sphere(logger=logger, lon=lon, lat=lat, func=func, radius=1.0)
+    grid_obj_tmp.grid = func
+    g_deg1_order1_sin = (1.0 / (4.0 * np.pi)) * int_sphere(logger=logger, grid=grid_obj_tmp, radius=1.0)
 
     g_vector = np.array([g_deg1_order0_cos, g_deg1_order1_cos, g_deg1_order1_sin], dtype=float)
 
     # influence_matrix matrix
     func = p_deg1_order0 * oc_mask * p_deg1_order0
+    grid_obj_tmp.grid = func
     i_deg1_order0_cos__deg1_order0_cos = ((1.0 / (4.0 * np.pi)) *
-                                          int_sphere(logger=logger, lon=lon, lat=lat, func=func, radius=1.0))
+                                          int_sphere(logger=logger, grid=grid_obj_tmp, radius=1.0))
 
     func = p_deg1_order0 * oc_mask * p_deg1_order1 * cos_ml
+    grid_obj_tmp.grid = func
     i_deg1_order0_cos__deg1_order1_cos = ((1.0 / (4.0 * np.pi)) *
-                                          int_sphere(logger=logger, lon=lon, lat=lat, func=func, radius=1.0))
+                                          int_sphere(logger=logger, grid=grid_obj_tmp, radius=1.0))
     i_deg1_order1_cos__deg1_order0_cos = i_deg1_order0_cos__deg1_order1_cos
 
     func = p_deg1_order0 * oc_mask * p_deg1_order1 * sin_ml
+    grid_obj_tmp.grid = func
     i_deg1_order0_cos__deg1_order1_sin = ((1.0 / (4.0 * np.pi)) *
-                                          int_sphere(logger=logger, lon=lon, lat=lat, func=func, radius=1.0))
+                                          int_sphere(logger=logger, grid=grid_obj_tmp, radius=1.0))
     i_deg1_order1_sin__deg1_order0_cos = i_deg1_order0_cos__deg1_order1_sin
 
     func = p_deg1_order1 * cos_ml * oc_mask * p_deg1_order1 * cos_ml
+    grid_obj_tmp.grid = func
     i_deg1_order1_cos__deg1_order1_cos = ((1.0 / (4.0 * np.pi)) *
-                                          int_sphere(logger=logger, lon=lon, lat=lat, func=func, radius=1.0))
+                                          int_sphere(logger=logger, grid=grid_obj_tmp, radius=1.0))
 
     func = p_deg1_order1 * cos_ml * oc_mask * p_deg1_order1 * sin_ml
+    grid_obj_tmp.grid = func
     i_deg1_order1_cos__deg1_order1_sin = ((1.0 / (4.0 * np.pi)) *
-                                          int_sphere(logger=logger, lon=lon, lat=lat, func=func, radius=1.0))
+                                          int_sphere(logger=logger, grid=grid_obj_tmp, radius=1.0))
     i_deg1_order1_sin__deg1_order1_cos = i_deg1_order1_cos__deg1_order1_sin
 
     func = p_deg1_order1 * sin_ml * oc_mask * p_deg1_order1 * sin_ml
+    grid_obj_tmp.grid = func
     i_deg1_order1_sin__deg1_order1_sin = ((1.0 / (4.0 * np.pi)) *
-                                          int_sphere(logger=logger, lon=lon, lat=lat, func=func, radius=1.0))
+                                          int_sphere(logger=logger, grid=grid_obj_tmp, radius=1.0))
 
     influence_matrix = np.array([
         [i_deg1_order0_cos__deg1_order0_cos, i_deg1_order0_cos__deg1_order1_cos, i_deg1_order0_cos__deg1_order1_sin],
