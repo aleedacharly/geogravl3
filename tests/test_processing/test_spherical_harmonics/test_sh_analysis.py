@@ -40,16 +40,10 @@ class TestShAnalysis:
         cls.configuration = load_configuration(path_config=cls.config_file)
 
         # Set up resources before tests.
-        file_name = os.path.join(path_testdata, "gfz06ml2b_gsm_gauss300.sh.nc")
         gridfile = str(cls.configuration["optional_settings"]["grid"])
         cls.sample_gridinfo = read_grid_definition(file_name=gridfile)
         lovefile = str(cls.configuration["optional_settings"]["love_numbers"])
         cls.sample_love_numbers = read_load_love_numbers(file_name=lovefile)
-
-        cls.spherical_surface = cls.configuration["optional_settings"]["reference_surface"]
-        shc = read_shnc_coeff_2_SHObject(filename=file_name, variable_name='SHM')
-        cls.shc = shc[0:1]
-        cls.n_max = cls.shc[0].get_max_degree()
 
     @classmethod
     def teardown_class(cls):
@@ -65,21 +59,23 @@ class TestShAnalysis:
         pass
 
     def test_sh_analysis_loop(self):
-        n_max = self.n_max
-        grid = sh_synthesis(shc=self.shc,
+        file_name = os.path.join(path_testdata, "processing_testdata", "gsm_ddk3_gia.sh.nc")
+        shc = read_shnc_coeff_2_SHObject(filename=file_name, variable_name='SHM')
+        n_max = shc[0].get_max_degree()
+        grid = sh_synthesis(shc=shc,
                             gridinfo=self.sample_gridinfo,
                             love_numbers=self.sample_love_numbers,
                             n_max=n_max,
                             ref_surface="spherical")
-        sh_object = sh_analysis(logger=self.logger, grid=grid, love_numbers=self.sample_love_numbers, n_max=self.n_max)
+        sh_object = sh_analysis(logger=self.logger, grid=grid, love_numbers=self.sample_love_numbers, n_max=n_max)
 
         assert all(
             np.allclose(sh.cnm, ref.cnm[:n_max+1, :n_max+1], rtol=1e-8, atol=1e-13)
-            for sh, ref in zip(sh_object, self.shc)
+            for sh, ref in zip(sh_object, shc)
         )
         assert all(
             np.allclose(sh.snm, ref.snm[:n_max+1, :n_max+1], rtol=1e-8, atol=1e-13)
-            for sh, ref in zip(sh_object, self.shc)
+            for sh, ref in zip(sh_object, shc)
         )
 
     def test_sh_analysis(self):
@@ -135,8 +131,8 @@ class TestShAnalysis:
         assert all(np.max(abs(shc.snm)) > 0 for shc in sh_object)
 
     def test_sh_analysis_against_shnc(self):
-        n_max = 60
-        file_input = os.path.join(path_testdata, "gsm_ddk3_gia_spherical.nc")
+        n_max = 90
+        file_input = os.path.join(path_testdata, "processing_testdata", "gsm_ddk3_gia_spherical.nc")
         input_data = read_nc(file_input)
         time = datetime_from_nc_time(time_values=input_data["time"]["value"],
                                      time_attributes=input_data["time"]["attributes"])
@@ -147,7 +143,7 @@ class TestShAnalysis:
         sh_object = sh_analysis(logger=self.logger, grid=copy.deepcopy(input_grid),
                                 love_numbers=self.sample_love_numbers, n_max=n_max)
 
-        file_reference = os.path.join(path_testdata, "gsm_sha_spherical.sh.nc")
+        file_reference = os.path.join(path_testdata, "processing_testdata", "gsm_sha_spherical.sh.nc")
         sh_reference = read_shnc_coeff_2_SHObject(file_reference, 'SHM')
 
         assert np.allclose(sh_object[0].cnm, sh_reference[0].cnm[:n_max + 1, :n_max + 1], rtol=1e-8, atol=1e-12)

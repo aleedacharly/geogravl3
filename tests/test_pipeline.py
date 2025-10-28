@@ -81,7 +81,8 @@ class Test_ResultObjects:
     def test_run_pipeline_with_precomputed_masks(self, tmp_path):
         """Test pipeline using precomputed region masks."""
         from shapely.geometry import Polygon
-        from os_l3_publication.l4_timeseries import precompute_region_masks, compute_latitudinal_mean_timeseries
+        from os_l3_publication.processing.l4_processing.l4_timeseries import (precompute_region_masks,
+                                                                              compute_latitudinal_mean_timeseries)
 
         class DummyGrid:
             def __init__(self):

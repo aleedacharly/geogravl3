@@ -186,11 +186,11 @@ class TestFiltDDK:
         """
         ddk = 'DDK3'
 
-        filename_input_shc = os.path.join(path_testdata, "gfz06ml2b_gsm_nofi_10.sh.nc")
+        filename_input_shc = os.path.join(path_testdata, 'processing_testdata', "gsm_mean_full_reduced_1.sh.nc")
         input_shc = read_shnc_coeff_2_SHObject(filename_input_shc, 'SHM')
         max_deg_input = input_shc[0].get_max_degree()
 
-        filename_output_ref_shc = os.path.join(path_testdata, "gfz06ml2b_gsm_ddk3_10.sh.nc")
+        filename_output_ref_shc = os.path.join(path_testdata, 'processing_testdata', "gsm_ddk3.sh.nc")
         output_ref_shc = read_shnc_coeff_2_SHObject(filename_output_ref_shc, 'SHM')
 
         output_shc = run_ddk_filter(input_shc=input_shc, ddk_name=ddk, lmax=None, logger=self.logger)

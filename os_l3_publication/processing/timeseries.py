@@ -883,9 +883,10 @@ def remove_mean_sh(
         SHObject(date=sh_list[k].date, cnm=demeaned_C[k], snm=demeaned_S[k])
         for k in range(T)
     ]
+    sh_mean_values = SHObject(date=sh_list[0].date, cnm=mean_values[:, :, 0], snm=mean_values[:, :, 1])
 
     return {
-        "mean_values": mean_values,
+        "mean_values": sh_mean_values,
         "sh_demeaned": sh_demeaned,
         "fit_window": (0 if start_idx is None else _date_to_index(logger=logger, times=times, d=start_idx),
                        T if end_idx is None else _date_to_index(logger=logger, times=times, d=end_idx)),

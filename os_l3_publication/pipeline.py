@@ -292,7 +292,7 @@ def run_pipeline(*, config_dict: dict):
                                              domain='antarctica'))
 
     from os_l3_publication.io.readers import read_region_geojson
-    from os_l3_publication.l4_timeseries import (
+    from os_l3_publication.processing.l4_processing.l4_timeseries import (
         precompute_region_masks, compute_latitudinal_mean_timeseries,
         compute_tws_obp_std
     )

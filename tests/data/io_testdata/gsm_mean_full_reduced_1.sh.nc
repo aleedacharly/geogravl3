@@ -1,0 +1,1 @@
+../processing_testdata/gsm_mean_full_reduced_1.sh.nc

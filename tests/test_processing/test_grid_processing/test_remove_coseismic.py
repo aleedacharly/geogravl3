@@ -10,7 +10,7 @@ from os_l3_publication.utils.utils import datetime_from_nc_time
 from tests import path_testdata
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.processing.grid_processing.remove_coseismic import first_of_next_month, last_of_month, smooth9, \
-    smooth, in_lon_box, box_mask  # , remove_coseismic_signal
+    smooth, in_lon_box, box_mask, remove_coseismic_signal  # , remove_coseismic_signal
 from os_l3_publication.io.readers import read_nc
 
 
@@ -22,17 +22,17 @@ class TestRemoveCoseismicSignal:
         """Set up common resources for all tests."""
         # Set up resources before tests.
         # input grid:
-        input_file_name = os.path.join(path_testdata, "gsm_ddk3_gia_spherical.nc")
+        input_file_name = os.path.join(path_testdata, 'processing_testdata', "gsm_ddk3_gia_spherical_fulltimeseries.nc")
         input_grid = read_nc(file_name=input_file_name)
         time = datetime_from_nc_time(time_values=input_grid["time"]["value"],
                                      time_attributes=input_grid["time"]["attributes"])
         cls.ref_in = Grid3DObject(dates=time, grid=input_grid["GRACE_WTH"]["value"], lat=input_grid["lat"]["value"],
                                   lon=input_grid["lon"]["value"])
         # definition file:
-        cls.ref_eq = os.path.join(path_testdata, "Maule-Chile_2019.dat")
+        cls.ref_eq = os.path.join(path_testdata, 'processing_testdata', "Maule-Chile_2019.dat")
 
         # expected output:
-        output_file_name = os.path.join(path_testdata, "gsm_eq_chile_2019.nc")
+        output_file_name = os.path.join(path_testdata, 'processing_testdata', "gsm_eq_chile_2019.nc")
         ref_output = read_nc(file_name=output_file_name)
         time = datetime_from_nc_time(time_values=ref_output["time"]["value"],
                                      time_attributes=ref_output["time"]["attributes"])
@@ -43,16 +43,16 @@ class TestRemoveCoseismicSignal:
         """Clean up after tests."""
         # Reset anything modified during tests
         pass
-    # Test commented until we have improved test data
-    # def test_remove_coseismic_signal(self):
-    #     """Test the `remove_coseismic_signal` function."""
-    #     out = remove_coseismic_signal(self.ref_in, self.ref_eq)
-    #     assert out.dates.all() == self.ref_out.dates.all()
-    #     assert out.grid.shape == self.ref_out.grid.shape
-    #     assert out.grid.dtype == self.ref_out.grid.dtype
-    #     assert out.lat.all() == self.ref_out.lat.all()
-    #     assert out.lon.all() == self.ref_out.lon.all()
-    #     np.testing.assert_array_almost_equal(out.grid, self.ref_out.grid, decimal=10)
+
+    def test_remove_coseismic_signal(self):
+        """Test the `remove_coseismic_signal` function."""
+        out = remove_coseismic_signal(self.ref_in, self.ref_eq)
+        assert out.dates.all() == self.ref_out.dates.all()
+        assert out.grid.shape == self.ref_out.grid.shape
+        assert out.grid.dtype == self.ref_out.grid.dtype
+        assert out.lat.all() == self.ref_out.lat.all()
+        assert out.lon.all() == self.ref_out.lon.all()
+        np.testing.assert_array_almost_equal(out.grid, self.ref_out.grid, decimal=8)
 
     def test_first_of_next_month(self):
         """
@@ -240,8 +240,8 @@ class TestRemoveCoseismicSignal:
         np.testing.assert_array_equal(m, expected)
 
     def test_smoothing9_translation(self):
-        infile = os.path.join(path_testdata, "prebox.nc")
-        outfile = os.path.join(path_testdata, "prebox_smooth9_smooth9.nc")
+        infile = os.path.join(path_testdata, 'processing_testdata', "prebox.nc")
+        outfile = os.path.join(path_testdata, 'processing_testdata', "prebox_smooth9_smooth9.nc")
 
         input = read_nc(file_name=infile)
         ref_out = read_nc(file_name=outfile)

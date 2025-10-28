@@ -1,3 +1,9 @@
+#!/usr/bin/env python
+
+# SPDX-License-Identifier: EUPL-1.2
+# FileType: SOURCE
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+"""Tests for `gia correction`"""
 import os
 
 import numpy as np
@@ -42,7 +48,7 @@ class TestGiaCorrection:
         - Correct values of the cnm array.
         - Correct vales of the snm array.
         """
-        filename_gia_trend_reference = os.path.join(path_testdata, "gia_trend_1_12.sh.nc")
+        filename_gia_trend_reference = os.path.join(path_testdata, 'processing_testdata', "gia_trend_1_12.sh.nc")
         gia_trend_ref_shc = read_shnc_coeff_2_SHObject(filename_gia_trend_reference, 'GIA')
         time = [g.date for g in gia_trend_ref_shc]
 
@@ -74,11 +80,11 @@ class TestGiaCorrection:
         - Correct vales of the snm array.
         """
         filename_gia = os.path.join(path_resources, "gia", "ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc")
-        filename_shc = os.path.join(path_testdata, "cst06ml2b_gsm_vdk3_10.sh.nc")
+        filename_shc = os.path.join(path_testdata, 'processing_testdata', "gsm_ddk3.sh.nc")
         input_ref_shc = read_shnc_coeff_2_SHObject(filename_shc, 'SHM')
         output = reduce_gia_model(filename_gia, input_ref_shc)
 
-        filename_gia_reduced_shc = os.path.join(path_testdata, "cst06ml2b_gsm_vdk3_gia_removed_10.sh.nc")
+        filename_gia_reduced_shc = os.path.join(path_testdata, 'processing_testdata', "gsm_ddk3_gia.sh.nc")
         output_ref_shc = read_shnc_coeff_2_SHObject(filename_gia_reduced_shc, 'SHM')
 
         assert np.allclose(output[0].cnm, output_ref_shc[0].cnm)
