@@ -90,15 +90,17 @@ def estimate_degree1_sh(
 
     results = []
 
-    for it in range(n_it):
+    # looping over time steps
+    for timestep in range(len(grid_obj.dates)):
+        oc_sh_object = oc_mask_shc[timestep]
 
-        for oc_sh in range(len(oc_mask_shc)):
-            oc_sh_object = oc_mask_shc[oc_sh]
+        l2b_cs2_ewh_cnm = (f_ewh[:, None]) * oc_sh_object.cnm
+        l2b_cs2_ewh_snm = (f_ewh[:, None]) * oc_sh_object.snm
+        temp_cnm = l2b_cs2_ewh_cnm.copy()
+        temp_snm = l2b_cs2_ewh_snm.copy()
 
-            l2b_cs2_ewh_cnm = (f_ewh[:, None]) * oc_sh_object.cnm
-            l2b_cs2_ewh_snm = (f_ewh[:, None]) * oc_sh_object.snm
-            temp_cnm = l2b_cs2_ewh_cnm.copy()
-            temp_snm = l2b_cs2_ewh_snm.copy()
+        # iterations
+        for it in range(n_it):
             if it > 0:
                 prev = cs1_ewh_eust[:, it - 1]
                 s11, c10, c11 = prev[2], prev[0], prev[1]
