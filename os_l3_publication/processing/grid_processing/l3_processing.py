@@ -141,7 +141,9 @@ def obp_processing(logger: Logger,
                    input_ewh_grid: Grid3DObject,
                    file_land_ocean_mask: str,
                    love_numbers: dict,
-                   list_earthquakes: List[str]) \
+                   list_earthquakes: List[str],
+                   num_iterations_sle: int = 2,
+                   n_max_sle: int = 180) \
         -> Tuple[Grid3DObject, Grid3DObject, Grid3DObject, Grid3DObject]:
     """
     Process SLE and residual OBP and their uncertainties.
@@ -161,6 +163,8 @@ def obp_processing(logger: Logger,
     love_numbers: dict, Dictionary of Love number series, where 'k', 'h', and 'l' corresponds to the
         relevant series of Love numbers up to degree l_max.
     list_earthquakes: List[str] list of filenames for earthquake definitions
+    num_iterations_sle: int, number of iterations done for solving the sea level equation
+    n_max_sle: int, maximum degree and order used in solving the sea level equation
 
     Returns
     -------
@@ -170,6 +174,17 @@ def obp_processing(logger: Logger,
     residual_obp_std_grid: Grid3DObject, residual obp standard deviation
 
     """
+    # check input
+    if num_iterations_sle < 0 or not isinstance(num_iterations_sle, int):
+        message = (f'Number of iterations for SLE needs to be a integer >= 0, '
+                   f'num_iteration_sle provided {num_iterations_sle}')
+        logger.error(message)
+        raise ValueError(message)
+    if n_max_sle <= 0 or not isinstance(n_max_sle, int):
+        message = f'Max degree for SLE needs to be a integer > 0, n_max_sle provided {n_max_sle}'
+        logger.error(message)
+        raise ValueError(message)
+
     # read land_ocean_mask
     lo_mask = prepare_land_ocean_masks(logger=logger, file_land_ocean_mask=file_land_ocean_mask)
 
@@ -184,8 +199,8 @@ def obp_processing(logger: Logger,
 
     sle_grid = calc_sle(logger=logger,
                         ewh_grid=sle_in,
-                        n_iterations=2,
-                        n_max=180,
+                        n_iterations=num_iterations_sle,
+                        n_max=n_max_sle,
                         love_numbers=love_numbers,
                         lo_mask=lo_mask)
     sle_grid.grid = sle_grid.grid * factor
@@ -193,7 +208,7 @@ def obp_processing(logger: Logger,
     # SLE uncertainties
     fsle = 0.1  # factor for sle
     # Temporal standard deviation
-    sle_std = np.nanstd(sle_grid.grid, axis=0)
+    sle_std = np.tile(np.nanstd(sle_grid.grid, axis=0), (sle_grid.ntime, 1, 1))
     # Multiply by constant
     sle_std_scaled = fsle * sle_std
     sle_std_grid = sle_grid.copy()
@@ -201,7 +216,7 @@ def obp_processing(logger: Logger,
 
     # --- residual circulation ---
     residual_obp_grid = input_ewh_grid.copy()
-    residual_obp_grid.grid = (input_ewh_grid.grid - sle_grid.grid) * factor
+    residual_obp_grid.grid = input_ewh_grid.grid * factor - sle_grid.grid
 
     # Earthquakes
     for eq_file in list_earthquakes:
@@ -210,7 +225,9 @@ def obp_processing(logger: Logger,
 
     # estimate uncertainty for residual circulation in the form of ocean std
     cfg = FitConfig(include_mean=False, trend=True, annual=True, semiannual=True)
-    input_ewh_grid_reduced_dict = apply_harmonic_components_grid(input_ewh_grid, components=cfg)
+    input_ewh_grid_reduced_dict = apply_harmonic_components_grid(logger=logger,
+                                                                 grid3d=input_ewh_grid,
+                                                                 components=cfg)
     ewh_grid_ocean_reduced = input_ewh_grid_reduced_dict['output'].grid
     std_per_timestep = np.nanstd(ewh_grid_ocean_reduced, axis=(1, 2))
     std_residobp_grid = np.broadcast_to(std_per_timestep[:, np.newaxis, np.newaxis], input_ewh_grid.shape)

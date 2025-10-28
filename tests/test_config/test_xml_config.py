@@ -49,7 +49,7 @@ class TestXmlConfig:
         config = load_xml_configuration(os.path.join(path_testdata, "default_config.xml"))
         # Basic checks
         assert (Path(config["default_settings"]["input_folder"]).resolve() ==
-                Path(os.path.join(path_testdata, "GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered")).resolve())
+                Path(os.path.join(path_testdata, 'io_testdata', "GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered")).resolve())
         assert (Path(config["default_settings"]["output_folder"]).resolve() ==
                 Path(os.path.abspath(os.path.join(path_testdata, '..', '..', "tests/output"))).resolve())
         assert config["optional_settings"]["filter"] == ["DDK3"]

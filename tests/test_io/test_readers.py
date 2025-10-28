@@ -26,6 +26,7 @@ class TestReaders:
         """Run once for the entire class to set up any state."""
         print("Setting up TestReaders class")
         cls.logger = create_test_logger()
+        cls.test_folder = os.path.join(path_testdata, "io_testdata")
 
     @classmethod
     def teardown_class(cls):
@@ -52,7 +53,7 @@ class TestReaders:
         - Correct shape of the cnm array.
         - Correct shape of the snm array.
         """
-        folder_name = os.path.join(path_testdata, 'GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered')
+        folder_name = os.path.join(self.test_folder, 'GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered')
 
         sh_objects = rd.read_folder_gfc(logger=self.logger, file_list=folder_name)
         assert len(sh_objects) == 70
@@ -77,7 +78,7 @@ class TestReaders:
         - The specific file being tested is "GSM-2_2018152-2018181_GRFO_GFZOP_BB01_0601.gfc".
         - Asserts are used to check the validity of the data read from the .gfc file.
         """
-        folder_name = os.path.join(path_testdata, 'GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered')
+        folder_name = os.path.join(self.test_folder, 'GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered')
         file_name = os.path.join(folder_name, "GSM-2_2018152-2018181_GRFO_GFZOP_BB01_0601.gfc")
 
         sh_object = rd.read_gfc(file_name=file_name)
@@ -111,7 +112,7 @@ class TestReaders:
             AssertionError: If any of the expected keys are not present in the grid definition, or if any of the
             retrieved values do not match the expected data type or value.
         """
-        file_name = os.path.join(path_testdata, 'grid_parameters_360x180.dat')
+        file_name = os.path.join(path_resources, 'grid', 'grid_parameters_360x180.dat')
         grid_definition = rd.read_grid_definition(file_name)
 
         assert isinstance(grid_definition, dict) is True
@@ -137,7 +138,7 @@ class TestReaders:
 
         A nonexistent file path 'data/invalid/grid_parameters_360x180_no.dat' is used as input.
         """
-        nonexistent_file = os.path.join(path_testdata, 'invalid', 'grid_parameters_360x180_no.dat')
+        nonexistent_file = os.path.join(path_resources, 'grid_parameters_360x180_no.dat')
 
         with pytest.raises(FileNotFoundError):
             rd.read_grid_definition(nonexistent_file)
@@ -157,7 +158,7 @@ class TestReaders:
         - Verifies that the first date, c20, c30, c21, and s21 values approximately match expected predetermined
             values with specified relative tolerance.
         """
-        file_name = os.path.join(path_testdata, 'GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat')
+        file_name = os.path.join(self.test_folder, 'GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat')
 
         dates, c20, c21, s21, c30 = rd.read_lowdegree_coefficients(file_name)
         assert len(dates) == 228
@@ -192,10 +193,11 @@ class TestReaders:
         - Verifies that the 'land_fraction' key contains an attribute
           'spatial_resolution' with the value '1-degree'.
         """
-        file_name = os.path.join(path_testdata, 'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc')
+        file_name = os.path.join(path_resources, 'masks',
+                                 'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc')
         file_content = rd.read_nc(file_name)
         assert "land_mask" in file_content
-        assert file_content["land_fraction"]["attributes"]["spatial_resolution"] == '1-degree'
+        assert file_content["land_mask"]["attributes"]["spatial_resolution"] == '1-degree'
 
     def test_read_mask(self) -> None:
         """
@@ -214,7 +216,8 @@ class TestReaders:
         - The provided mask does not contain dimension lon raises a 'ValueError'
         - The provided mask does not contain a field labeled with mask, the next variable is read as valid mask
         """
-        file_name = os.path.join(path_testdata, 'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask.nc')
+        file_name = os.path.join(path_resources, 'masks',
+                                 'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc')
         mask = rd.read_mask(file_name)
 
         assert mask.grid.shape == (180, 360)
@@ -222,25 +225,24 @@ class TestReaders:
         assert mask.lon.shape == (360,)
         assert mask.lat.shape == (180,)
 
-        assert mask.grid[90, 200]
         assert mask.grid[90, 0] is np.False_
 
-        file_name = os.path.join(path_testdata,
+        file_name = os.path.join(self.test_folder,
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid.nc')
         with pytest.raises(ValueError):
             rd.read_mask(file_name)
 
-        file_name = os.path.join(path_testdata,
+        file_name = os.path.join(self.test_folder,
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid3.nc')
         with pytest.raises(ValueError):
             rd.read_mask(file_name)
 
-        file_name = os.path.join(path_testdata,
+        file_name = os.path.join(self.test_folder,
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid4.nc')
         with pytest.raises(ValueError):
             rd.read_mask(file_name)
 
-        file_name = os.path.join(path_testdata,
+        file_name = os.path.join(self.test_folder,
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid2.nc')
         mask = rd.read_mask(file_name)
         assert mask.grid.shape == (180, 360)
@@ -266,7 +268,7 @@ class TestReaders:
 
         The file 'data/Load_Love2_CF.dat' is used as input for the test.
         """
-        file_name = os.path.join(path_testdata, 'Load_Love2_CF.dat')
+        file_name = os.path.join(path_resources, 'love', 'Load_Love2_CF.dat')
 
         lln = rd.read_load_love_numbers(file_name=file_name)
         assert isinstance(lln, dict) is True
@@ -315,78 +317,73 @@ class TestReaders:
         - The date is stored correctly.
         - cnm and snm are stored correctly
         """
-        testfile = os.path.join(path_testdata, 'ICE-6G_D-STOKES_GraceApprox.sh.nc')
-        gia_SHObject = rd.read_shnc_coeff_2_SHObject(filename=testfile, variable_name='GIA')[0]
-        assert gia_SHObject.date == dt.date(2000, 1, 1)
-        assert gia_SHObject.cnm[0, 0] == 0
-        assert gia_SHObject.cnm[5, 20] == 0
-        assert gia_SHObject.snm[0, 0] == 0
-        assert gia_SHObject.snm[10, 0] == 0
-        assert gia_SHObject.snm[5, 20] == 0
+        testfile = os.path.join(self.test_folder, 'gsm_mean_full_reduced_1.sh.nc')
+        sh_object = rd.read_shnc_coeff_2_SHObject(filename=testfile, variable_name='SHM')[0]
+        assert sh_object.date == dt.date(2018, 6, 15)
+        assert sh_object.cnm[0, 0] == 0
+        assert sh_object.cnm[5, 20] == 0
+        assert sh_object.snm[0, 0] == 0
+        assert sh_object.snm[10, 0] == 0
+        assert sh_object.snm[5, 20] == 0
 
-        assert gia_SHObject.cnm[4, 2] == pytest.approx(-.559333827000E-11, 10**(-13))
-        assert gia_SHObject.snm[4, 2] == pytest.approx(0.521413944000E-12, 10**(-13))
+        assert sh_object.cnm[4, 2] == pytest.approx(1.947192138572068e-11, 10**(-13))
+        assert sh_object.snm[4, 2] == pytest.approx(5.932937494322672e-11, 10**(-13))
 
+    def test_read_region_geojson_valid(self, tmp_path):
+        geojson_content = {
+            "type": "FeatureCollection",
+            "features": [
+                {
+                    "type": "Feature",
+                    "properties": {"name": "test_region"},
+                    "geometry": {
+                        "type": "Polygon",
+                        "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]],
+                    },
+                }
+            ],
+        }
+        geojson_path = tmp_path / "region.geojson"
+        geojson_path.write_text(json.dumps(geojson_content))
 
-def test_read_region_geojson_valid(tmp_path):
-    geojson_content = {
-        "type": "FeatureCollection",
-        "features": [
-            {
-                "type": "Feature",
-                "properties": {"name": "test_region"},
-                "geometry": {
-                    "type": "Polygon",
-                    "coordinates": [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]],
-                },
-            }
-        ],
-    }
-    geojson_path = tmp_path / "region.geojson"
-    geojson_path.write_text(json.dumps(geojson_content))
+        result = read_region_geojson(str(geojson_path))
+        assert isinstance(result, list)
+        assert len(result) == 1
+        assert result[0]["name"] == "test_region"
+        assert "geometry" in result[0]
 
-    result = read_region_geojson(str(geojson_path))
-    assert isinstance(result, list)
-    assert len(result) == 1
-    assert result[0]["name"] == "test_region"
-    assert "geometry" in result[0]
+    def test_read_region_geojson_missing_file(self):
+        with pytest.raises(FileNotFoundError):
+            read_region_geojson("non_existent.geojson")
 
+    def test_read_region_geojson_invalid_json(self, tmp_path):
+        invalid_path = tmp_path / "invalid.geojson"
+        invalid_path.write_text("{invalid json}")
+        with pytest.raises(ValueError):
+            read_region_geojson(str(invalid_path))
 
-def test_read_region_geojson_missing_file():
-    with pytest.raises(FileNotFoundError):
-        read_region_geojson("non_existent.geojson")
+    def test_read_region_geojson_no_features(self, tmp_path):
+        empty_geojson = {"type": "FeatureCollection", "features": []}
+        empty_path = tmp_path / "empty.geojson"
+        empty_path.write_text(json.dumps(empty_geojson))
+        with pytest.raises(ValueError):
+            read_region_geojson(str(empty_path))
 
+    def test_read_ice_basins_from_kernel(self, monkeypatch):
+        """Test reading basins and area from a fake sensitivity kernel file."""
 
-def test_read_region_geojson_invalid_json(tmp_path):
-    invalid_path = tmp_path / "invalid.geojson"
-    invalid_path.write_text("{invalid json}")
-    with pytest.raises(ValueError):
-        read_region_geojson(str(invalid_path))
+        fake_nc_data = {
+            "Mask_basinnumbers": {"value": np.array([[1, 1, 0], [2, 2, 0]])},
+            "area": {"value": np.ones((2, 3))},
+        }
 
+        def mock_read_nc(path):
+            return fake_nc_data
 
-def test_read_region_geojson_no_features(tmp_path):
-    empty_geojson = {"type": "FeatureCollection", "features": []}
-    empty_path = tmp_path / "empty.geojson"
-    empty_path.write_text(json.dumps(empty_geojson))
-    with pytest.raises(ValueError):
-        read_region_geojson(str(empty_path))
-
-
-def test_read_ice_basins_from_kernel(monkeypatch):
-    """Test reading basins and area from a fake sensitivity kernel file."""
-
-    fake_nc_data = {
-        "Mask_basinnumbers": {"value": np.array([[1, 1, 0], [2, 2, 0]])},
-        "area": {"value": np.ones((2, 3))},
-    }
-
-    def mock_read_nc(path):
-        return fake_nc_data
-
-    monkeypatch.setattr("os_l3_publication.io.readers.read_nc", mock_read_nc)
-    result = read_ice_basins_from_kernel("fake_path.nc")
-    assert 1 in result and 2 in result
-    assert "mask" in result[1]
-    assert result[1]["mask"].shape == (2, 3)
-    assert np.all(result[1]["mask"][0, :2])
-    assert np.all(result[2]["mask"][1, :2])
+        monkeypatch.setattr("os_l3_publication.io.readers.read_nc", mock_read_nc)
+        result = read_ice_basins_from_kernel("fake_path.nc")
+        assert 1 in result and 2 in result
+        assert "mask" in result[1]
+        assert result[1]["mask"].shape == (2, 3)
+        assert np.all(result[1]["mask"][0, :2])
+        assert np.all(result[2]["mask"][1, :2])

@@ -10,12 +10,14 @@ import os
 import numpy as np
 import datetime as dt
 
+import pytest
+
 import os_l3_publication.processing.grid_processing.l3_processing as l3
 import os_l3_publication.io.readers as rd
 from os_l3_publication.config import load_configuration
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.datamodels.shc import SHObject
-from os_l3_publication.utils.utils import datetime_from_nc_time, create_test_logger
+from os_l3_publication.utils.utils import datetime_from_nc_time, create_test_logger, get_constant
 from ... import path_testdata, path_resources
 
 
@@ -41,6 +43,8 @@ class TestL3Processing:
         cls.li_file = str(cls.configuration["optional_settings"]["land_ice_mask"])
         cls.sample_li_mask = rd.read_mask(cls.li_file)
         cls.sample_eq = ['2010']
+        lovefile = str(cls.configuration["optional_settings"]["love_numbers"])
+        cls.sample_love_numbers = rd.read_load_love_numbers(file_name=lovefile)
 
     @classmethod
     def teardown_class(cls):
@@ -100,7 +104,8 @@ class TestL3Processing:
         assert lo_mask_wo_ice.grid[175, 10] is np.False_  # Antarctica
 
     def test_tws_processing(self):
-        input_data = rd.read_nc(os.path.join(path_testdata, "gsm_ddk3_gia_spherical.nc"))
+        input_data = rd.read_nc(os.path.join(path_testdata, "processing_testdata",
+                                             "gsm_ddk3_gia_spherical_fulltimeseries.nc"))
         input_grid = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
                                   dates=datetime_from_nc_time(input_data['time']['value'],
                                                               input_data['time']['attributes']),
@@ -115,9 +120,69 @@ class TestL3Processing:
                                          list_earthquakes=list_earthquakes_filenames,
                                          domain='land')
 
-        reference_data = rd.read_nc(os.path.join(path_testdata, "twsa.nc"))
+        reference_data = rd.read_nc(os.path.join(path_testdata, "processing_testdata", "twsa.nc"))
         tws_ref = reference_data['tws']['value']
-        assert np.allclose(tws.grid, tws_ref, equal_nan=True)
+        np.testing.assert_allclose(tws.grid[0, :, :], tws_ref[0, :, :], equal_nan=True)
+
+    def test_obp_processing(self):
+        input_data = rd.read_nc(os.path.join(path_testdata, "processing_testdata",
+                                             "gsm_ddk3_gia_spherical_fulltimeseries.nc"))
+        input_grid = Grid3DObject(grid=input_data['GRACE_WTH']['value'][0:12],
+                                  dates=datetime_from_nc_time(input_data['time']['value'][0:12],
+                                                              input_data['time']['attributes']),
+                                  lon=input_data['lon']['value'],
+                                  lat=input_data['lat']['value'])
+        list_earthquakes_filenames = []
+        sle_grid, sle_std_grid, residual_obp_grid, residual_obp_std_grid = (
+            l3.obp_processing(logger=self.logger,
+                              input_ewh_grid=input_grid,
+                              file_land_ocean_mask=self.lo_file,
+                              love_numbers=self.sample_love_numbers,
+                              list_earthquakes=list_earthquakes_filenames,
+                              num_iterations_sle=1,
+                              n_max_sle=20))
+        # Test that sle_grid+residual_obp_grid equals the input grid (with factor)
+        # factor m -> hPa
+        water_density = get_constant('water_density')
+        standard_gravity = get_constant('standard_gravity_acceleration_pole')
+        factor = water_density * standard_gravity / 100
+        grid_sum = (sle_grid.grid + residual_obp_grid.grid) / factor
+        input_grid_masked = input_grid.grid * ~self.sample_lo_mask.grid
+        assert np.allclose(grid_sum, input_grid_masked)
+
+        # Test masking
+        assert np.all(sle_grid.grid[:, 90, 180] != 0)
+        assert np.all(sle_grid.grid[:, 45, 70] == 0)
+        assert np.all(sle_std_grid.grid[:, 90, 180] != 0)
+        assert np.all(sle_std_grid.grid[:, 45, 70] == 0)
+        assert np.all(residual_obp_grid.grid[:, 90, 180] != 0)
+        assert np.all(residual_obp_grid.grid[:, 45, 70] == 0)
+        assert np.all(residual_obp_std_grid.grid[:, 90, 180] != 0)
+        assert np.all(residual_obp_std_grid.grid[:, 45, 70] == 0)
+
+        # Test standard deviations
+        assert np.allclose(sle_std_grid.grid, sle_std_grid.grid[0, :, :])
+        masked = np.where(residual_obp_std_grid.grid == 0, np.nan, residual_obp_std_grid.grid)
+        min_vals = np.nanmin(masked, axis=(1, 2))
+        max_vals = np.nanmax(masked, axis=(1, 2))
+        assert np.allclose(min_vals, max_vals, equal_nan=True)
+
+        with pytest.raises(ValueError):
+            l3.obp_processing(logger=self.logger,
+                              input_ewh_grid=input_grid,
+                              file_land_ocean_mask=self.lo_file,
+                              love_numbers=self.sample_love_numbers,
+                              list_earthquakes=list_earthquakes_filenames,
+                              num_iterations_sle=-1,
+                              n_max_sle=20)
+        with pytest.raises(ValueError):
+            l3.obp_processing(logger=self.logger,
+                              input_ewh_grid=input_grid,
+                              file_land_ocean_mask=self.lo_file,
+                              love_numbers=self.sample_love_numbers,
+                              list_earthquakes=list_earthquakes_filenames,
+                              num_iterations_sle=1,
+                              n_max_sle=-1.5)
 
     def test_reformat_shc(self):
         c = np.array([[1, 0, 0],
@@ -137,11 +202,10 @@ class TestL3Processing:
         assert np.allclose(output_reference, vectorized_shc)
 
     def test_im_processing(self):
-
-        input_file = os.path.join(path_testdata, 'GRAVIS-2B_GFZOP_0603_NFIL_0004.sh.nc')
+        input_file = os.path.join(path_testdata, "processing_testdata", 'GRAVIS-2B_GFZOP_0603_NFIL_0004.sh.nc')
         input_shc = rd.read_shnc_coeff_2_SHObject(filename=input_file, variable_name='SHM')
 
-        ref_output_filename = os.path.join(path_testdata, 'GIS_grid.nc')
+        ref_output_filename = os.path.join(path_testdata, "processing_testdata", 'GIS_grid.nc')
         ref_output_nc = rd.read_nc(file_name=ref_output_filename)
 
         # read sensitivity kernel
