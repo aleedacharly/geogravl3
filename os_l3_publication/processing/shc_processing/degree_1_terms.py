@@ -55,7 +55,7 @@ def estimate_degree1_sh(
     # constants:
     radius = get_constant("earths_radius_iers")
     density = get_constant("earths_density")
-    four_pi_rr = 4.0 * np.pi * radius * radius
+    four_pi_rr = 4.0 * np.pi * radius**2
 
     k_lovenumber = np.asarray(love_numbers["k"])
     l_arr = np.arange(lmax + 1)
