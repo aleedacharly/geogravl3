@@ -7,9 +7,8 @@ from datetime import date, datetime
 
 import numpy as np
 import pytest
-from os_l3_publication.datamodels.grids import Grid2DObject
 from os_l3_publication.datamodels.shc import SHObject
-from os_l3_publication.io.readers import read_shnc_coeff_2_SHObject, read_mask, read_load_love_numbers
+from os_l3_publication.io.readers import read_mask, read_load_love_numbers
 from os_l3_publication.processing.shc_processing.degree_1_terms import estimate_degree1_sh
 from .. import path_testdata, path_resources
 
@@ -37,7 +36,7 @@ class TestEstimateDegree1SH:
 
     def test_result_structure(self):
         """Test if `estimate_degree1_sh` returns a list of NumPy arrays."""
-        sh_object=[self.sh_object]
+        sh_object = [self.sh_object]
         result = estimate_degree1_sh(
             logger=self.logger,
             sh_objects=sh_object,
@@ -52,8 +51,8 @@ class TestEstimateDegree1SH:
             assert isinstance(elem, np.ndarray), "Each element of results should be a NumPy array."
         assert len(result) == 3
         assert len(result[0]) == self.n_it
-        assert result[:,self.n_it-1].all() == np.array([-8.95462832735541E-10, -1.63035209116911E-10, 3.25362257962999E-10]).all()
-
+        assert (result[:, self.n_it-1].all() ==
+                np.array([-8.95462832735541E-10, -1.63035209116911E-10, 3.25362257962999E-10]).all())
 
     def test_invalid_lmax(self):
         """Test if function raises an error for invalid lmax values."""
@@ -87,7 +86,7 @@ class TestEstimateDegree1SH:
 def read_gfz_shm_ascii(path: str, lmax: int) -> SHObject:
     """
     Read GFZ RL06.* GSM ASCII (SHM-like) with a YAML header and data rows like:
-    GRCOF2  l  m  Clm  Slm  Clm_sigma  Slm_sigma  t_begin  t_end  flags [comment]
+    GRCOF2  degree  order  Clm  Slm  Clm_sigma  Slm_sigma  t_begin  t_end  flags [comment]
     Returns fully-normalized cnm/snm arrays (zeros where undefined).
     """
     with open(path, "r", encoding="utf-8") as f:
@@ -106,30 +105,30 @@ def read_gfz_shm_ascii(path: str, lmax: int) -> SHObject:
     for line in lines[data_start:]:
         if not line.strip():
             continue
-        # Expect: GRCOF2 l m Clm Slm ...
+        # Expect: GRCOF2 degree order Clm Slm ...
         parts = line.split()
         if len(parts) < 5:
             continue
         if parts[0] != "GRCOF2":
             continue
         try:
-            l = int(parts[1])
-            m = int(parts[2])
+            degree = int(parts[1])
+            order = int(parts[2])
             Clm = float(parts[3].replace("D", "E"))
             Slm = float(parts[4].replace("D", "E"))
         except Exception:
             continue
-        data_rows.append((l, m, Clm, Slm))
+        data_rows.append((degree, order, Clm, Slm))
 
     # 5) Allocate and fill
     cnm = np.zeros((lmax + 1, lmax + 1), dtype=float)
     snm = np.zeros_like(cnm)
 
-    for l, m, Clm, Slm in data_rows:
-        if l <= lmax and m <= lmax:
-            cnm[l, m] = Clm
-            if m > 0:
-                snm[l, m] = Slm   # S(l,0) is zero by definition
+    for degree, order, Clm, Slm in data_rows:
+        if degree <= lmax and order <= lmax:
+            cnm[degree, order] = Clm
+            if order > 0:
+                snm[degree, order] = Slm   # S(degree,0) is zero by definition
 
     # 6) Extract a date string (optional, fall back to header range)
     # Try to read time_coverage_start/end from header
@@ -139,7 +138,7 @@ def read_gfz_shm_ascii(path: str, lmax: int) -> SHObject:
     if start_m:
         t = start_m.group(1)
         # Try several expected formats
-        for fmt in ("%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d", "%Y%m%d.%H%M"):
+        for fmt in ("%Y-%order-%dT%H:%M:%S.%f", "%Y-%order-%dT%H:%M:%S", "%Y-%order-%d", "%Y%order%d.%H%M"):
             try:
                 date_obj = datetime.strptime(t, fmt).date()
                 break
@@ -147,5 +146,3 @@ def read_gfz_shm_ascii(path: str, lmax: int) -> SHObject:
                 continue
 
     return SHObject(date=date_obj, cnm=cnm, snm=snm)
-
-

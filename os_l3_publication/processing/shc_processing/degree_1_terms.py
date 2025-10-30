@@ -5,7 +5,7 @@
 
 
 from logging import Logger
-from typing import Tuple, Any
+from typing import Any
 
 import numpy as np
 from numpy import ndarray, dtype
@@ -118,7 +118,6 @@ def estimate_degree1_sh(
             c11_val = oc_sh_object.cnm[row, 1] * oc_mass / oc_area
             s11_val = oc_sh_object.snm[row, 1] * oc_mass / oc_area
             cs1_oc_eust_row = np.array([c10_val, c11_val, s11_val], dtype=float)
-            #print(cs1_oc_eust_row)
 
             d1 = degree_one_sw06(
                 logger=logger,
