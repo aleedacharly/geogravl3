@@ -11,7 +11,7 @@ from datetime import date
 from typing import Any, Sequence
 
 from ..datamodels.grids import Grid3DObject, Grid3DIceObject
-from ..utils.utils import dates_to_days_since_ref
+from ..utils.date_utils import dates_to_days_since_ref
 
 
 def write_nc(

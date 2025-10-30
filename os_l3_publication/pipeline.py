@@ -11,16 +11,18 @@ import numpy as np
 from os_l3_publication.processing.grid_processing.l3_processing import (
     tws_processing, im_processing, obp_processing
 )
+from os_l3_publication.processing.grid_processing.remove_coseismic import get_eq_filenames
 from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
 from os_l3_publication.processing.shc_processing.gia_correction import reduce_gia_model
 from os_l3_publication.processing.shc_processing.run_filter import run_filter
 from os_l3_publication.processing.shc_processing.s2_aliased_signal import remove_s2_aliased_signal
-from .processing.timeseries import remove_mean_sh
-from .datamodels.grids import Grid3DObject, Grid3DIceObject
-from .datamodels.shc import SHObject
-from .io.readers import read_folder_gfc, read_grid_definition, read_load_love_numbers
-from .utils.utils import datetime_to_date_float, create_logger, reference_period_2_datetime, get_eq_filenames
-from .config import Config
+from os_l3_publication.processing.timeseries import remove_mean_sh
+from os_l3_publication.datamodels.grids import Grid3DObject, Grid3DIceObject
+from os_l3_publication.datamodels.shc import SHObject
+from os_l3_publication.io.readers import read_folder_gfc, read_grid_definition, read_load_love_numbers
+from os_l3_publication.utils.utils import create_logger
+from os_l3_publication.utils.date_utils import datetime_to_date_float, reference_period_2_datetime
+from os_l3_publication.config import Config
 
 
 class ResultObjects:

@@ -10,7 +10,8 @@ from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.io.readers import read_grid_definition, \
     read_load_love_numbers, read_shnc_coeff_2_SHObject, read_nc
 from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
-from os_l3_publication.utils.utils import datetime_from_nc_time
+from os_l3_publication.utils.date_utils import datetime_from_nc_time
+from os_l3_publication.utils.utils import create_test_logger
 from ... import path_testdata
 
 
@@ -24,6 +25,7 @@ class TestShSynthesis:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestShSynthesis class")
+        cls.logger = create_test_logger()
 
         cls.config_file = os.path.join(path_testdata, "default_config.json")
         cls.configuration = load_json_configuration(path=cls.config_file)
@@ -35,21 +37,23 @@ class TestShSynthesis:
         lovefile = str(cls.configuration["optional_settings"]["love_numbers"])
         cls.sample_love_numbers = read_load_love_numbers(file_name=lovefile)
         cls.spherical_surface = cls.configuration["optional_settings"]["reference_surface"]
-        cls.shc = read_shnc_coeff_2_SHObject(filename=file_name, variable_name='SHM')
+        cls.shc = read_shnc_coeff_2_SHObject(logger=cls.logger, filename=file_name, variable_name='SHM')
         cls.n_max = cls.shc[0].get_max_degree()
 
         # reference data
         # ellipsoidal
         ref_file_ell = str(os.path.join(path_testdata, "processing_testdata", "gsm_ddk3_gia_ellipsoidal.nc"))
         ref_ell = read_nc(file_name=ref_file_ell)
-        time = datetime_from_nc_time(time_values=ref_ell["time"]["value"],
+        time = datetime_from_nc_time(logger=cls.logger,
+                                     time_values=ref_ell["time"]["value"],
                                      time_attributes=ref_ell["time"]["attributes"])
         cls.ref_grid_ell = Grid3DObject(dates=time, grid=ref_ell["GRACE_WTH"]["value"], lat=ref_ell["lat"]["value"],
                                         lon=ref_ell["lon"]["value"])
         # spherical
         ref_file_sph = os.path.join(path_testdata, "processing_testdata", "gsm_ddk3_gia_spherical.nc")
         ref_sph = read_nc(file_name=ref_file_sph)
-        time = datetime_from_nc_time(time_values=ref_sph["time"]["value"],
+        time = datetime_from_nc_time(logger=cls.logger,
+                                     time_values=ref_sph["time"]["value"],
                                      time_attributes=ref_sph["time"]["attributes"])
         cls.ref_grid_sph = Grid3DObject(dates=time, grid=ref_sph["GRACE_WTH"]["value"], lat=ref_sph["lat"]["value"],
                                         lon=ref_sph["lon"]["value"])

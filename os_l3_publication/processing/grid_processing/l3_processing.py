@@ -12,7 +12,8 @@ from .calc_sea_level_equation import calc_sle
 from .remove_coseismic import remove_coseismic_signal
 from ...processing.timeseries import apply_harmonic_components_grid, FitConfig, gaussian_filter_grid
 from ...datamodels.grids import Grid2DObject, Grid3DObject, Grid3DIceObject
-from ...utils.utils import get_constant, land_ocean_mask_buffer
+from ...utils.utils import get_constant
+from ...utils.grid_utils import land_ocean_mask_buffer
 from ...io.readers import read_mask, read_nc
 from ...datamodels.shc import SHObject
 

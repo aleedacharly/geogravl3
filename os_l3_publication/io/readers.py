@@ -338,12 +338,13 @@ def read_grid_definition(file_name: str) -> dict:
     return grid_information
 
 
-def read_shnc_coeff_2_SHObject(filename: str, variable_name: str) -> list[SHObject]:
+def read_shnc_coeff_2_SHObject(logger: Logger, filename: str, variable_name: str) -> list[SHObject]:
     """
     Read sh coefficients stored in netcdf in the SHNC tool format.
 
     Parameters
     ----------
+    logger (Logger): logger object to log the error messages
     filename (str): path to file to be read
     variable_name (str): Variable name in netcdf file
 
@@ -351,12 +352,14 @@ def read_shnc_coeff_2_SHObject(filename: str, variable_name: str) -> list[SHObje
     -------
     list_SHObjects (list[SHObjects]): List of the SHObjects read from file. One object per time slice
     """
-    from ..utils.utils import datetime_from_nc_time
+    from ..utils.date_utils import datetime_from_nc_time
     data_nc = read_nc(filename)
     coefficients_shnc = data_nc[variable_name]['value']
     degrees = data_nc['Degree']['value']
     orders = data_nc['Order']['value']
-    time = datetime_from_nc_time(data_nc['time']['value'], data_nc['time']['attributes'])
+    time = datetime_from_nc_time(logger=logger,
+                                 time_values=data_nc['time']['value'],
+                                 time_attributes=data_nc['time']['attributes'])
     if not isinstance(time, (list, np.ndarray)):
         time = [time]   # pragma: no cover
     max_degree = np.max(data_nc['Degree']['value'])

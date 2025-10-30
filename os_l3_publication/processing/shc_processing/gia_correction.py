@@ -11,7 +11,7 @@ import numpy as np
 
 from ...io.readers import read_gfc
 from ...datamodels.shc import SHObject
-from ...utils.utils import datetime_to_date_float
+from ...utils.date_utils import datetime_to_date_float
 
 
 def get_gia_model(filename: str, max_degree: int,

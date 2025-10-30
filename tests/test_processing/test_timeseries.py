@@ -15,7 +15,8 @@ from os_l3_publication.processing import timeseries as ts
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.datamodels.shc import SHObject
 from os_l3_publication.processing.timeseries import fit_161d_with_phaseoffset, fit_161d_with_phaseoffset_sh
-from os_l3_publication.utils.utils import datetime_to_date_float, create_test_logger, get_constant
+from os_l3_publication.utils.utils import create_test_logger, get_constant
+from os_l3_publication.utils.date_utils import datetime_to_date_float
 
 
 class TestTimeseries:

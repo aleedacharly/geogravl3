@@ -13,12 +13,13 @@ import pytest
 import logging
 from os_l3_publication.config.json_config import load_json_configuration
 from os_l3_publication.io.readers import read_mask
-from os_l3_publication.utils.utils import (get_constant, datetime_to_date_float,
-                                           date_float_to_datetime, standardize_lat_lon_grid, datetime_from_nc_time,
+from os_l3_publication.utils.utils import (get_constant,
                                            create_logger, ellipsoid_radius,
-                                           dates_to_days_since_ref, land_ocean_mask_buffer, get_eq_filenames,
-                                           global_weighted_sum, create_test_logger,
-                                           reference_period_2_datetime)
+                                           create_test_logger)
+from os_l3_publication.utils.date_utils import (datetime_to_date_float, date_float_to_datetime,
+                                                datetime_from_nc_time, dates_to_days_since_ref,
+                                                reference_period_2_datetime, )
+from os_l3_publication.utils.grid_utils import standardize_lat_lon_grid, land_ocean_mask_buffer, global_weighted_sum
 from os_l3_publication.datamodels.grids import Grid2DObject, Grid3DObject
 from .. import path_testdata, path_temp_results, path_resources
 
@@ -41,6 +42,7 @@ class TestUtils:
 
         cls.configuration['default_settings']['output_folder'] = path_temp_results
         cls.output_data_path = cls.configuration['default_settings']['output_folder']
+        cls.logger = create_test_logger()
 
         try:
             if os.path.exists(cls.output_data_path):
@@ -227,7 +229,9 @@ class TestUtils:
         lats = np.array([90, 0, -90])
 
         lons_fixed, lats_fixed = standardize_lat_lon_grid(
-            lons, lats,
+            logger=self.logger,
+            longitudes=lons,
+            latitudes=lats,
             target_lon_format="[-180, 180]",
             target_lat_order="ascending"
         )
@@ -243,7 +247,10 @@ class TestUtils:
 
         g2d = Grid2DObject(grid, lons, lats)
         g2d_fixed = standardize_lat_lon_grid(
-            g2d.lon, g2d.lat, g2d,
+            logger=self.logger,
+            longitudes=g2d.lon,
+            latitudes=g2d.lat,
+            grid=g2d,
             target_lon_format="[-180, 180]",
             target_lat_order="ascending"
         )
@@ -267,7 +274,10 @@ class TestUtils:
 
         g3d = Grid3DObject(grid, dates, lons, lats)
         g3d_fixed = standardize_lat_lon_grid(
-            g3d.lon, g3d.lat, g3d,
+            logger=self.logger,
+            longitudes=g3d.lon,
+            latitudes=g3d.lat,
+            grid=g3d,
             target_lon_format="[-180, 180]",
             target_lat_order="ascending"
         )
@@ -289,29 +299,32 @@ class TestUtils:
         lons = np.array([0, 90, 180])
         lats = np.array([-90, 0, 90])
         with pytest.raises(ValueError):
-            standardize_lat_lon_grid(lons, lats, target_lon_format="[100,200]")
+            standardize_lat_lon_grid(logger=self.logger,
+                                     longitudes=lons,
+                                     latitudes=lats,
+                                     target_lon_format="[100,200]")
 
     def test_datetime_from_nc_time(self):
         """Test the function to transform the time in nc file to datetime."""
         # Test 'days since'
         time_value = 0
         time_attributes = {'units': 'days since 2000-1-1 00:00:00'}
-        date = (datetime_from_nc_time(time_value, time_attributes))
+        date = (datetime_from_nc_time(logger=self.logger, time_values=time_value, time_attributes=time_attributes))
         assert date == dt.date(2000, 1, 1)
 
         time_value = [10, 20]
-        date = (datetime_from_nc_time(time_value, time_attributes))
+        date = (datetime_from_nc_time(logger=self.logger, time_values=time_value, time_attributes=time_attributes))
         assert date[0] == dt.date(2000, 1, 11)
         assert date[1] == dt.date(2000, 1, 21)
 
         # Test 'day as '
         time_value = 20000101
         time_attributes = {'units': 'day as %Y%m%d.%f'}
-        date = (datetime_from_nc_time(time_value, time_attributes))
+        date = (datetime_from_nc_time(logger=self.logger, time_values=time_value, time_attributes=time_attributes))
         assert date == dt.date(2000, 1, 1)
 
         time_value = np.array([20000131, 20100503])
-        date = (datetime_from_nc_time(time_value, time_attributes))
+        date = (datetime_from_nc_time(logger=self.logger, time_values=time_value, time_attributes=time_attributes))
         assert date[0] == dt.date(2000, 1, 31)
         assert date[1] == dt.date(2010, 5, 3)
 
@@ -319,7 +332,7 @@ class TestUtils:
         time_attributes = {'units': 'seconds since 2000-1-1 00:00:00'}
         time_value = 100
         with pytest.raises(ValueError):
-            (datetime_from_nc_time(time_value, time_attributes))
+            (datetime_from_nc_time(logger=self.logger, time_values=time_value, time_attributes=time_attributes))
 
     def test_dates_to_days_since_ref(self):
         """Test conversion of dates to days since reference date."""
@@ -350,26 +363,6 @@ class TestUtils:
         mask_black_sea = lo_mask_buffer250.grid[40:51, 27:42]
         assert np.all(mask_black_sea)
         assert ~np.all(lo_mask.grid[40:51, 27:42])
-
-    def test_eq_filenames(self):
-        """
-        Assert the correct filenames for given earthquake years
-        """
-
-        eq_years = ['2004']
-        eq_filenames = get_eq_filenames(eq_years=eq_years)
-        assert len(eq_filenames) == 1
-        assert eq_filenames[0] == os.path.join(path_resources, 'earthquakes', 'Sumatra-Andaman_2004.dat')
-
-        eq_years = ['2004', '2010', '2011']
-        eq_filenames = get_eq_filenames(eq_years=eq_years)
-        assert eq_filenames[0] == os.path.join(path_resources, 'earthquakes', 'Sumatra-Andaman_2004.dat')
-        assert eq_filenames[1] == os.path.join(path_resources, 'earthquakes', 'Maule-Chile_2010.dat')
-        assert eq_filenames[2] == os.path.join(path_resources, 'earthquakes', 'Tohoku-Oki_2011.dat')
-
-        eq_years = None
-        eq_filenames = get_eq_filenames(eq_years=eq_years)
-        assert len(eq_filenames) == 0
 
     def test_global_weighted_sum(self):
         grid2D = Grid2DObject(grid=np.ones((180, 360)),
