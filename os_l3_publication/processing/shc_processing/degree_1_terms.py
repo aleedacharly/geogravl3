@@ -5,9 +5,10 @@
 
 
 from logging import Logger
-from typing import Tuple
+from typing import Tuple, Any
 
 import numpy as np
+from numpy import ndarray, dtype
 
 from ..spherical_harmonics.legendre import legendre
 from ..spherical_harmonics.sh_analysis import sh_analysis
@@ -25,7 +26,7 @@ def estimate_degree1_sh(
     love_numbers: dict[str, float],
     n_it: int = 5,
     buf: int = 200
-) -> list[np.ndarray]:
+) -> ndarray[tuple[int, float], dtype[Any]]:
     """
     Estimates degree-1 spherical harmonics expansion for solid Earth geophysics applications.
 
@@ -88,44 +89,48 @@ def estimate_degree1_sh(
     cs1_ewh_eust = np.zeros((3, n_it), dtype=float)
     cs1_eust = np.zeros((3, n_it), dtype=float)
 
-    results = []
-
     # looping over time steps
     for timestep in range(len(grid_obj.dates)):
         oc_sh_object = oc_mask_shc[timestep]
 
-        l2b_cs2_ewh_cnm = (f_ewh[:, None]) * oc_sh_object.cnm
-        l2b_cs2_ewh_snm = (f_ewh[:, None]) * oc_sh_object.snm
+        cnm_data = sh_objects[timestep].cnm[:lmax + 1, :lmax + 1]
+        snm_data = sh_objects[timestep].snm[:lmax + 1, :lmax + 1]
+
+        l2b_cs2_ewh_cnm = f_ewh[:, None] * cnm_data
+        l2b_cs2_ewh_snm = f_ewh[:, None] * snm_data
         temp_cnm = l2b_cs2_ewh_cnm.copy()
         temp_snm = l2b_cs2_ewh_snm.copy()
 
         # iterations
         for it in range(n_it):
             if it > 0:
-                prev = cs1_ewh_eust[:, it - 1]
-                s11, c10, c11 = prev[2], prev[0], prev[1]
-                temp_cnm[:, [lmax - 1, lmax, lmax + 1]] = [c10, c11]
-                temp_snm[1, [lmax - 1, lmax, lmax + 1]] = [s11]
+                c10, c11, s11 = cs1_ewh_eust[:, it - 1]
+                temp_cnm[1, 0] = float(c10)
+                temp_cnm[1, 1] = float(c11)
+                temp_snm[1, 1] = float(s11)
 
-            oc_mass_cnm = four_pi_rr * float(np.sum(temp_cnm * oc_sh_object.cnm))
-            oc_mass_snm = four_pi_rr * float(np.sum(temp_snm * oc_sh_object.snm))
+            oc_mass = four_pi_rr * float(
+                np.sum(temp_cnm * oc_sh_object.cnm) + np.sum(temp_snm * oc_sh_object.snm)
+            )
 
             row = 1  # 0-based for MATLAB row 2
-            c10_val = oc_sh_object.cnm[row, lmax] * oc_mass_cnm / oc_area          # lmax+1 -> index lmax
-            c11_val = oc_sh_object.cnm[row, lmax + 1] * oc_mass_cnm / oc_area      # lmax+2 -> index lmax+1
-            s11_val = oc_sh_object.snm[row, lmax - 1] * oc_mass_snm / oc_area      # lmax   -> index lmax-1
+            c10_val = oc_sh_object.cnm[row, 0] * oc_mass / oc_area
+            c11_val = oc_sh_object.cnm[row, 1] * oc_mass / oc_area
+            s11_val = oc_sh_object.snm[row, 1] * oc_mass / oc_area
             cs1_oc_eust_row = np.array([c10_val, c11_val, s11_val], dtype=float)
+            #print(cs1_oc_eust_row)
 
-            d1 = degree_one_sw06(logger=logger, grid_obj=ocean_mask, kappa=grid_obj.grid, oc_n1=cs1_oc_eust_row)
-            d1 = np.asarray(d1, dtype=float).reshape(3)
+            d1 = degree_one_sw06(
+                logger=logger,
+                grid_obj=ocean_mask,
+                kappa=grid_obj.grid[timestep],
+                oc_n1=cs1_oc_eust_row,
+            )
 
-            cs1_ewh_eust[:, it] = d1
-
+            cs1_ewh_eust[:, it] = np.asarray(d1, dtype=float).ravel()
             cs1_eust[:, it] = cs1_ewh_eust[:, it] / f_ewh[1]
 
-            results.append(cs1_eust[:, it])
-
-    return results
+    return cs1_eust
 
 
 def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
@@ -224,7 +229,7 @@ def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
 
 
 def degree_one_sw06(logger: Logger, grid_obj: Grid2DObject, kappa: np.ndarray, oc_n1: np.ndarray) \
-        -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        -> np.ndarray:
     """
     Swenson & Wahr (2006) degree-1 solution using a grid and an ocean mask.
 
@@ -246,9 +251,6 @@ def degree_one_sw06(logger: Logger, grid_obj: Grid2DObject, kappa: np.ndarray, o
     -------
     degree1_coefficients: np.ndarray
         Estimated degree-1 surface mass coefficients [kg/m^2] (g_deg1_order0_cos, g_deg1_order1_cos, g_deg1_order1_sin).
-    g_vector: np.ndarray
-        g_vector vector (g_deg1_order0_cos, g_deg1_order1_cos, g_deg1_order1_sin).
-    influence_matrix: (3,3) np.ndarray
     """
     oc_mask = grid_obj.grid
     lat = grid_obj.lat
@@ -346,4 +348,4 @@ def degree_one_sw06(logger: Logger, grid_obj: Grid2DObject, kappa: np.ndarray, o
     rhs = oc_n1 - g_vector
     degree1_coefficients = np.linalg.solve(influence_matrix, rhs)
 
-    return degree1_coefficients, g_vector, influence_matrix
+    return degree1_coefficients
