@@ -14,7 +14,7 @@ from os_l3_publication.processing.shc_processing.run_filter import run_gauss_fil
 from os_l3_publication.utils.utils import create_test_logger
 from ... import path_testdata
 
-TOL = 10**-10
+TOL = 10 ** -10
 
 
 class TestGaussianFilter:
@@ -61,7 +61,7 @@ class TestGaussianFilter:
             zeros = np.where(arr <= eps)[0]
             return int(zeros[0]) if zeros.size else len(arr)
 
-        tol = 10**-10
+        tol = 10 ** -10
         gW = filt_gaussian(Lmax, R)
         k = _first_zero_idx(gW)
         if k > 1:
@@ -121,11 +121,15 @@ class TestGaussianFilter:
         - Raising ValueError if filter width is invalid
         """
         filename_input_shc = os.path.join(self.test_folder, "gsm_mean_full_reduced_1.sh.nc")
-        input_shc = read_shnc_coeff_2_SHObject(filename=filename_input_shc, variable_name='SHM')
+        input_shc = read_shnc_coeff_2_SHObject(logger=self.logger,
+                                               filename=filename_input_shc,
+                                               variable_name='SHM')
         max_deg_input = input_shc[0].get_max_degree()
 
         filename_output_ref_shc = os.path.join(self.test_folder, "gsm_gauss300.sh.nc")
-        output_ref_shc = read_shnc_coeff_2_SHObject(filename=filename_output_ref_shc, variable_name='SHM')
+        output_ref_shc = read_shnc_coeff_2_SHObject(logger=self.logger,
+                                                    filename=filename_output_ref_shc,
+                                                    variable_name='SHM')
 
         output_shc = run_gauss_filter(input_shc=input_shc, radius_km=300, lmax=None, logger=self.logger)
         assert np.allclose(output_shc[0].cnm, output_ref_shc[0].cnm)
@@ -144,7 +148,9 @@ class TestGaussianFilter:
         assert output_shc[0].snm.shape == (max_deg_input + 1, max_deg_input + 1)
 
         filename_output_ref_shc = os.path.join(self.test_folder, "gsm_gauss500.sh.nc")
-        output_ref_shc = read_shnc_coeff_2_SHObject(filename=filename_output_ref_shc, variable_name='SHM')
+        output_ref_shc = read_shnc_coeff_2_SHObject(logger=self.logger,
+                                                    filename=filename_output_ref_shc,
+                                                    variable_name='SHM')
 
         output_shc = run_gauss_filter(input_shc=input_shc, radius_km=500, lmax=None, logger=self.logger)
         assert np.allclose(output_shc[0].cnm, output_ref_shc[0].cnm)

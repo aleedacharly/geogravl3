@@ -17,7 +17,8 @@ import os_l3_publication.io.readers as rd
 from os_l3_publication.config import load_configuration
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.datamodels.shc import SHObject
-from os_l3_publication.utils.utils import datetime_from_nc_time, create_test_logger, get_constant
+from os_l3_publication.utils.utils import create_test_logger, get_constant
+from os_l3_publication.utils.date_utils import datetime_from_nc_time
 from ... import path_testdata, path_resources
 
 
@@ -107,8 +108,9 @@ class TestL3Processing:
         input_data = rd.read_nc(os.path.join(path_testdata, "processing_testdata",
                                              "gsm_ddk3_gia_spherical_fulltimeseries.nc"))
         input_grid = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
-                                  dates=datetime_from_nc_time(input_data['time']['value'],
-                                                              input_data['time']['attributes']),
+                                  dates=datetime_from_nc_time(logger=self.logger,
+                                                              time_values=input_data['time']['value'],
+                                                              time_attributes=input_data['time']['attributes']),
                                   lon=input_data['lon']['value'],
                                   lat=input_data['lat']['value'])
         list_earthquakes_filenames = []
@@ -128,8 +130,9 @@ class TestL3Processing:
         input_data = rd.read_nc(os.path.join(path_testdata, "processing_testdata",
                                              "gsm_ddk3_gia_spherical_fulltimeseries.nc"))
         input_grid = Grid3DObject(grid=input_data['GRACE_WTH']['value'][0:12],
-                                  dates=datetime_from_nc_time(input_data['time']['value'][0:12],
-                                                              input_data['time']['attributes']),
+                                  dates=datetime_from_nc_time(logger=self.logger,
+                                                              time_values=input_data['time']['value'][0:12],
+                                                              time_attributes=input_data['time']['attributes']),
                                   lon=input_data['lon']['value'],
                                   lat=input_data['lat']['value'])
         list_earthquakes_filenames = []
@@ -203,7 +206,9 @@ class TestL3Processing:
 
     def test_im_processing(self):
         input_file = os.path.join(path_testdata, "processing_testdata", 'GRAVIS-2B_GFZOP_0603_NFIL_0004.sh.nc')
-        input_shc = rd.read_shnc_coeff_2_SHObject(filename=input_file, variable_name='SHM')
+        input_shc = rd.read_shnc_coeff_2_SHObject(logger=self.logger,
+                                                  filename=input_file,
+                                                  variable_name='SHM')
 
         ref_output_filename = os.path.join(path_testdata, "processing_testdata", 'GIS_grid.nc')
         ref_output_nc = rd.read_nc(file_name=ref_output_filename)

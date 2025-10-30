@@ -16,7 +16,8 @@ from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.io.readers import (read_load_love_numbers, read_shnc_coeff_2_SHObject,
                                           read_grid_definition, read_nc)
 from os_l3_publication.processing.spherical_harmonics.sh_analysis import sh_analysis
-from os_l3_publication.utils.utils import datetime_from_nc_time,  create_test_logger
+from os_l3_publication.utils.utils import create_test_logger
+from os_l3_publication.utils.date_utils import datetime_from_nc_time
 from ... import path_testdata
 
 
@@ -60,7 +61,7 @@ class TestShAnalysis:
 
     def test_sh_analysis_loop(self):
         file_name = os.path.join(path_testdata, "processing_testdata", "gsm_ddk3_gia.sh.nc")
-        shc = read_shnc_coeff_2_SHObject(filename=file_name, variable_name='SHM')
+        shc = read_shnc_coeff_2_SHObject(logger=self.logger, filename=file_name, variable_name='SHM')
         n_max = shc[0].get_max_degree()
         grid = sh_synthesis(shc=shc,
                             gridinfo=self.sample_gridinfo,
@@ -134,7 +135,8 @@ class TestShAnalysis:
         n_max = 90
         file_input = os.path.join(path_testdata, "processing_testdata", "gsm_ddk3_gia_spherical.nc")
         input_data = read_nc(file_input)
-        time = datetime_from_nc_time(time_values=input_data["time"]["value"],
+        time = datetime_from_nc_time(logger=self.logger,
+                                     time_values=input_data["time"]["value"],
                                      time_attributes=input_data["time"]["attributes"])
         input_grid = Grid3DObject(dates=time[0:2], grid=input_data["GRACE_WTH"]["value"][0:2, :, :],
                                   lat=input_data["lat"]["value"],
@@ -144,7 +146,9 @@ class TestShAnalysis:
                                 love_numbers=self.sample_love_numbers, n_max=n_max)
 
         file_reference = os.path.join(path_testdata, "processing_testdata", "gsm_sha_spherical.sh.nc")
-        sh_reference = read_shnc_coeff_2_SHObject(file_reference, 'SHM')
+        sh_reference = read_shnc_coeff_2_SHObject(logger=self.logger,
+                                                  filename=file_reference,
+                                                  variable_name='SHM')
 
         assert np.allclose(sh_object[0].cnm, sh_reference[0].cnm[:n_max + 1, :n_max + 1], rtol=1e-8, atol=1e-12)
         assert np.allclose(sh_object[0].snm, sh_reference[0].snm[:n_max+1, :n_max+1], rtol=1e-8, atol=1e-12)

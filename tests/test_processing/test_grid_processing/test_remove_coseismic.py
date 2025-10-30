@@ -6,11 +6,12 @@ import os
 import numpy as np
 import pytest
 
-from os_l3_publication.utils.utils import datetime_from_nc_time
-from tests import path_testdata
+from os_l3_publication.utils.date_utils import datetime_from_nc_time
+from os_l3_publication.utils.utils import create_test_logger
+from tests import path_testdata, path_resources
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.processing.grid_processing.remove_coseismic import first_of_next_month, last_of_month, smooth9, \
-    smooth, in_lon_box, box_mask, remove_coseismic_signal  # , remove_coseismic_signal
+    smooth, in_lon_box, box_mask, remove_coseismic_signal, get_eq_filenames  # , remove_coseismic_signal
 from os_l3_publication.io.readers import read_nc
 
 
@@ -22,9 +23,11 @@ class TestRemoveCoseismicSignal:
         """Set up common resources for all tests."""
         # Set up resources before tests.
         # input grid:
+        cls.logger = create_test_logger()
         input_file_name = os.path.join(path_testdata, 'processing_testdata', "gsm_ddk3_gia_spherical_fulltimeseries.nc")
         input_grid = read_nc(file_name=input_file_name)
-        time = datetime_from_nc_time(time_values=input_grid["time"]["value"],
+        time = datetime_from_nc_time(logger=cls.logger,
+                                     time_values=input_grid["time"]["value"],
                                      time_attributes=input_grid["time"]["attributes"])
         cls.ref_in = Grid3DObject(dates=time, grid=input_grid["GRACE_WTH"]["value"], lat=input_grid["lat"]["value"],
                                   lon=input_grid["lon"]["value"])
@@ -34,7 +37,8 @@ class TestRemoveCoseismicSignal:
         # expected output:
         output_file_name = os.path.join(path_testdata, 'processing_testdata', "gsm_eq_chile_2019.nc")
         ref_output = read_nc(file_name=output_file_name)
-        time = datetime_from_nc_time(time_values=ref_output["time"]["value"],
+        time = datetime_from_nc_time(logger=cls.logger,
+                                     time_values=ref_output["time"]["value"],
                                      time_attributes=ref_output["time"]["attributes"])
         cls.ref_out = Grid3DObject(dates=time, grid=ref_output["GRACE_WTH"]["value"], lat=ref_output["lat"]["value"],
                                    lon=ref_output["lon"]["value"])
@@ -246,7 +250,8 @@ class TestRemoveCoseismicSignal:
         input = read_nc(file_name=infile)
         ref_out = read_nc(file_name=outfile)
 
-        time = datetime_from_nc_time(time_values=input["time"]["value"],
+        time = datetime_from_nc_time(logger=self.logger,
+                                     time_values=input["time"]["value"],
                                      time_attributes=input["time"]["attributes"])
         ref_in_grid = Grid3DObject(dates=time, grid=input["GRACE_WTH"]["value"],
                                    lat=input["lat"]["value"], lon=input["lon"]["value"])
@@ -256,3 +261,23 @@ class TestRemoveCoseismicSignal:
         for g in range(len(ref_in_grid.grid)):
             smoothed = smooth(field_2d=ref_in_grid.grid[g], passes=2)
             np.testing.assert_array_almost_equal(smoothed, ref_out_grid.grid[g], decimal=10)
+
+    def test_eq_filenames(self):
+        """
+        Assert the correct filenames for given earthquake years
+        """
+
+        eq_years = ['2004']
+        eq_filenames = get_eq_filenames(eq_years=eq_years)
+        assert len(eq_filenames) == 1
+        assert eq_filenames[0] == os.path.join(path_resources, 'earthquakes', 'Sumatra-Andaman_2004.dat')
+
+        eq_years = ['2004', '2010', '2011']
+        eq_filenames = get_eq_filenames(eq_years=eq_years)
+        assert eq_filenames[0] == os.path.join(path_resources, 'earthquakes', 'Sumatra-Andaman_2004.dat')
+        assert eq_filenames[1] == os.path.join(path_resources, 'earthquakes', 'Maule-Chile_2010.dat')
+        assert eq_filenames[2] == os.path.join(path_resources, 'earthquakes', 'Tohoku-Oki_2011.dat')
+
+        eq_years = None
+        eq_filenames = get_eq_filenames(eq_years=eq_years)
+        assert len(eq_filenames) == 0

@@ -38,11 +38,11 @@ class TestRemoveMean:
 
     def test_mean_field(self):
         input_file = os.path.join(path_testdata, 'processing_testdata', 'gsm.sh.nc')
-        input_shc = read_shnc_coeff_2_SHObject(filename=input_file, variable_name='SHM')
+        input_shc = read_shnc_coeff_2_SHObject(logger=self.logger, filename=input_file, variable_name='SHM')
         times = np.array([s.date for s in input_shc])
 
         ref_file_full = os.path.join(path_testdata, 'processing_testdata', 'gsm_mean_full_reduced_1.sh.nc')
-        ref_full_shc = read_shnc_coeff_2_SHObject(filename=ref_file_full, variable_name='SHM')
+        ref_full_shc = read_shnc_coeff_2_SHObject(logger=self.logger, filename=ref_file_full, variable_name='SHM')
         mean_field_dict_full = remove_mean_sh(logger=self.logger, times=times, sh_list=input_shc.copy())
         mean_field_reduced_shc = mean_field_dict_full['sh_demeaned']
         np.testing.assert_allclose(ref_full_shc[0].cnm, mean_field_reduced_shc[0].cnm, atol=1e-15, rtol=1e-13)
@@ -53,12 +53,14 @@ class TestRemoveMean:
 
         mean_field_shc = mean_field_dict_1_12['mean_values']
         ref_file_1_12_mean = os.path.join(path_testdata, 'processing_testdata', 'gsm_mean_1_12.sh.nc')
-        ref_1_12_mean_shc = read_shnc_coeff_2_SHObject(filename=ref_file_1_12_mean, variable_name='SHM')
+        ref_1_12_mean_shc = read_shnc_coeff_2_SHObject(logger=self.logger,
+                                                       filename=ref_file_1_12_mean,
+                                                       variable_name='SHM')
         np.testing.assert_allclose(ref_1_12_mean_shc[0].cnm, mean_field_shc.cnm, atol=1e-15, rtol=1e-13)
         np.testing.assert_allclose(ref_1_12_mean_shc[0].snm, mean_field_shc.snm, atol=1e-15, rtol=1e-13)
 
         ref_file_1_12 = os.path.join(path_testdata, 'processing_testdata', 'gsm_mean_1_12_reduced_1.sh.nc')
-        ref_1_12_shc = read_shnc_coeff_2_SHObject(filename=ref_file_1_12, variable_name='SHM')
+        ref_1_12_shc = read_shnc_coeff_2_SHObject(logger=self.logger, filename=ref_file_1_12, variable_name='SHM')
         mean_field_reduced_shc = mean_field_dict_1_12['sh_demeaned']
         np.testing.assert_allclose(ref_1_12_shc[0].cnm, mean_field_reduced_shc[0].cnm, atol=1e-15, rtol=1e-13)
         np.testing.assert_allclose(ref_1_12_shc[0].snm, mean_field_reduced_shc[0].snm, atol=1e-15, rtol=1e-13)
