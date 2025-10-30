@@ -15,7 +15,8 @@ from ..spherical_harmonics.sh_analysis import sh_analysis
 from ...datamodels.grids import Grid2DObject
 from ...datamodels.shc import SHObject
 from ...processing.spherical_harmonics.sh_synthesis import sh_synthesis
-from ...utils.utils import get_constant, land_ocean_mask_buffer
+from ...utils.grid_utils import land_ocean_mask_buffer
+from ...utils.utils import get_constant
 
 
 def estimate_degree1_sh(
