@@ -4,11 +4,13 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Remove coseismic functions for os_l3_publication package."""
+import os
 from datetime import datetime, timedelta
-from typing import Tuple
+from typing import Tuple, List
 import numpy as np
 from scipy.ndimage import convolve
 
+from os_l3_publication.config import path_resources
 from os_l3_publication.datamodels.grids import Grid3DObject
 from os_l3_publication.io.readers import parse_eqfile
 
@@ -321,3 +323,21 @@ def first_of_next_month(y: int, m: int) -> Tuple[int, int, int]:
     if m == 12:
         return y + 1, 1, 1
     return y, m + 1, 1
+
+
+def get_eq_filenames(eq_years: List[str]) -> List[str]:
+    """
+    Return the filenames for the earthquakes specified by their year.
+
+    Parameters
+    ----------
+    eq_years (List[str]): List collection the years of the earthquakes
+
+    """
+    if eq_years is None:
+        return []
+    folder_resources_eq = os.path.join(path_resources, 'earthquakes')
+    year_to_filename = {'2004': os.path.join(folder_resources_eq, 'Sumatra-Andaman_2004.dat'),
+                        '2010': os.path.join(folder_resources_eq, 'Maule-Chile_2010.dat'),
+                        '2011': os.path.join(folder_resources_eq, 'Tohoku-Oki_2011.dat')}
+    return [year_to_filename[year] for year in eq_years]

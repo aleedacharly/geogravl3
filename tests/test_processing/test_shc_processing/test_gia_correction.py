@@ -10,6 +10,7 @@ import numpy as np
 
 from os_l3_publication.processing.shc_processing.gia_correction import get_gia_model, reduce_gia_model
 from os_l3_publication.io.readers import read_shnc_coeff_2_SHObject
+from os_l3_publication.utils.utils import create_test_logger
 from ... import path_testdata, path_resources
 
 
@@ -20,6 +21,7 @@ class TestGiaCorrection:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestGiaCorrection class")
+        cls.logger = create_test_logger()
 
     @classmethod
     def teardown_class(cls):
@@ -49,7 +51,9 @@ class TestGiaCorrection:
         - Correct vales of the snm array.
         """
         filename_gia_trend_reference = os.path.join(path_testdata, 'processing_testdata', "gia_trend_1_12.sh.nc")
-        gia_trend_ref_shc = read_shnc_coeff_2_SHObject(filename_gia_trend_reference, 'GIA')
+        gia_trend_ref_shc = read_shnc_coeff_2_SHObject(logger=self.logger,
+                                                       filename=filename_gia_trend_reference,
+                                                       variable_name='GIA')
         time = [g.date for g in gia_trend_ref_shc]
 
         filename_gia = os.path.join(path_resources, "gia", "ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc")
@@ -81,11 +85,15 @@ class TestGiaCorrection:
         """
         filename_gia = os.path.join(path_resources, "gia", "ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc")
         filename_shc = os.path.join(path_testdata, 'processing_testdata', "gsm_ddk3.sh.nc")
-        input_ref_shc = read_shnc_coeff_2_SHObject(filename_shc, 'SHM')
+        input_ref_shc = read_shnc_coeff_2_SHObject(logger=self.logger,
+                                                   filename=filename_shc,
+                                                   variable_name='SHM')
         output = reduce_gia_model(filename_gia, input_ref_shc)
 
         filename_gia_reduced_shc = os.path.join(path_testdata, 'processing_testdata', "gsm_ddk3_gia.sh.nc")
-        output_ref_shc = read_shnc_coeff_2_SHObject(filename_gia_reduced_shc, 'SHM')
+        output_ref_shc = read_shnc_coeff_2_SHObject(logger=self.logger,
+                                                    filename=filename_gia_reduced_shc,
+                                                    variable_name='SHM')
 
         assert np.allclose(output[0].cnm, output_ref_shc[0].cnm)
 

@@ -318,7 +318,9 @@ class TestReaders:
         - cnm and snm are stored correctly
         """
         testfile = os.path.join(self.test_folder, 'gsm_mean_full_reduced_1.sh.nc')
-        sh_object = rd.read_shnc_coeff_2_SHObject(filename=testfile, variable_name='SHM')[0]
+        sh_object = rd.read_shnc_coeff_2_SHObject(logger=self.logger,
+                                                  filename=testfile,
+                                                  variable_name='SHM')[0]
         assert sh_object.date == dt.date(2018, 6, 15)
         assert sh_object.cnm[0, 0] == 0
         assert sh_object.cnm[5, 20] == 0

@@ -156,7 +156,7 @@ class TestFiltDDK:
         expected = np.reshape(dat["pack1"][9:13], (2, 2)).T
         np.testing.assert_array_equal(block, expected)
 
-    @pytest.mark.parametrize("order,expected_size",  [(0, 3), (1, 3), (2, 3), (3, 2), (4, 1)])
+    @pytest.mark.parametrize("order,expected_size", [(0, 3), (1, 3), (2, 3), (3, 2), (4, 1)])
     def test_truncation_logic(self, order, expected_size):
         """Check truncation depends on order."""
         lmax = 4
@@ -187,11 +187,15 @@ class TestFiltDDK:
         ddk = 'DDK3'
 
         filename_input_shc = os.path.join(path_testdata, 'processing_testdata', "gsm_mean_full_reduced_1.sh.nc")
-        input_shc = read_shnc_coeff_2_SHObject(filename_input_shc, 'SHM')
+        input_shc = read_shnc_coeff_2_SHObject(logger=self.logger,
+                                               filename=filename_input_shc,
+                                               variable_name='SHM')
         max_deg_input = input_shc[0].get_max_degree()
 
         filename_output_ref_shc = os.path.join(path_testdata, 'processing_testdata', "gsm_ddk3.sh.nc")
-        output_ref_shc = read_shnc_coeff_2_SHObject(filename_output_ref_shc, 'SHM')
+        output_ref_shc = read_shnc_coeff_2_SHObject(logger=self.logger,
+                                                    filename=filename_output_ref_shc,
+                                                    variable_name='SHM')
 
         output_shc = run_ddk_filter(input_shc=input_shc, ddk_name=ddk, lmax=None, logger=self.logger)
         assert np.allclose(output_shc[0].cnm, output_ref_shc[0].cnm)

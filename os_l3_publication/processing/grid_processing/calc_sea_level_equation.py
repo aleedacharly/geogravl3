@@ -12,7 +12,8 @@ from os_l3_publication.datamodels.shc import SHObject
 from os_l3_publication.datamodels.grids import Grid3DObject, Grid2DObject
 from os_l3_publication.processing.spherical_harmonics.sh_analysis import sh_analysis
 from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
-from os_l3_publication.utils.utils import get_constant, ellipsoid_radius, global_weighted_sum
+from os_l3_publication.utils.utils import get_constant, ellipsoid_radius
+from os_l3_publication.utils.grid_utils import global_weighted_sum
 
 
 def calc_sle(logger: Logger,

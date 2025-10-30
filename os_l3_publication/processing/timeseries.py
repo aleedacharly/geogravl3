@@ -22,7 +22,8 @@ import numpy as np
 
 from ..datamodels.grids import Grid3DObject, Grid3DIceObject
 from ..datamodels.shc import SHObject
-from ..utils.utils import datetime_to_date_float, get_constant
+from ..utils.utils import get_constant
+from ..utils.date_utils import datetime_to_date_float
 
 __all__ = [
     "year_days",
