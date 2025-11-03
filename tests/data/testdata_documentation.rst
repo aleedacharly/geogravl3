@@ -11,7 +11,8 @@ Folder config_testdata
 -----
 Contains the test files for the configuration
 
-* GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat
+* GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0004.dat
+* GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003_invalid.dat
 * grid_parameters_360x180_inv.dat
 * grid_parameters_360x180_inv_key.dat
 * grid_parameters_720x360.dat
@@ -23,7 +24,7 @@ Folder io_testdata
 Contains the test data for the io routine
 
 * GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered
-* GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat softlink to ../config_testdata/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat
+* GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0004.dat softlink to ../config_testdata/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0004.dat
 * gsm_mean_full_reduced_1.sh.nc softlink to ../processing_testdata/gsm_mean_full_reduced_1.sh.nc
 * Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid2.nc
 * Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid3.nc

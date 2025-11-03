@@ -9,9 +9,10 @@ import datetime as dt
 from pathlib import Path
 from typing import Any, ClassVar, List, Optional
 
+import numpy as np
 from pydantic import BaseModel, Field, FieldValidationInfo, field_validator, model_validator
 
-from ..io.readers import read_mask, read_grid_definition, read_gfc
+from ..io.readers import read_mask, read_grid_definition, read_gfc, read_lowdegree_coefficients, read_folder_gfc
 from .json_config import load_json_configuration  # import here to avoid circular import
 from .xml_config import load_xml_configuration  # import here to avoid circular import
 
@@ -1058,8 +1059,7 @@ class Config(BaseModel):
 
         Parameters
         ----------
-            v: Input configuration containing optional settings,
-            including 'domain' and 'sensitivity_kernel_greenland'/'sensitivity_kernel_antarctica'.
+            v: Input configuration containing optional settings, including 'gia_model'.
 
         Returns:
         ---------
@@ -1079,6 +1079,43 @@ class Config(BaseModel):
             if n_max_gia < n_max_config:
                 raise ValueError(f"max degree of gia model {n_max_gia} is smaller than max degree set in config for "
                                  f"SH synthesis {n_max_config}")
+
+        return v
+
+    @model_validator(mode="after")
+    def check_lengths_of_low_degree_file(cls, v):
+        """
+        Check if provided low degree harmonics file matches lengths of data.
+
+        Parameters
+        ----------
+            v: Input configuration containing optional settings, including 'lowdegree_coefficients'.
+
+        Returns:
+        ---------
+            The validated configuration.
+
+        Raises:
+        ----------
+            ValueError: If 'lowdegree_coefficients' is shorter than the input data.
+        """
+        if v.optional_settings.lowdegree_coefficients is not None:
+            low_degree_file = v.optional_settings.lowdegree_coefficients
+            dates, c20, c21, s21, c30 = read_lowdegree_coefficients(low_degree_file)
+
+            inputfolder = v.default_settings.input_folder
+            from ..utils.utils import create_test_logger
+            test_logger = create_test_logger()
+            shc_input = read_folder_gfc(logger=test_logger, file_list=inputfolder)
+            dates_shc = np.array([s.date for s in shc_input])
+
+            if (dates_shc[0] < (dates[0] - dt.timedelta(days=5))
+                    or dates_shc[-1] > (dates[-1] + dt.timedelta(days=5))):
+                raise ValueError(f"First time step of the input data {dates_shc[0]} is before the first time step "
+                                 f" in the low degree harmonics file with {dates[0]}. "
+                                 f"Or last time step of the input data {dates_shc[-1]} is after the last time step "
+                                 f" in the low degree harmonics file with {dates[-1]}. Considering a date mismatch "
+                                 f"of up to five days.")
 
         return v
 
