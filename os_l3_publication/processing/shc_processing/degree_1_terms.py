@@ -9,6 +9,7 @@ from typing import Any
 
 import numpy as np
 from numpy import ndarray, dtype
+import re
 
 from ..spherical_harmonics.legendre import legendre
 from ..spherical_harmonics.sh_analysis import sh_analysis
@@ -64,8 +65,17 @@ def estimate_degree1_sh(
     f_ewh = (radius * density / 3.0) * (2 * l_arr + 1) / (1.0 + k_lovenumber[: lmax + 1])
 
     # Ocean mask selection and prep
-
     ocean_mask = land_ocean_mask_buffer(logger=logger, lo_mask=lomask, buffer=buf)
+    ocean_mask.grid = np.where(ocean_mask.grid == 0, 1.0, 0.0)
+
+    # import matplotlib.pyplot as plt
+    # data = read_octave_ascii_mat('/home/boergens/Dokumente/Programme/os_level3_processing/old_code_collection/L2B_Christoph/oc_mask_000_200_500')
+    #
+    # plt.subplot(2,1,1)
+    # plt.imshow(ocean_mask.grid)
+    # plt.subplot(2,1,2)
+    # plt.imshow(data[200])
+    # plt.show()
 
     # Build oc_mask_coefficients
     oc_mask_shc = sh_analysis(logger=logger,
@@ -74,7 +84,6 @@ def estimate_degree1_sh(
                               love_numbers=love_numbers)
 
     # Ocean area
-
     oc_area = float(int_sphere(logger=logger, grid=ocean_mask, radius=radius))
 
     # Call synthesis (returns Grid3DObject)
@@ -131,6 +140,34 @@ def estimate_degree1_sh(
             cs1_eust[:, it] = cs1_ewh_eust[:, it] / f_ewh[1]
 
     return cs1_eust
+
+def read_octave_ascii_mat(filename):
+    with open(filename, 'r') as f:
+        lines = [line.strip() for line in f.readlines()]
+
+    data = {}
+    key = 0
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        grid = np.zeros((181,361))
+        if line =='# columns: 361':
+            i+=1
+            j = i
+            ii = 0
+            for j in range(i, i+181):
+                line = lines[j]
+                grid[ii,:] = np.array([int(l) for l in line.split()])
+                ii+=1
+            data[key] = grid
+            i = j + 1
+            if key==0:
+                key = 200
+            elif key==200:
+                key = 500
+        else:
+            i+=1
+    return data
 
 
 def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
