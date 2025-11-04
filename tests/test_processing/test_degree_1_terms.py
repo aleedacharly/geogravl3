@@ -51,8 +51,9 @@ class TestEstimateDegree1SH:
             assert isinstance(elem, np.ndarray), "Each element of results should be a NumPy array."
         assert len(result) == 3
         assert len(result[0]) == self.n_it
-        assert (result[:, self.n_it-1].all() ==
-                np.array([-8.95462832735541E-10, -1.63035209116911E-10, 3.25362257962999E-10]).all())
+        d1 = result[:, self.n_it-1]
+        expected = np.array([-8.95462832735541E-10, -1.63035209116911E-10, 3.25362257962999E-10])
+        np.testing.assert_array_almost_equal(d1, expected, decimal=10)
 
     def test_invalid_lmax(self):
         """Test if function raises an error for invalid lmax values."""
