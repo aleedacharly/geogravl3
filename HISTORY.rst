@@ -10,6 +10,8 @@ History
 1.0.1 (upcoming)
 -------------------
 * Add removal of s2 aliased signal (161d signal)
+* Replacement of low degree harmonics (c20 and c30)
+* Splitting of utils.py in several subfiles
 
 1.0.0 (2025-10-22)
 -------------------

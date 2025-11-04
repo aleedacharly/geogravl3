@@ -158,14 +158,14 @@ class TestReaders:
         - Verifies that the first date, c20, c30, c21, and s21 values approximately match expected predetermined
             values with specified relative tolerance.
         """
-        file_name = os.path.join(self.test_folder, 'GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat')
+        file_name = os.path.join(self.test_folder, 'GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0004.dat')
 
         dates, c20, c21, s21, c30 = rd.read_lowdegree_coefficients(file_name)
-        assert len(dates) == 228
-        assert len(c20) == 228
-        assert len(c21) == 228
-        assert len(s21) == 228
-        assert len(c30) == 228
+        assert len(dates) == 248
+        assert len(c20) == 248
+        assert len(c21) == 248
+        assert len(s21) == 248
+        assert len(c30) == 248
 
         assert dt.datetime.date(dates[0]).year == 2002
         assert dt.datetime.date(dates[0]).month == 4

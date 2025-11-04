@@ -197,7 +197,7 @@ class TestConfig(unittest.TestCase):
 
         # Test default value
         assert (config['optional_settings']['lowdegree_coefficients'] ==
-                os.path.join(self.test_folder, "GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat"))
+                os.path.join(self.test_folder, "GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0004.dat"))
 
         # Test Nones
         config['optional_settings']['lowdegree_coefficients'] = None
@@ -878,5 +878,13 @@ class TestConfig(unittest.TestCase):
         """
         config = deepcopy(self.configuration)
         config['optional_settings']['max_degree'] = 300
+        with pytest.raises(ValueError):
+            Config(**config)
+
+    def test_dependency_len_low_degree_file(self):
+        config = deepcopy(self.configuration)
+        config['optional_settings']['lowdegree_coefficients'] = (
+            os.path.join(self.test_folder,
+                         "GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003_invalid.dat"))
         with pytest.raises(ValueError):
             Config(**config)

@@ -7,7 +7,7 @@
 
         "time_mean": "2002/04-2020/03",
         "filter": ["DDK3"],
-        "lowdegree_coefficients": "tests/data/config_testdata/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat",
+        "lowdegree_coefficients": "tests/data/config_testdata/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0004.dat",
         "gia_model": "resources/gia/ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc",
         "insert_geocenter_motion": true,
         "remove_s2_aliased_signal": true,

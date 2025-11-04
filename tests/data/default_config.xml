@@ -7,7 +7,7 @@
     <optional_settings>
         <grid>resources/grid/grid_parameters_360x180.dat</grid>
         <love_numbers>resources/love/Load_Love2_CF.dat</love_numbers>
-        <lowdegree_coefficients>tests/data/config_testdata/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003.dat</lowdegree_coefficients>
+        <lowdegree_coefficients>tests/data/config_testdata/GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0004.dat</lowdegree_coefficients>
 
         <filter>
             <item>DDK3</item>
