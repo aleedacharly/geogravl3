@@ -16,6 +16,7 @@ def sh_synthesis(
         gridinfo: dict,
         love_numbers: dict,
         n_max: int = None,
+        factor: str = "wth",
         ref_surface="spherical") -> Grid3DObject:
     """
     Perform Spherical Harmonic (SH) synthesis.
@@ -34,35 +35,41 @@ def sh_synthesis(
         love_numbers (dict): Dictionary of Love number series, where 'k' corresponds to the
         relevant series of Love numbers up to degree l_max.
         n_max (int): Maximum spherical harmonic degree to consider. If None, max degree is read from data.
+        factor : {"wth","one","geo","pre"}
+        Controls the physical scaling:
+          - "one": mat_fact(l) = 1
+          - "geo": mat_fact(l) = ellipsoid radius at 45°
+          - "wth": mat_fact(l) = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / (3.0 * water_density))
+          - "pre": mat_fact(l) = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / 3.0 * gravity_earth)
+        Default is "wth".
         ref_surface (str): Reference surface for computations, either "spherical" or
         "ellipsoidal". Defaults to "spherical".
 
     Returns:
         grid (Grid3DObject): (global) grid containing the synthesized geographical values.
     """
-    # Get max Degree, n_max
+    # max Degree, n_max
     if n_max is None:
         n_max = shc[0].get_max_degree()
 
-    # get number of time steps
+    # number of time steps
     n_time = len(shc)
 
-    # get constants
+    # constants
     mean_earth_density = get_constant("earths_density")
     water_density = get_constant("water_density")
+    rad = get_constant("deg_2_rad")
+    gravity_earth = get_constant("standard_gravity_acceleration")
 
+    # grid axes
     lon = gridinfo["xfirst"] + np.arange(gridinfo["xsize"]) * gridinfo["xinc"]
     lat = gridinfo["yfirst"] + np.arange(gridinfo["ysize"]) * gridinfo["yinc"]
-
-    rad = get_constant('deg_2_rad')
     num_longitudes = len(lon)
     num_latitudes = len(lat)
 
-    # 1. trigonometric functions
+    # trigonometric functions
     sinj = np.sin(lat * rad).astype(np.float64)
     lon_rad = lon * rad
-
-    # Precompute trigonometric matrices (vectorized) ---
     m = np.arange(n_max + 1)[:, None]  # (n_max+1, 1)
     mat_cosm = np.cos(m * lon_rad)  # (n_max+1, nlon)
     mat_sinm = np.sin(m * lon_rad)  # (n_max+1, nlon)
@@ -70,17 +77,25 @@ def sh_synthesis(
     # Legendre polynomials
     polynomials = legendre(lmax=n_max, lat_rows=num_latitudes, sin_lat=sinj)
 
-    # Determine reference latitude
+    # ellips_radius: ellipsoid radius at reference latitude (45°)
     reflat = 45 * rad
-
-    # Precompute constants
     ellips_radius = ellipsoid_radius(reflat)
-    factor = ellips_radius * mean_earth_density / (3.0 * water_density)
 
-    # Vectorized computation of mat_fact
-    n = np.arange(n_max + 1)
+    # mat_fact per select case
+    n = np.arange(n_max + 1, dtype=np.float64)
     lln = np.array(love_numbers["k"][:n_max + 1]) + 1
-    mat_fact = (2 * n + 1) / lln * factor
+
+    factor = (factor or "wth").lower().strip()
+    if factor == "one":
+        mat_fact = np.ones(n_max + 1, dtype=np.float64)
+    elif factor == "geo":
+        mat_fact = np.full(n_max + 1, ellips_radius, dtype=np.float64)
+    elif factor == "wth":
+        mat_fact = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / (3.0 * water_density))
+    elif factor == "pre":
+        mat_fact = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / 3.0 * gravity_earth)
+    else:
+        raise ValueError(f'Unknown factor "{factor}". Use one of: "wth", "one", "geo", "pre".')
 
     # approximation
     mat_appr = np.ones((n_max + 1, num_latitudes))
