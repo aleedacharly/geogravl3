@@ -4,7 +4,7 @@
 """Module to do Spherical Harmonic (SH) synthesis."""
 
 import numpy as np
-
+from logging import Logger
 from ...datamodels.grids import Grid3DObject
 from ...datamodels.shc import SHObject
 from ...utils.utils import get_constant, ellipsoid_radius
@@ -12,6 +12,7 @@ from .legendre import legendre
 
 
 def sh_synthesis(
+        logger: Logger,
         shc: list[SHObject],
         gridinfo: dict,
         love_numbers: dict,
@@ -29,6 +30,7 @@ def sh_synthesis(
     supports spherical or ellipsoidal reference surfaces for the final computations.
 
     Parameters:
+        logger (Logger): Logger object
         shc : spherical harmonic coefficients stored in a list of SHObjects
         gridinfo (dict): Information regarding the geographical grid, containing keys like
         'xfirst', 'xsize', 'xinc', 'yfirst', 'ysize', 'yinc'.
@@ -95,7 +97,9 @@ def sh_synthesis(
     elif factor == "pre":
         mat_fact = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / 3.0 * gravity_earth)
     else:
-        raise ValueError(f'Unknown factor "{factor}". Use one of: "wth", "one", "geo", "pre".')
+        message = f'Unknown factor "{factor}". Use one of: "wth", "one", "geo", "pre".'
+        logger.error(message)
+        raise ValueError(message)
 
     # approximation
     mat_appr = np.ones((n_max + 1, num_latitudes))
