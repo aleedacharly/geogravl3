@@ -17,6 +17,7 @@ def sh_analysis(
         grid: Grid3DObject,
         *,
         love_numbers: dict,
+        factor: str = "wth",
         n_max: int = None) -> list[SHObject]:
     """
     Do the spherical harmonic analysis of the gridded input data.
@@ -29,6 +30,9 @@ def sh_analysis(
         relevant series of Love numbers up to degree l_max.
     n_max (int): Maximum spherical harmonic degree to consider. If None, max degree is set to 90.
         Raises ValueError if negative or zero
+    factor : {"wth","one","geo","pre", "pot"}
+        Interprets the physical meaning of `grid` and applies the corresponding inverse
+        of the synthesis scaling before the SH integral.
 
     Returns
     -------
@@ -55,27 +59,42 @@ def sh_analysis(
     #
     # powers = 2 + np.arange(n_max + 1)[:, np.newaxis, np.newaxis]  # shape (n_max+1, 1, 1)
     # factor_degree = matrix_quotient[np.newaxis, :, :] ** powers
-    message = f"n_max has to be a positive integer, but is {n_max}."
     if n_max is None:
         n_max = 90
-    if n_max <= 0:
-        logger.error(message)
-        raise ValueError(message)
-    if not isinstance(n_max, int):
-        logger.error(message)
-        raise ValueError(message)
+    if not isinstance(n_max, int) or n_max <= 0:
+        msg = f"n_max has to be a positive integer, but is {n_max}."
+        logger.error(msg)
+        raise ValueError(msg)
 
     # convert units of input grid to unit less grid
     rho_water = get_constant('water_density')
     rho_earth = get_constant('earths_density')
+    rad = get_constant('deg_2_rad')
+    gravity_earth = get_constant('standard_gravity_acceleration')
+    gm_earth = get_constant("geocentric_gravitational_constant_iers")
+    ellips_radius = ellipsoid_radius(45 * rad)
 
-    # Precompute constants
-    ellips_radius = ellipsoid_radius(45 * get_constant('deg_2_rad'))
-    # For the analysis, the grid must be converted to a unitless gravitational potential anomaly.
-    # Scaling factor for that is s = 3*rho_water / (rho_earth * ellips_radius * (2l+1)).
-    # 'factor' is the degree-independant component of that conversion.
-    factor = (3.0 * rho_water)/(ellips_radius * rho_earth)
-    grid.grid *= factor
+    # --- degree-independent grid scaling (inverse of synthesis' degree-independent factor)
+    factor_key = (factor or "wth").lower().strip()
+    degree_scale = None
+    if factor_key == "one":
+        factor = 1.0
+    elif factor_key == "geo":
+        factor = 1.0 / ellips_radius
+    elif factor_key == "wth":
+        factor = (3.0 * rho_water) / (ellips_radius * rho_earth)
+        degree_scale = "norm"  # use (1+k_l)/(2l+1)
+    elif factor_key == "pot":
+        factor = ellips_radius / gm_earth
+    elif factor_key == "pre":
+        factor = 3.0 / (ellips_radius * rho_earth * gravity_earth)
+        degree_scale = "norm"  # use (1+k_l)/(2l+1)
+    else:
+        raise ValueError(f'Unknown factor "{factor}". Use one of: "wth", "one", "geo", "pre", "pot".')
+
+    # work on a copy (avoid mutating caller's object)
+    field = grid.grid.astype(np.float64, copy=True)
+    field *= factor
 
     # Get area for each grid cell
     area = grid.get_grid_area(ellips_radius)
@@ -95,51 +114,38 @@ def sh_analysis(
     # Legendre polynomials
     polynomials = legendre(lmax=n_max, lat_rows=grid.nlat, sin_lat=sinj)
 
-    # loop over time
-    list_cnm_snm = []
-    k = np.asarray(love_numbers["k"])
-    for t in range(grid.ntime):
-        grid_t = grid.grid[t, :, :] * area / area_globe
+    # --- degree-dependent normalization (inverse of synthesis' (2l+1)/(1+k_l))
+    k_arr = np.asarray(love_numbers["k"], dtype=np.float64)
+    deg = np.arange(n_max + 1, dtype=np.float64)
+    if degree_scale == "norm":
+        l_scale = (1.0 + k_arr[:n_max + 1]) / (2.0 * deg + 1.0)  # (l)
+    else:
+        l_scale = np.ones(n_max + 1, dtype=np.float64)
 
-        deg = np.arange(n_max + 1)
-        scale = (k[:n_max + 1] + 1) / (2 * deg + 1)
+    # --- main loop over time
+    results: list[SHObject] = []
+    for t_idx in range(grid.ntime):
+        # area-weighted field normalized by total area
+        grid_t = field[t_idx, :, :] * area / area_globe
 
         # --- Step 1: integrate over longitude (fastest dimension)
-        # shape after: (m, nlat)
-        lon_cos = mat_cosm @ grid_t.T  # (m, nlat)
-        lon_sin = mat_sinm @ grid_t.T  # (m, nlat)
+        lon_cos = mat_cosm @ grid_t.T
+        lon_sin = mat_sinm @ grid_t.T
 
         # --- Step 2: apply polynomials and integrate over latitude
-        # Align (n, m, i) with (m, i)
-        cnm = np.zeros((n_max + 1, n_max + 1))
-        snm = np.zeros((n_max + 1, n_max + 1))
 
         # Broadcast correctly: lon_cos[m, nlat] -> (l, m, nlat)
         lon_cos_exp = lon_cos[None, :, :]
         lon_sin_exp = lon_sin[None, :, :]
 
         # Multiply and sum over latitude (axis=2)
-        cnm = scale[:, None] * np.sum(polynomials[:n_max + 1, :n_max + 1, :] * lon_cos_exp[:, :n_max + 1, :], axis=2)
-        snm = scale[:, None] * np.sum(polynomials[:n_max + 1, :n_max + 1, :] * lon_sin_exp[:, :n_max + 1, :], axis=2)
-
-        # above is vectorized from of:
-        # cnm = np.zeros((n_max + 1, n_max + 1))
-        # snm = np.zeros((n_max + 1, n_max + 1))
-        #
-        # for n in range(n_max+1):
-        #     for m in range(n+1):
-        #         c = 0
-        #         s = 0
-        #         for i in range(grid.nlat):
-        #             for j in range(grid.nlon):
-        #                 c += scale[n] * grid_t[i,j] * polynomials[n, m, i] * mat_cosm[m,j]
-        #                 s += scale[n] * grid_t[i, j] * polynomials[n, m, i] * mat_sinm[m,j]
-        #         cnm[n, m] = c
-        #         snm[n, m] = s
+        cnm = l_scale[:, None] * np.sum(polynomials[:n_max + 1, :n_max + 1, :] * lon_cos_exp[:, :n_max + 1, :], axis=2)
+        snm = l_scale[:, None] * np.sum(polynomials[:n_max + 1, :n_max + 1, :] * lon_sin_exp[:, :n_max + 1, :], axis=2)
 
         # Mask out invalid (i_ord > i_deg) entries if needed
         cnm = np.tril(cnm)
         snm = np.tril(snm)
-        list_cnm_snm.append(SHObject(date=grid.dates[t], cnm=cnm, snm=snm))
 
-    return list_cnm_snm
+        results.append(SHObject(date=grid.dates[t_idx], cnm=cnm, snm=snm))
+
+    return results
