@@ -76,6 +76,7 @@ class TestShSynthesis:
     def test_sh_synthesis_valid_outputs_ellipsoidal(self):
         """Test valid output dimensions of the sh_synthesis function."""
         global_grid = sh_synthesis(
+            logger=self.logger,
             shc=self.shc,
             gridinfo=self.sample_gridinfo,
             love_numbers=self.sample_love_numbers,
@@ -98,6 +99,7 @@ class TestShSynthesis:
     def test_sh_synthesis_valid_outputs_spherical(self):
         """Test valid output dimensions of the sh_synthesis function."""
         global_grid = sh_synthesis(
+            logger=self.logger,
             shc=self.shc,
             gridinfo=self.sample_gridinfo,
             love_numbers=self.sample_love_numbers,
@@ -120,6 +122,7 @@ class TestShSynthesis:
     def test_sh_synthesis_no_n_max(self):
         """Test valid output dimensions of the sh_synthesis function."""
         global_grid = sh_synthesis(
+            logger=self.logger,
             shc=self.shc,
             gridinfo=self.sample_gridinfo,
             love_numbers=self.sample_love_numbers,

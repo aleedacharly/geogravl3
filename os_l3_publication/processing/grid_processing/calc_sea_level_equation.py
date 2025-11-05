@@ -201,7 +201,8 @@ def _compute_single_timestep(logger: Logger,
             sea_level_shc.snm[:n_max + 1, :] *= (scaling_factor + rotational_corr_snm[:n_max + 1, :]) * factor_rho
 
             # Transform back to grid
-            shs_out = sh_synthesis(shc=[sea_level_shc],
+            shs_out = sh_synthesis(logger=logger,
+                                   shc=[sea_level_shc],
                                    gridinfo=grid_info,
                                    love_numbers=love_numbers,
                                    n_max=n_max,
