@@ -30,7 +30,7 @@ def sh_analysis(
         relevant series of Love numbers up to degree l_max.
     n_max (int): Maximum spherical harmonic degree to consider. If None, max degree is set to 90.
         Raises ValueError if negative or zero
-    factor : {"wth","one","geo","pre", "pot"}
+    factor (str): {"wth","one","geo","pre", "pot"}
         Interprets the physical meaning of `grid` and applies the corresponding inverse
         of the synthesis scaling before the SH integral.
 
