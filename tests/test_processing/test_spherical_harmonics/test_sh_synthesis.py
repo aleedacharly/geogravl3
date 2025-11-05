@@ -3,12 +3,17 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for sh synthesis function of `os_l3_publication` package."""
 import os
+from datetime import date
 
 import numpy as np
+import pytest
+
 from os_l3_publication.config.json_config import load_json_configuration
 from os_l3_publication.datamodels.grids import Grid3DObject
+from os_l3_publication.datamodels.shc import SHObject
 from os_l3_publication.io.readers import read_grid_definition, \
     read_load_love_numbers, read_shnc_coeff_2_SHObject, read_nc
+from os_l3_publication.processing.spherical_harmonics.sh_analysis import sh_analysis
 from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
 from os_l3_publication.utils.date_utils import datetime_from_nc_time
 from os_l3_publication.utils.utils import create_test_logger
@@ -141,3 +146,67 @@ class TestShSynthesis:
         np.testing.assert_array_equal(global_grid.lon, self.ref_grid_sph.lon)
         # Check against reference grid values
         np.testing.assert_array_almost_equal(global_grid.grid, self.ref_grid_sph.grid, decimal=6)
+
+    # ---------- core round-trip tests ----------
+
+    @pytest.mark.parametrize("factor", ["wth", "pre", "geo", "one"])
+    def test_synthesis_analysis_factors(self, factor):
+        # 1) make coefficients
+        sh_series = self.shc
+        lln = self.sample_love_numbers
+        gridinfo = self.sample_gridinfo
+        n_max = self.n_max
+
+        # 2) synthesize grid
+        grid = sh_synthesis(
+            logger=self.logger,
+            shc=sh_series,
+            gridinfo=gridinfo,
+            love_numbers=lln,
+            n_max=n_max,
+            factor=factor,
+            ref_surface="spherical")
+
+        # shape & meta sanity
+        assert grid.grid.shape == (len(sh_series), gridinfo["ysize"], gridinfo["xsize"])
+        assert np.allclose(grid.lon, gridinfo["xfirst"] + np.arange(gridinfo["xsize"]) * gridinfo["xinc"])
+        assert np.allclose(grid.lat, gridinfo["yfirst"] + np.arange(gridinfo["ysize"]) * gridinfo["yinc"])
+        assert list(grid.dates) == [s.date for s in sh_series]
+
+        # 3) analyze back
+
+        recovered = sh_analysis(
+            logger=self.logger,
+            grid=grid,
+            love_numbers=lln,
+            n_max=n_max,
+            factor=factor,
+        )
+
+        # 4) compare coefficients (only lower triangle m<=l)
+        mask = tril_mask(n_max)
+
+        # tolerance: analysis/synthesis are numerically lossy on coarse grids; be realistic
+        rtol = 1e-8
+        atol = 1e-12
+
+        for t, (orig, back) in enumerate(zip(sh_series, recovered)):
+            assert back.cnm.shape == (n_max + 1, n_max + 1)
+            assert back.snm.shape == (n_max + 1, n_max + 1)
+            assert back.date == orig.date
+
+            # Check only m<=l region
+            assert np.allclose(back.cnm[mask], orig.cnm[mask], rtol=rtol, atol=atol)
+            assert np.allclose(back.snm[mask], orig.snm[mask], rtol=rtol, atol=atol)
+
+            # And that m>l region is (near) zero (enforced by implementation)
+            assert np.allclose(back.cnm[~mask], 0.0, atol=1e-18)
+            assert np.allclose(back.snm[~mask], 0.0, atol=1e-18)
+
+
+def tril_mask(n):
+    """Lower-triangular boolean mask for (n+1)x(n+1) degree/order blocks."""
+    idx = np.arange(n + 1)
+    return (idx[:, None] >= idx[None, :])
+
+
