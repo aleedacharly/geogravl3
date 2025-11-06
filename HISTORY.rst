@@ -12,6 +12,7 @@ History
 * Add removal of s2 aliased signal (161d signal)
 * Replacement of low degree harmonics (c20 and c30)
 * Splitting of utils.py in several subfiles
+* adding scaling factors "one", "geo", "pre" to SH Analysis and SH Synthesis
 
 1.0.0 (2025-10-22)
 -------------------
