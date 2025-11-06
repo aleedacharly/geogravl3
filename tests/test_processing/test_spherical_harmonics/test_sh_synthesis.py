@@ -147,8 +147,8 @@ class TestShSynthesis:
 
     # ---------- core round-trip tests ----------
 
-    @pytest.mark.parametrize("factor", ["ewh", "pre", "geo", "one"])
-    def test_synthesis_analysis_factors(self, factor):
+    @pytest.mark.parametrize("case", ["ewh", "pre", "geo", "one"])
+    def test_synthesis_analysis_cases(self, case):
         # 1) make coefficients
         sh_series = self.shc
         lln = self.sample_love_numbers
@@ -162,7 +162,7 @@ class TestShSynthesis:
             gridinfo=gridinfo,
             love_numbers=lln,
             n_max=n_max,
-            factor=factor,
+            case=case,
             ref_surface="spherical")
 
         # shape & meta sanity
@@ -178,7 +178,7 @@ class TestShSynthesis:
             grid=grid,
             love_numbers=lln,
             n_max=n_max,
-            factor=factor,
+            case=case,
         )
 
         # 4) compare coefficients (only lower triangle m<=l)

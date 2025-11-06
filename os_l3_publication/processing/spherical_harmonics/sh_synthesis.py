@@ -17,7 +17,7 @@ def sh_synthesis(
         gridinfo: dict,
         love_numbers: dict,
         n_max: int = None,
-        factor: str = "ewh",
+        case: str = "ewh",
         ref_surface="spherical") -> Grid3DObject:
     """
     Perform Spherical Harmonic (SH) synthesis.
@@ -37,7 +37,7 @@ def sh_synthesis(
         love_numbers (dict): Dictionary of Love number series, where 'k' corresponds to the
         relevant series of Love numbers up to degree l_max.
         n_max (int): Maximum spherical harmonic degree to consider. If None, max degree is read from data.
-        factor : {"ewh","one","geo","pre"}
+        case : {"ewh","one","geo","pre"}
         Controls the physical scaling:
           - "one": mat_fact(l) = 1
           - "geo": mat_fact(l) = ellipsoid radius at 45°
@@ -87,17 +87,17 @@ def sh_synthesis(
     n = np.arange(n_max + 1, dtype=np.float64)
     lln = np.array(love_numbers["k"][:n_max + 1]) + 1
 
-    factor = (factor or "ewh").lower().strip()
-    if factor == "one":
+    case = (case or "ewh").lower().strip()
+    if case == "one":
         mat_fact = np.ones(n_max + 1, dtype=np.float64)
-    elif factor == "geo":
+    elif case == "geo":
         mat_fact = np.full(n_max + 1, ellips_radius, dtype=np.float64)
-    elif factor == "ewh":
+    elif case == "ewh":
         mat_fact = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / (3.0 * water_density))
-    elif factor == "pre":
+    elif case == "pre":
         mat_fact = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / 3.0 * gravity_earth)
     else:
-        message = f'Unknown factor "{factor}". Use one of: "ewh", "one", "geo", "pre".'
+        message = f'Unknown case "{case}". Use one of: "ewh", "one", "geo", "pre".'
         logger.error(message)
         raise ValueError(message)
 

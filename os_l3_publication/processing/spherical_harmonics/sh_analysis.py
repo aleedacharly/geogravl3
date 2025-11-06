@@ -17,7 +17,7 @@ def sh_analysis(
         grid: Grid3DObject,
         *,
         love_numbers: dict,
-        factor: str = "ewh",
+        case: str = "ewh",
         n_max: int = None) -> list[SHObject]:
     """
     Do the spherical harmonic analysis of the gridded input data.
@@ -30,7 +30,7 @@ def sh_analysis(
         relevant series of Love numbers up to degree l_max.
     n_max (int): Maximum spherical harmonic degree to consider. If None, max degree is set to 90.
         Raises ValueError if negative or zero
-    factor (str): {"ewh","one","geo","pre", "pot"}
+    case (str): {"ewh","one","geo","pre", "pot"}
         Interprets the physical meaning of `grid` and applies the corresponding inverse
         of the synthesis scaling before the SH integral.
 
@@ -75,26 +75,26 @@ def sh_analysis(
     ellips_radius = ellipsoid_radius(45 * rad)
 
     # --- degree-independent grid scaling (inverse of synthesis' degree-independent factor)
-    factor_key = (factor or "ewh").lower().strip()
+    case_key = (case or "ewh").lower().strip()
     degree_scale = None
-    if factor_key == "one":
-        factor = 1.0
-    elif factor_key == "geo":
-        factor = 1.0 / ellips_radius
-    elif factor_key == "ewh":
-        factor = (3.0 * rho_water) / (ellips_radius * rho_earth)
+    if case_key == "one":
+        case = 1.0
+    elif case_key == "geo":
+        case = 1.0 / ellips_radius
+    elif case_key == "ewh":
+        case = (3.0 * rho_water) / (ellips_radius * rho_earth)
         degree_scale = "norm"  # use (1+k_l)/(2l+1)
-    elif factor_key == "pot":
-        factor = ellips_radius / gm_earth
-    elif factor_key == "pre":
-        factor = 3.0 / (ellips_radius * rho_earth * gravity_earth)
+    elif case_key == "pot":
+        case = ellips_radius / gm_earth
+    elif case_key == "pre":
+        case = 3.0 / (ellips_radius * rho_earth * gravity_earth)
         degree_scale = "norm"  # use (1+k_l)/(2l+1)
     else:
-        raise ValueError(f'Unknown factor "{factor}". Use one of: "ewh", "one", "geo", "pre", "pot".')
+        raise ValueError(f'Unknown case "{case}". Use one of: "ewh", "one", "geo", "pre", "pot".')
 
     # work on a copy (avoid mutating caller's object)
     field = grid.grid.astype(np.float64, copy=True)
-    field *= factor
+    field *= case
 
     # Get area for each grid cell
     area = grid.get_grid_area(ellips_radius)
