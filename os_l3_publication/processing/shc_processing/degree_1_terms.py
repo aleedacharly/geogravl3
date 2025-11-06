@@ -83,7 +83,7 @@ def estimate_degree1_sh(
     oc_mask_shc = sh_analysis(logger=logger,
                               grid=ocean_mask.to_Grid3DObject(date=sh_objects[0].date),
                               n_max=lmax,
-                              case="one",
+                              case=case,
                               love_numbers=love_numbers)
 
     # Ocean area
@@ -96,7 +96,7 @@ def estimate_degree1_sh(
         gridinfo=ocean_mask.get_grid_info_dict(),
         love_numbers=love_numbers,
         n_max=lmax,
-        case="one",
+        case=case,
         ref_surface="spherical",
     )
 

@@ -33,6 +33,7 @@ class TestEstimateDegree1SH:
         cls.love_numbers = read_load_love_numbers(file_name=file_name)
         cls.n_it = 5
         cls.buf = 200
+        cls.case = "ewh"
 
     def test_result_structure(self):
         """Test if `estimate_degree1_sh` returns a list of NumPy arrays."""
@@ -45,7 +46,7 @@ class TestEstimateDegree1SH:
             love_numbers=self.love_numbers,
             n_it=self.n_it,
             buf=self.buf,
-            case="one",
+            case=self.case,
         )
         assert isinstance(result, np.ndarray), "The result should be a list."
         for elem in result:
@@ -67,7 +68,8 @@ class TestEstimateDegree1SH:
                 lmax=-1,  # Invalid lmax
                 love_numbers=self.love_numbers,
                 n_it=self.n_it,
-                buf=self.buf
+                buf=self.buf,
+                case=self.case
             )
 
     def test_invalid_buffer(self):
@@ -81,7 +83,8 @@ class TestEstimateDegree1SH:
                 lmax=self.lmax,
                 love_numbers=self.love_numbers,
                 n_it=self.n_it,
-                buf=-10  # Invalid buffer
+                buf=-10,  # Invalid buffer
+                case=self.case
             )
 
 
