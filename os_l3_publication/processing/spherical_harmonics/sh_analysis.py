@@ -31,6 +31,9 @@ def sh_analysis(
     n_max (int): Maximum spherical harmonic degree to consider. If None, max degree is set to 90.
         Raises ValueError if negative or zero
     case (str): {"ewh","one","geo","pre", "pot"}
+        ewh = equivalent water heights,
+        geo = geoid heights,
+        pre = pressure
         Interprets the physical meaning of `grid` and applies the corresponding inverse
         of the synthesis scaling before the SH integral.
 
@@ -141,6 +144,21 @@ def sh_analysis(
         # Multiply and sum over latitude (axis=2)
         cnm = l_scale[:, None] * np.sum(polynomials[:n_max + 1, :n_max + 1, :] * lon_cos_exp[:, :n_max + 1, :], axis=2)
         snm = l_scale[:, None] * np.sum(polynomials[:n_max + 1, :n_max + 1, :] * lon_sin_exp[:, :n_max + 1, :], axis=2)
+
+        # above is vectorized from of:
+        # cnm = np.zeros((n_max + 1, n_max + 1))
+        # snm = np.zeros((n_max + 1, n_max + 1))
+        #
+        # for n in range(n_max+1):
+        #     for m in range(n+1):
+        #         c = 0
+        #         s = 0
+        #         for i in range(grid.nlat):
+        #             for j in range(grid.nlon):
+        #                 c += scale[n] * grid_t[i,j] * polynomials[n, m, i] * mat_cosm[m,j]
+        #                 s += scale[n] * grid_t[i, j] * polynomials[n, m, i] * mat_sinm[m,j]
+        #         cnm[n, m] = c
+        #         snm[n, m] = s
 
         # Mask out invalid (i_ord > i_deg) entries if needed
         cnm = np.tril(cnm)
