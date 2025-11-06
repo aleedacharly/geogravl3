@@ -7,6 +7,8 @@ from datetime import date, datetime
 
 import numpy as np
 import pytest
+
+from os_l3_publication.datamodels.grids import Grid2DObject
 from os_l3_publication.datamodels.shc import SHObject
 from os_l3_publication.io.readers import read_mask, read_load_love_numbers
 from os_l3_publication.processing.shc_processing.degree_1_terms import estimate_degree1_sh
@@ -29,23 +31,30 @@ class TestEstimateDegree1SH:
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc')
         cls.lomask = read_mask(file_name)
         cls.lomask.grid = np.where(cls.lomask.grid, 1.0, 0.0)
-        file_name = os.path.join(path_resources, 'love', 'Load_Love2_CF.dat')
+        file_name = os.path.join(path_testdata, "processing_testdata", "LoadLove_PG_CF_oct.dat")
         cls.love_numbers = read_load_love_numbers(file_name=file_name)
+        cls.love_numbers['k'][0] = 0
+        cls.love_numbers['k'][1] = 0.021
         cls.n_it = 5
         cls.buf = 200
-        cls.case = "ewh"
+        cls.case = "one"
 
     def test_result_structure(self):
         """Test if `estimate_degree1_sh` returns a list of NumPy arrays."""
+        data_oc_mask = read_octave_ascii_mat(os.path.join(path_testdata, "processing_testdata", "oc_mask_000_200_500"))
+        oc_mask_200 = data_oc_mask[200]
+        oc_mask_200 = np.where(oc_mask_200 == 0, 1.0, 0.0)
+        lo_mask = Grid2DObject(grid=oc_mask_200, lon=np.arange(0, 361), lat=np.arange(-90, 91))
+
         sh_object = [self.sh_object]
         result = estimate_degree1_sh(
             logger=self.logger,
             sh_objects=sh_object,
-            lomask=self.lomask,
+            lomask=lo_mask,
             lmax=self.lmax,
             love_numbers=self.love_numbers,
             n_it=self.n_it,
-            buf=self.buf,
+            buf=0,
             case=self.case,
         )
         assert isinstance(result, np.ndarray), "The result should be a list."
@@ -151,3 +160,32 @@ def read_gfz_shm_ascii(path: str, lmax: int) -> SHObject:
                 continue
 
     return SHObject(date=date_obj, cnm=cnm, snm=snm)
+
+
+def read_octave_ascii_mat(filename):
+    with open(filename, 'r') as f:
+        lines = [line.strip() for line in f.readlines()]
+
+    data = {}
+    key = 0
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        grid = np.zeros((181, 361))
+        if line == '# columns: 361':
+            i += 1
+            j = i
+            ii = 0
+            for j in range(i, i + 181):
+                line = lines[j]
+                grid[ii, :] = np.array([int(li) for li in line.split()])
+                ii += 1
+            data[key] = grid
+            i = j + 1
+            if key == 0:
+                key = 200
+            elif key == 200:
+                key = 500
+        else:
+            i += 1
+    return data

@@ -3,7 +3,6 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Module to handle degree one terms."""
 
-
 from logging import Logger
 from typing import Any
 
@@ -60,7 +59,8 @@ def estimate_degree1_sh(
     # constants:
     radius = get_constant("earths_radius_iers")
     density = get_constant("earths_density")
-    four_pi_rr = 4.0 * np.pi * radius**2
+    density_water = get_constant("water_density")
+    four_pi_rr = 4.0 * np.pi * radius ** 2
 
     k_lovenumber = np.asarray(love_numbers["k"])
     l_arr = np.arange(lmax + 1)
@@ -71,7 +71,6 @@ def estimate_degree1_sh(
     ocean_mask.grid = np.where(ocean_mask.grid == 0, 1.0, 0.0)
 
     # import matplotlib.pyplot as plt
-    # data = read_octave_ascii_mat('/home/boergens/Dokumente/Programme/os_level3_processing/old_code_collection/L2B_Christoph/oc_mask_000_200_500')
     #
     # plt.subplot(2,1,1)
     # plt.imshow(ocean_mask.grid)
@@ -82,8 +81,8 @@ def estimate_degree1_sh(
     # Build oc_mask_coefficients
     oc_mask_shc = sh_analysis(logger=logger,
                               grid=ocean_mask.to_Grid3DObject(date=sh_objects[0].date),
-                              n_max=lmax,
-                              case=case,
+                              n_max=60,
+                              case='one',
                               love_numbers=love_numbers)
 
     # Ocean area
@@ -96,7 +95,7 @@ def estimate_degree1_sh(
         gridinfo=ocean_mask.get_grid_info_dict(),
         love_numbers=love_numbers,
         n_max=lmax,
-        case=case,
+        case='ewh',
         ref_surface="spherical",
     )
 
@@ -106,7 +105,7 @@ def estimate_degree1_sh(
 
     # looping over time steps
     for timestep in range(len(grid_obj.dates)):
-        oc_sh_object = oc_mask_shc[timestep]
+        oc_sh_object = oc_mask_shc[0]
 
         cnm_data = sh_objects[timestep].cnm[:lmax + 1, :lmax + 1]
         snm_data = sh_objects[timestep].snm[:lmax + 1, :lmax + 1]
@@ -125,7 +124,8 @@ def estimate_degree1_sh(
                 temp_snm[1, 1] = float(s11)
 
             oc_mass = four_pi_rr * float(
-                np.sum(temp_cnm * oc_sh_object.cnm) + np.sum(temp_snm * oc_sh_object.snm)
+                np.sum(temp_cnm * oc_sh_object.cnm[:lmax + 1, :lmax + 1]) +
+                np.sum(temp_snm * oc_sh_object.snm[:lmax + 1, :lmax + 1])
             )
 
             row = 1  # 0-based for MATLAB row 2
@@ -137,7 +137,7 @@ def estimate_degree1_sh(
             d1 = degree_one_sw06(
                 logger=logger,
                 grid_obj=ocean_mask,
-                kappa=grid_obj.grid[timestep],
+                kappa=grid_obj.grid[timestep] * density_water,
                 oc_n1=cs1_oc_eust_row,
             )
 
@@ -145,34 +145,6 @@ def estimate_degree1_sh(
             cs1_eust[:, it] = cs1_ewh_eust[:, it] / f_ewh[1]
 
     return cs1_eust
-
-def read_octave_ascii_mat(filename):
-    with open(filename, 'r') as f:
-        lines = [line.strip() for line in f.readlines()]
-
-    data = {}
-    key = 0
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        grid = np.zeros((181,361))
-        if line =='# columns: 361':
-            i+=1
-            j = i
-            ii = 0
-            for j in range(i, i+181):
-                line = lines[j]
-                grid[ii,:] = np.array([int(l) for l in line.split()])
-                ii+=1
-            data[key] = grid
-            i = j + 1
-            if key==0:
-                key = 200
-            elif key==200:
-                key = 500
-        else:
-            i+=1
-    return data
 
 
 def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
@@ -194,7 +166,6 @@ def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
     """
     lat = grid.lat
     lon = grid.lon
-    area = grid.get_grid_area()
     grid = grid.grid
 
     nlat = lat.size
@@ -224,11 +195,15 @@ def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
 
     # grid resolution (degrees)
     dlat = (lat.max() - lat.min()) / (nlat - 1) if nlat > 1 else 0.0
+    dlon = (lon.max() - lon.min()) / (nlon - 1) if nlon > 1 else 0.0
+    area = (radius ** 2 * (dlon * np.pi / 180) * 2 * np.cos(np.deg2rad(np.tile(lat[:, np.newaxis], (1, nlon)))) *
+            np.sin(np.deg2rad(dlat / 2)))
 
     # handle global grid wrap (0..360 or -180..180) -> drop the first column to avoid duplicate meridian
     int_cap = 0.0
     if nlon >= 2 and np.isclose(abs(lon[0] - lon[-1]), 360.0):
         grid = grid[:, 1:]
+        area = area[:, 1:]
         lon = lon[1:]
         nlon = lon.size
 
@@ -253,12 +228,14 @@ def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
         if np.isclose(abs(lat[0]), 90.0):
             int_cap += grid[0, 0] * area_cap
             grid = grid[1:, :]
+            area = area[1:, :]
             lat = lat[1:]
             nlat = lat.size
 
         if nlat > 0 and np.isclose(abs(lat[-1]), 90.0):
             int_cap += grid[-1, 0] * area_cap
             grid = grid[:-1, :]
+            area = area[:-1, :]
             lat = lat[:-1]
             nlat = lat.size
 
@@ -312,19 +289,19 @@ def degree_one_sw06(logger: Logger, grid_obj: Grid2DObject, kappa: np.ndarray, o
 
     # --- Legendre functions (fully normalized) for l=1
     # Your legendre() expects sin(latitude) values:
-    sin_lat = np.sin(np.deg2rad(lat))                 # shape (nlat,)
-    polynomials = legendre(lmax=1, lat_rows=nlat, sin_lat=sin_lat)   # shape (2,2,nlat)
+    sin_lat = np.sin(np.deg2rad(lat))  # shape (nlat,)
+    polynomials = legendre(lmax=1, lat_rows=nlat, sin_lat=sin_lat)  # shape (2,2,nlat)
     # Extract degree-1, m=0 and m=1 rows over latitude:
-    p_deg1_order0_lat = polynomials[1, 0, :]   # shape (nlat,)
-    p_deg1_order1_lat = polynomials[1, 1, :]   # shape (nlat,)
+    p_deg1_order0_lat = polynomials[1, 0, :]  # shape (nlat,)
+    p_deg1_order1_lat = polynomials[1, 1, :]  # shape (nlat,)
 
     # Expand to (nlat, nlon) for grid operations
     p_deg1_order0 = p_deg1_order0_lat[:, None] * np.ones((1, nlon))
     p_deg1_order1 = p_deg1_order1_lat[:, None] * np.ones((1, nlon))
 
     # cos(m*lambda), sin(m*lambda) for m=1, expanded to (nlat, nlon)
-    cos_ml_row = np.cos(np.deg2rad(lon))               # (nlon,)
-    sin_ml_row = np.sin(np.deg2rad(lon))               # (nlon,)
+    cos_ml_row = np.cos(np.deg2rad(lon))  # (nlon,)
+    sin_ml_row = np.sin(np.deg2rad(lon))  # (nlon,)
     cos_ml = np.broadcast_to(cos_ml_row, (nlat, nlon))  # (nlat, nlon)
     sin_ml = np.broadcast_to(sin_ml_row, (nlat, nlon))  # (nlat, nlon)
 
@@ -381,7 +358,7 @@ def degree_one_sw06(logger: Logger, grid_obj: Grid2DObject, kappa: np.ndarray, o
     influence_matrix = np.array([
         [i_deg1_order0_cos__deg1_order0_cos, i_deg1_order0_cos__deg1_order1_cos, i_deg1_order0_cos__deg1_order1_sin],
         [i_deg1_order1_cos__deg1_order0_cos, i_deg1_order1_cos__deg1_order1_cos, i_deg1_order1_cos__deg1_order1_sin],
-        [i_deg1_order1_sin__deg1_order0_cos, i_deg1_order1_sin__deg1_order1_cos, i_deg1_order1_sin__deg1_order1_sin],],
+        [i_deg1_order1_sin__deg1_order0_cos, i_deg1_order1_sin__deg1_order1_cos, i_deg1_order1_sin__deg1_order1_sin], ],
         dtype=float,
     )
 
