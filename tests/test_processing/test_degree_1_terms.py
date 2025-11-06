@@ -44,7 +44,8 @@ class TestEstimateDegree1SH:
             lmax=self.lmax,
             love_numbers=self.love_numbers,
             n_it=self.n_it,
-            buf=self.buf
+            buf=self.buf,
+            case="one",
         )
         assert isinstance(result, np.ndarray), "The result should be a list."
         for elem in result:

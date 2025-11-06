@@ -9,7 +9,6 @@ from typing import Any
 
 import numpy as np
 from numpy import ndarray, dtype
-import re
 
 from ..spherical_harmonics.legendre import legendre
 from ..spherical_harmonics.sh_analysis import sh_analysis
@@ -27,7 +26,8 @@ def estimate_degree1_sh(
     lmax: int,
     love_numbers: dict[str, float],
     n_it: int = 5,
-    buf: int = 200
+    buf: int = 200,
+    case: str = "ewh",
 ) -> ndarray[tuple[int, float], dtype[Any]]:
     """
     Estimates degree-1 spherical harmonics expansion for solid Earth geophysics applications.
@@ -49,6 +49,8 @@ def estimate_degree1_sh(
         n_it (int): Number of iterations for sequential refinement during computation
             Defaults to 5.
         buf (int): Buffer size used for calculating the land-ocean mask. Defaults to 200.
+        case (str): Case of the degree-1 coefficients to be estimated. Can be "one", "ewh", "geo", "pre" .
+            Defaults to "ewh".
 
     Returns:
         np.ndarray: A NumPy array containing the refined degree-1 coefficients after
@@ -81,6 +83,7 @@ def estimate_degree1_sh(
     oc_mask_shc = sh_analysis(logger=logger,
                               grid=ocean_mask.to_Grid3DObject(date=sh_objects[0].date),
                               n_max=lmax,
+                              case="one",
                               love_numbers=love_numbers)
 
     # Ocean area
@@ -88,10 +91,12 @@ def estimate_degree1_sh(
 
     # Call synthesis (returns Grid3DObject)
     grid_obj = sh_synthesis(
+        logger=logger,
         shc=sh_objects,
         gridinfo=ocean_mask.get_grid_info_dict(),
         love_numbers=love_numbers,
         n_max=lmax,
+        case="one",
         ref_surface="spherical",
     )
 
