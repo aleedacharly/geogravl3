@@ -147,7 +147,7 @@ class TestShSynthesis:
 
     # ---------- core round-trip tests ----------
 
-    @pytest.mark.parametrize("factor", ["wth", "pre", "geo", "one"])
+    @pytest.mark.parametrize("factor", ["ewh", "pre", "geo", "one"])
     def test_synthesis_analysis_factors(self, factor):
         # 1) make coefficients
         sh_series = self.shc
