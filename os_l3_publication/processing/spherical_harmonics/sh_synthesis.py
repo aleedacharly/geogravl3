@@ -4,7 +4,7 @@
 """Module to do Spherical Harmonic (SH) synthesis."""
 
 import numpy as np
-
+from logging import Logger
 from ...datamodels.grids import Grid3DObject
 from ...datamodels.shc import SHObject
 from ...utils.utils import get_constant, ellipsoid_radius
@@ -12,10 +12,12 @@ from .legendre import legendre
 
 
 def sh_synthesis(
+        logger: Logger,
         shc: list[SHObject],
         gridinfo: dict,
         love_numbers: dict,
         n_max: int = None,
+        case: str = "ewh",
         ref_surface="spherical") -> Grid3DObject:
     """
     Perform Spherical Harmonic (SH) synthesis.
@@ -28,41 +30,50 @@ def sh_synthesis(
     supports spherical or ellipsoidal reference surfaces for the final computations.
 
     Parameters:
+        logger (Logger): Logger object
         shc : spherical harmonic coefficients stored in a list of SHObjects
         gridinfo (dict): Information regarding the geographical grid, containing keys like
         'xfirst', 'xsize', 'xinc', 'yfirst', 'ysize', 'yinc'.
         love_numbers (dict): Dictionary of Love number series, where 'k' corresponds to the
         relevant series of Love numbers up to degree l_max.
         n_max (int): Maximum spherical harmonic degree to consider. If None, max degree is read from data.
+        case : {"ewh","one","geo","pre"}
+        Controls the physical scaling:
+          - "one": geoid heights, mat_fact(l) = 1
+          - "geo": mat_fact(l) = ellipsoid radius at 45°
+          - "ewh": equivalent water heights,
+                mat_fact(l) = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / (3.0 * water_density))
+          - "pre": pressure,
+                mat_fact(l) = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / 3.0 * gravity_earth)
+        Default is "ewh".
         ref_surface (str): Reference surface for computations, either "spherical" or
         "ellipsoidal". Defaults to "spherical".
 
     Returns:
         grid (Grid3DObject): (global) grid containing the synthesized geographical values.
     """
-    # Get max Degree, n_max
+    # max Degree, n_max
     if n_max is None:
         n_max = shc[0].get_max_degree()
 
-    # get number of time steps
+    # number of time steps
     n_time = len(shc)
 
-    # get constants
+    # constants
     mean_earth_density = get_constant("earths_density")
     water_density = get_constant("water_density")
+    rad = get_constant("deg_2_rad")
+    gravity_earth = get_constant("standard_gravity_acceleration")
 
+    # grid axes
     lon = gridinfo["xfirst"] + np.arange(gridinfo["xsize"]) * gridinfo["xinc"]
     lat = gridinfo["yfirst"] + np.arange(gridinfo["ysize"]) * gridinfo["yinc"]
-
-    rad = get_constant('deg_2_rad')
     num_longitudes = len(lon)
     num_latitudes = len(lat)
 
-    # 1. trigonometric functions
+    # trigonometric functions
     sinj = np.sin(lat * rad).astype(np.float64)
     lon_rad = lon * rad
-
-    # Precompute trigonometric matrices (vectorized) ---
     m = np.arange(n_max + 1)[:, None]  # (n_max+1, 1)
     mat_cosm = np.cos(m * lon_rad)  # (n_max+1, nlon)
     mat_sinm = np.sin(m * lon_rad)  # (n_max+1, nlon)
@@ -70,17 +81,27 @@ def sh_synthesis(
     # Legendre polynomials
     polynomials = legendre(lmax=n_max, lat_rows=num_latitudes, sin_lat=sinj)
 
-    # Determine reference latitude
+    # ellips_radius: ellipsoid radius at reference latitude (45°)
     reflat = 45 * rad
-
-    # Precompute constants
     ellips_radius = ellipsoid_radius(reflat)
-    factor = ellips_radius * mean_earth_density / (3.0 * water_density)
 
-    # Vectorized computation of mat_fact
-    n = np.arange(n_max + 1)
+    # mat_fact per select case
+    n = np.arange(n_max + 1, dtype=np.float64)
     lln = np.array(love_numbers["k"][:n_max + 1]) + 1
-    mat_fact = (2 * n + 1) / lln * factor
+
+    case = (case or "ewh").lower().strip()
+    if case == "one":
+        mat_fact = np.ones(n_max + 1, dtype=np.float64)
+    elif case == "geo":
+        mat_fact = np.full(n_max + 1, ellips_radius, dtype=np.float64)
+    elif case == "ewh":
+        mat_fact = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / (3.0 * water_density))
+    elif case == "pre":
+        mat_fact = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / 3.0 * gravity_earth)
+    else:
+        message = f'Unknown case "{case}". Use one of: "ewh", "one", "geo", "pre".'
+        logger.error(message)
+        raise ValueError(message)
 
     # approximation
     mat_appr = np.ones((n_max + 1, num_latitudes))

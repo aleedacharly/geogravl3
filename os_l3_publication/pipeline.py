@@ -198,7 +198,8 @@ def run_pipeline(*, config_dict: dict):
             if r.filter_name == 'nofilt':
                 new_results.append(r)
             else:
-                output_grid = sh_synthesis(shc=r.value,
+                output_grid = sh_synthesis(logger=logger,
+                                           shc=r.value,
                                            gridinfo=grid_info,
                                            love_numbers=load_love_numbers,
                                            n_max=config_dict["optional_settings"]["max_degree"],

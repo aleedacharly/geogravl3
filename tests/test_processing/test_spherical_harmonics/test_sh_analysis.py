@@ -63,7 +63,8 @@ class TestShAnalysis:
         file_name = os.path.join(path_testdata, "processing_testdata", "gsm_ddk3_gia.sh.nc")
         shc = read_shnc_coeff_2_SHObject(logger=self.logger, filename=file_name, variable_name='SHM')
         n_max = shc[0].get_max_degree()
-        grid = sh_synthesis(shc=shc,
+        grid = sh_synthesis(logger=self.logger,
+                            shc=shc,
                             gridinfo=self.sample_gridinfo,
                             love_numbers=self.sample_love_numbers,
                             n_max=n_max,
