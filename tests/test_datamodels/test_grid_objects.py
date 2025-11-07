@@ -181,7 +181,7 @@ class TestGridObject:
         radius = get_constant('earths_radius_iers')
 
         area2 = (radius ** 2 * (1 * np.pi / 180) * 2 * np.cos(np.deg2rad(np.tile(lat[:, np.newaxis], (1, len(lon))))) *
-                np.sin(np.deg2rad(1 / 2)))
+                 np.sin(np.deg2rad(1 / 2)))
         assert np.allclose(area, area2)
 
         # Test if poles are included in the grid
@@ -190,9 +190,8 @@ class TestGridObject:
         grid = grids.Grid2DObject(grid=np.ones((181, 361)), lat=lat, lon=lon)
         area = grid.get_grid_area()
         area2 = (radius ** 2 * (1 * np.pi / 180) * 2 * np.cos(np.deg2rad(np.tile(lat[:, np.newaxis], (1, len(lon))))) *
-                np.sin(np.deg2rad(1 / 2)))
+                 np.sin(np.deg2rad(1 / 2)))
         assert np.allclose(area, area2)
-
 
     def test_Grid3D_to_Grid2D(self):
         grid3D = grids.Grid3DObject(2 * np.ones((5, 2, 3)),

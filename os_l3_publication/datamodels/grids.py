@@ -147,7 +147,7 @@ class GridBase(ABC):
         # Handle poles explicitly
         pole_mask = np.isin(self.lat, [90, -90])
         a_vals[pole_mask] = (radius ** 2 * (delta_lon * np.pi / 180) * 2 * np.cos(np.deg2rad(90)) *
-                np.sin(np.deg2rad(delta_lat / 2)))
+                             np.sin(np.deg2rad(delta_lat / 2)))
 
         w = np.repeat(a_vals[:, None], self.nlon, axis=1)
         return w

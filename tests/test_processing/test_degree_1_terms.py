@@ -2,14 +2,10 @@
 
 import logging
 import os
-import re
-from datetime import date, datetime
 
 import numpy as np
 import pytest
 
-from os_l3_publication.datamodels.grids import Grid2DObject
-from os_l3_publication.datamodels.shc import SHObject
 from os_l3_publication.io.readers import read_mask, read_load_love_numbers, read_shnc_coeff_2_SHObject
 from os_l3_publication.processing.shc_processing.degree_1_terms import estimate_degree1_sh
 from .. import path_testdata, path_resources
@@ -54,7 +50,7 @@ class TestEstimateDegree1SH:
         assert len(result) == 3
         assert len(result[0]) == self.n_it
         d1 = result[:, self.n_it-1]
-        expected = np.array([[ 4.41350656e-11,  8.38946820e-11, -1.78037977e-10]])
+        expected = np.array([[4.41350656e-11,  8.38946820e-11, -1.78037977e-10]])
         assert np.allclose(d1, expected, atol=10**-11)
 
     def test_invalid_lmax(self):
@@ -82,5 +78,3 @@ class TestEstimateDegree1SH:
                 n_it=self.n_it,
                 buf=-10,  # Invalid buffer
             )
-
-
