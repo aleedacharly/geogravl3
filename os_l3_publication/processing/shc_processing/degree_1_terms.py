@@ -67,18 +67,10 @@ def estimate_degree1_sh(
     ocean_mask = land_ocean_mask_buffer(logger=logger, lo_mask=lomask, buffer=buf)
     ocean_mask.grid = np.where(ocean_mask.grid == 0, 1.0, 0.0)
 
-    # import matplotlib.pyplot as plt
-    #
-    # plt.subplot(2,1,1)
-    # plt.imshow(ocean_mask.grid)
-    # plt.subplot(2,1,2)
-    # plt.imshow(data[200])
-    # plt.show()
-
     # Build oc_mask_coefficients
     oc_mask_shc = sh_analysis(logger=logger,
                               grid=ocean_mask.to_Grid3DObject(date=sh_objects[0].date),
-                              n_max=60,
+                              n_max=lmax,
                               case='one',
                               love_numbers=love_numbers)
 
