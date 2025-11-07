@@ -135,7 +135,7 @@ def estimate_degree1_sh(
 
             d1 = degree_one_sw06(
                 logger=logger,
-                grid_obj=ocean_mask,
+                ocean_grid=ocean_mask,
                 kappa=grid_obj.grid[timestep] * density_water,
                 oc_n1=cs1_oc_eust_row,
             )
@@ -244,7 +244,7 @@ def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
     return float(integral)
 
 
-def degree_one_sw06(logger: Logger, grid_obj: Grid2DObject, kappa: np.ndarray, oc_n1: np.ndarray) \
+def degree_one_sw06(logger: Logger, ocean_grid: Grid2DObject, kappa: np.ndarray, oc_n1: np.ndarray) \
         -> np.ndarray:
     """
     Swenson & Wahr (2006) degree-1 solution using a grid and an ocean mask.
@@ -252,7 +252,7 @@ def degree_one_sw06(logger: Logger, grid_obj: Grid2DObject, kappa: np.ndarray, o
     Parameters
     ----------
     logger : Logger
-    grid_obj : Grid2DObject
+    ocean_grid : Grid2DObject
         Must provide attributes:
           - grid: (nlat, nlon) array-like, ocean mask (0/1 or weights)
           - lat: latitudes in degrees, equally spaced
@@ -268,9 +268,9 @@ def degree_one_sw06(logger: Logger, grid_obj: Grid2DObject, kappa: np.ndarray, o
     degree1_coefficients: np.ndarray
         Estimated degree-1 surface mass coefficients [kg/m^2] (g_deg1_order0_cos, g_deg1_order1_cos, g_deg1_order1_sin).
     """
-    oc_mask = grid_obj.grid
-    lat = grid_obj.lat
-    lon = grid_obj.lon
+    oc_mask = ocean_grid.grid
+    lat = ocean_grid.lat
+    lon = ocean_grid.lon
 
     nlat, nlon = oc_mask.shape
     if kappa.shape != (nlat, nlon):
