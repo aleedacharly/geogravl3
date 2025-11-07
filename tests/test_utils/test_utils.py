@@ -119,7 +119,7 @@ class TestUtils:
         test_message = "Hello test log!"
         logger.info(test_message)
 
-        logfile = os.path.join(self.output_data_path, "os_l3_logfile.log")
+        logfile = os.path.join(self.output_data_path, "geogravl3_logfile.log")
         assert os.path.exists(logfile), "Logfile should be created"
         f = open(logfile)
         assert test_message in f.read()

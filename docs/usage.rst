@@ -25,7 +25,7 @@ Command line utilities
 geogravL3
 ---------
 
-At the command line, OS_L3_Publication provides the **geogravL3** command:
+At the command line, geogravL3 provides the **geogravL3** command:
 
 .. argparse::
    :filename: ./../geogravl3/cli.py
