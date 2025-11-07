@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for ddk filter in `os_l3_publication` package."""
+"""Tests for ddk filter in `geogravL3` package."""
 import os
 from unittest.mock import patch
 
@@ -11,11 +11,11 @@ import numpy as np
 import pytest
 import datetime as dt
 
-from os_l3_publication.processing.shc_processing.ddk_filter import filt_ddk, _extract_block
-from os_l3_publication.io.readers import read_shnc_coeff_2_SHObject
-from os_l3_publication.datamodels.shc import SHObject
-from os_l3_publication.processing.shc_processing.run_filter import run_ddk_filter
-from os_l3_publication.utils.utils import create_test_logger
+from geogravl3.processing.shc_processing.ddk_filter import filt_ddk, _extract_block
+from geogravl3.io.readers import read_shnc_coeff_2_SHObject
+from geogravl3.datamodels.shc import SHObject
+from geogravl3.processing.shc_processing.run_filter import run_ddk_filter
+from geogravl3.utils.utils import create_test_logger
 from ... import path_testdata
 
 
@@ -87,21 +87,21 @@ class TestFiltDDK:
 
     def test_returns_correct_length(self, dummy_shc, fake_filter_data):
         """Output should have same length as input."""
-        with patch("os_l3_publication.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
+        with patch("geogravl3.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
             out = filt_ddk(dummy_shc, "fakefile", lmax=4)
         assert len(out) == len(dummy_shc)
         assert all(isinstance(sh, SHObject) for sh in out)
 
     def test_preserves_dates(self, dummy_shc, fake_filter_data):
         """Dates should be preserved."""
-        with patch("os_l3_publication.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
+        with patch("geogravl3.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
             out = filt_ddk(dummy_shc, "fakefile", lmax=4)
         assert out[0].date == dummy_shc[0].date
 
     def test_shapes_of_coefficients(self, dummy_shc, fake_filter_data):
         """cnm/snm arrays must keep correct shape (lmax+1, lmax+1)."""
         lmax = 4
-        with patch("os_l3_publication.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
+        with patch("geogravl3.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
             out = filt_ddk(dummy_shc, "fakefile", lmax=lmax)
         assert out[0].cnm.shape == (lmax + 1, lmax + 1)
         assert out[0].snm.shape == (lmax + 1, lmax + 1)
@@ -109,7 +109,7 @@ class TestFiltDDK:
     def test_filter_applies_nontrivial_changes(self, dummy_shc, fake_filter_data):
         """After filtering, coefficients (degree>=2) should change from input."""
         lmax = 4
-        with patch("os_l3_publication.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
+        with patch("geogravl3.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
             out = filt_ddk(dummy_shc, "fakefile", lmax=lmax)
         # m=0, l>=2 must be changed
         assert not np.allclose(out[0].cnm[2:, 0], dummy_shc[0].cnm[2:, 0])
@@ -119,7 +119,7 @@ class TestFiltDDK:
         lmax = 4
         zero_shc = [SHObject(dt.date(2010, 1, 1), np.zeros((lmax + 1, lmax + 1)),
                              np.zeros((lmax + 1, lmax + 1)))]
-        with patch("os_l3_publication.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
+        with patch("geogravl3.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
             out = filt_ddk(zero_shc, "fakefile", lmax=lmax)
         assert np.allclose(out[0].cnm, 0)
         assert np.allclose(out[0].snm, 0)

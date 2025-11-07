@@ -11,11 +11,11 @@ import datetime as dt
 import numpy as np
 import pytest
 
-from os_l3_publication.config.json_config import load_json_configuration
-from os_l3_publication.io.readers import read_gfc
-from os_l3_publication.processing.shc_processing.replace_low_degrees import replace_low_degrees, _to_datetime, \
+from geogravl3.config.json_config import load_json_configuration
+from geogravl3.io.readers import read_gfc
+from geogravl3.processing.shc_processing.replace_low_degrees import replace_low_degrees, _to_datetime, \
     _get_nearest_date
-from os_l3_publication.utils.utils import create_test_logger
+from geogravl3.utils.utils import create_test_logger
 from ... import path_testdata
 
 

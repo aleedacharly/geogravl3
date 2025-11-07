@@ -6,13 +6,13 @@ import os
 import numpy as np
 import pytest
 
-from os_l3_publication.utils.date_utils import datetime_from_nc_time
-from os_l3_publication.utils.utils import create_test_logger
+from geogravl3.utils.date_utils import datetime_from_nc_time
+from geogravl3.utils.utils import create_test_logger
 from tests import path_testdata, path_resources
-from os_l3_publication.datamodels.grids import Grid3DObject
-from os_l3_publication.processing.grid_processing.remove_coseismic import first_of_next_month, last_of_month, smooth9, \
+from geogravl3.datamodels.grids import Grid3DObject
+from geogravl3.processing.grid_processing.remove_coseismic import first_of_next_month, last_of_month, smooth9, \
     smooth, in_lon_box, box_mask, remove_coseismic_signal, get_eq_filenames  # , remove_coseismic_signal
-from os_l3_publication.io.readers import read_nc
+from geogravl3.io.readers import read_nc
 
 
 class TestRemoveCoseismicSignal:

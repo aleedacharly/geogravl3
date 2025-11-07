@@ -10,7 +10,7 @@
 # You can set these variables from the command line.
 SPHINXOPTS    =
 SPHINXBUILD   = python -msphinx
-SPHINXPROJ    = os_l3_publication
+SPHINXPROJ    = geogravl3
 SOURCEDIR     = .
 BUILDDIR      = _build
 

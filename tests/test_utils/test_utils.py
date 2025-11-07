@@ -11,21 +11,21 @@ import datetime as dt
 import numpy as np
 import pytest
 import logging
-from os_l3_publication.config.json_config import load_json_configuration
-from os_l3_publication.io.readers import read_mask
-from os_l3_publication.utils.utils import (get_constant,
-                                           create_logger, ellipsoid_radius,
-                                           create_test_logger)
-from os_l3_publication.utils.date_utils import (datetime_to_date_float, date_float_to_datetime,
-                                                datetime_from_nc_time, dates_to_days_since_ref,
-                                                reference_period_2_datetime, )
-from os_l3_publication.utils.grid_utils import standardize_lat_lon_grid, land_ocean_mask_buffer, global_weighted_sum
-from os_l3_publication.datamodels.grids import Grid2DObject, Grid3DObject
+from geogravl3.config.json_config import load_json_configuration
+from geogravl3.io.readers import read_mask
+from geogravl3.utils.utils import (get_constant,
+                                   create_logger, ellipsoid_radius,
+                                   create_test_logger)
+from geogravl3.utils.date_utils import (datetime_to_date_float, date_float_to_datetime,
+                                        datetime_from_nc_time, dates_to_days_since_ref,
+                                        reference_period_2_datetime, )
+from geogravl3.utils.grid_utils import standardize_lat_lon_grid, land_ocean_mask_buffer, global_weighted_sum
+from geogravl3.datamodels.grids import Grid2DObject, Grid3DObject
 from .. import path_testdata, path_temp_results, path_resources
 
 
 class TestUtils:
-    """Tests for `utils` module in `os_l3_publication`."""
+    """Tests for `utils` module in `geogravL3`."""
 
     @classmethod
     def setup_class(cls):

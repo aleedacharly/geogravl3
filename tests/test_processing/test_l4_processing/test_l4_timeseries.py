@@ -5,9 +5,9 @@
 import numpy as np
 import csv
 from datetime import date
-from os_l3_publication.io.writers import save_timeseries_to_csv
+from geogravl3.io.writers import save_timeseries_to_csv
 from shapely.geometry import Polygon
-from os_l3_publication.processing.l4_processing.l4_timeseries import (
+from geogravl3.processing.l4_processing.l4_timeseries import (
     compute_latitudinal_mean_timeseries,
     compute_tws_obp_std,
     compute_area_weighted_mean_ice_timeseries,
@@ -184,9 +184,9 @@ def test_compute_time_dependent_std_ice(monkeypatch):
 
     def mock_gaussian(grid, sigma, cutdist):
         return grid  # return unchanged
-    monkey_target = "os_l3_publication.processing.l4_processing.l4_timeseries.apply_harmonic_components_grid"
+    monkey_target = "geogravl3.processing.l4_processing.l4_timeseries.apply_harmonic_components_grid"
     monkeypatch.setattr(monkey_target, mock_apply)
-    monkey_target = "os_l3_publication.processing.l4_processing.l4_timeseries.gaussian_filter_grid"
+    monkey_target = "geogravl3.processing.l4_processing.l4_timeseries.gaussian_filter_grid"
     monkeypatch.setattr(monkey_target, mock_gaussian)
 
     result = compute_time_dependent_std_ice(dummy_grid, basin_dict)

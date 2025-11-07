@@ -8,9 +8,9 @@ import os
 
 import numpy as np
 
-from os_l3_publication.processing.shc_processing.gia_correction import get_gia_model, reduce_gia_model
-from os_l3_publication.io.readers import read_shnc_coeff_2_SHObject
-from os_l3_publication.utils.utils import create_test_logger
+from geogravl3.processing.shc_processing.gia_correction import get_gia_model, reduce_gia_model
+from geogravl3.io.readers import read_shnc_coeff_2_SHObject
+from geogravl3.utils.utils import create_test_logger
 from ... import path_testdata, path_resources
 
 

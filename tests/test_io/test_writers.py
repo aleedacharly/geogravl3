@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for `os_l3_publication.io.writers` package."""
+"""Tests for `geogravl3.io.writers` package."""
 
 import datetime as dt
 import os
@@ -15,9 +15,9 @@ import csv
 from netCDF4 import Dataset
 import pytest
 
-from os_l3_publication.io.writers import write_nc, write_tws_nc, write_obp_nc, write_ice_nc
-from os_l3_publication.datamodels.grids import Grid3DObject, Grid3DIceObject
-from os_l3_publication.io.writers import save_timeseries_to_csv, save_ice_timeseries_to_csv
+from geogravl3.io.writers import write_nc, write_tws_nc, write_obp_nc, write_ice_nc
+from geogravl3.datamodels.grids import Grid3DObject, Grid3DIceObject
+from geogravl3.io.writers import save_timeseries_to_csv, save_ice_timeseries_to_csv
 
 
 class TestWriters:

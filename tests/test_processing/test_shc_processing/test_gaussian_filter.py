@@ -3,15 +3,15 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for `os_l3_publication` package."""
+"""Tests for `geogravL3` package."""
 import os
 import numpy as np
 import pytest
 
-from os_l3_publication.processing.shc_processing.gaussian_filter import filt_gaussian
-from os_l3_publication.io.readers import read_shnc_coeff_2_SHObject
-from os_l3_publication.processing.shc_processing.run_filter import run_gauss_filter
-from os_l3_publication.utils.utils import create_test_logger
+from geogravl3.processing.shc_processing.gaussian_filter import filt_gaussian
+from geogravl3.io.readers import read_shnc_coeff_2_SHObject
+from geogravl3.processing.shc_processing.run_filter import run_gauss_filter
+from geogravl3.utils.utils import create_test_logger
 from ... import path_testdata
 
 TOL = 10 ** -10

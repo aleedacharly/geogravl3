@@ -1,20 +1,20 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for sh synthesis function of `os_l3_publication` package."""
+"""Tests for sh synthesis function of `geogravL3` package."""
 import os
 
 import numpy as np
 import pytest
 
-from os_l3_publication.config.json_config import load_json_configuration
-from os_l3_publication.datamodels.grids import Grid3DObject
-from os_l3_publication.io.readers import read_grid_definition, \
+from geogravl3.config.json_config import load_json_configuration
+from geogravl3.datamodels.grids import Grid3DObject
+from geogravl3.io.readers import read_grid_definition, \
     read_load_love_numbers, read_shnc_coeff_2_SHObject, read_nc
-from os_l3_publication.processing.spherical_harmonics.sh_analysis import sh_analysis
-from os_l3_publication.processing.spherical_harmonics.sh_synthesis import sh_synthesis
-from os_l3_publication.utils.date_utils import datetime_from_nc_time
-from os_l3_publication.utils.utils import create_test_logger
+from geogravl3.processing.spherical_harmonics.sh_analysis import sh_analysis
+from geogravl3.processing.spherical_harmonics.sh_synthesis import sh_synthesis
+from geogravl3.utils.date_utils import datetime_from_nc_time
+from geogravl3.utils.utils import create_test_logger
 from ... import path_testdata
 
 

@@ -11,16 +11,16 @@ import numpy as np
 import pytest
 import datetime as dt
 
-from os_l3_publication.processing import timeseries as ts
-from os_l3_publication.datamodels.grids import Grid3DObject
-from os_l3_publication.datamodels.shc import SHObject
-from os_l3_publication.processing.timeseries import fit_161d_with_phaseoffset, fit_161d_with_phaseoffset_sh
-from os_l3_publication.utils.utils import create_test_logger, get_constant
-from os_l3_publication.utils.date_utils import datetime_to_date_float
+from geogravl3.processing import timeseries as ts
+from geogravl3.datamodels.grids import Grid3DObject
+from geogravl3.datamodels.shc import SHObject
+from geogravl3.processing.timeseries import fit_161d_with_phaseoffset, fit_161d_with_phaseoffset_sh
+from geogravl3.utils.utils import create_test_logger, get_constant
+from geogravl3.utils.date_utils import datetime_to_date_float
 
 
 class TestTimeseries:
-    """End-to-end tests for os_l3_publication.timeseries."""
+    """End-to-end tests for geogravl3.timeseries."""
 
     @classmethod
     def setup_class(cls) -> None:

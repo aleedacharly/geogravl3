@@ -4,15 +4,15 @@
 
 
 
-os_l3_publication documentation
-===============================
+geogravL3 documentation
+=======================
 
 .. toctree::
    :maxdepth: 2
    :caption: Contents:
 
    readme
-   Source code repository <https://git.gfz-potsdam.de/grace_l3/os_l3_publication>
+   Source code repository <https://git.gfz-potsdam.de/grace_l3/geogravl3>
    installation
    config
    usage

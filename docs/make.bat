@@ -15,7 +15,7 @@ if "%SPHINXBUILD%" == "" (
 )
 set SOURCEDIR=.
 set BUILDDIR=_build
-set SPHINXPROJ=os_l3_publication
+set SPHINXPROJ=geogravl3
 
 if "%1" == "" goto help
 

@@ -14,7 +14,7 @@ Installation
 Using Mamba (recommended)
 -------------------------
 
-Using mamba_ (latest version recommended), os_l3_publication is installed as follows:
+Using mamba_ (latest version recommended), geogravL3 is installed as follows:
 
 1. Update the base environment and install system-packages
 
@@ -47,31 +47,31 @@ Using mamba_ (latest version recommended), os_l3_publication is installed as fol
     $ mamba update all
 
 
-2. Clone the os_l3_publication source code:
+2. Clone the geogravL3 source code:
 
    .. code-block:: bash
 
-    $ git clone git@git.gfz-potsdam.de:grace_l3/os_l3_publication.git
-    $ cd os_l3_publication
+    $ git clone git@git.gfz-potsdam.de:grace_l3/geogravl3.git
+    $ cd geogravl3
 
 
-3. Create virtual environment for os_l3_publication and install all dependencies from the environment_os_l3_publication.yml file and install os_l3_publication itself:
+3. Create virtual environment for geogravL3 and install all dependencies from the environment_geogravl3.yml file and install geogravL3 itself:
 
    .. code-block:: bash
 
-    $ mamba env create -f tests/CI_docker/context/environment_os_l3_publication.yml
-    $ mamba activate os_l3_publication
+    $ mamba env create -f tests/CI_docker/context/environment_geogravl3.yml
+    $ mamba activate geogravl3
     $ pip install .
 
 
-This is the preferred method to install os_l3_publication, as it always installs the most recent stable release and
+This is the preferred method to install geogravL3, as it always installs the most recent stable release and
 automatically resolves all the dependencies.
 
 
 Using Anaconda or Miniconda
 ---------------------------
 
-Using conda_ (latest version recommended), os_l3_publication is installed as follows:
+Using conda_ (latest version recommended), geogravL3 is installed as follows:
 
 1. Update the base environment and install system-packages:
 
@@ -104,26 +104,26 @@ Using conda_ (latest version recommended), os_l3_publication is installed as fol
     $ conda update all
 
 
-2. Then clone the os_l3_publication source code:
+2. Then clone the geogravL3 source code:
 
    .. code-block:: bash
 
-    $ git clone git@git.gfz-potsdam.de:grace_l3/os_l3_publication.git
-    $ cd os_l3_publication
+    $ git clone git@git.gfz-potsdam.de:grace_l3/geogravl3.git
+    $ cd geogravl3
 
 
-3. Create virtual environment for os_l3_publication and install all dependencies from the environment_os_l3_publication.yml file and install os_l3_publication itself:
+3. Create virtual environment for geogravL3 and install all dependencies from the environment_geogravl3.yml file and install geogravL3 itself:
 
    .. code-block:: bash
 
-    $ conda env create -f tests/CI_docker/context/environment_os_l3_publication.yml
-    $ conda activate os_l3_publication
+    $ conda env create -f tests/CI_docker/context/environment_geogravl3.yml
+    $ conda activate geogravl3
     $ pip install .
 
 
 .. note::
 
-    os_l3_publication has been tested with Python 3.6+., i.e., should be fully compatible to all Python versions from 3.6 onwards.
+    geogravL3 has been tested with Python 3.11+., i.e., should be fully compatible to all Python versions from 3.11 onwards.
 
 
 .. _pip: https://pip.pypa.io

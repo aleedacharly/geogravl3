@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for the calculation of the sea level equation in `os_l3_publication` package."""
+"""Tests for the calculation of the sea level equation in `geogravL3` package."""
 import copy
 import os
 
@@ -12,11 +12,11 @@ import datetime as dt
 
 import pytest
 
-from os_l3_publication.config import load_configuration
-from os_l3_publication.datamodels.grids import Grid3DObject
-from os_l3_publication.io.readers import read_load_love_numbers, read_mask, read_nc
-from os_l3_publication.utils.utils import create_test_logger
-from os_l3_publication.processing.grid_processing.calc_sea_level_equation import calc_sle, \
+from geogravl3.config import load_configuration
+from geogravl3.datamodels.grids import Grid3DObject
+from geogravl3.io.readers import read_load_love_numbers, read_mask, read_nc
+from geogravl3.utils.utils import create_test_logger
+from geogravl3.processing.grid_processing.calc_sea_level_equation import calc_sle, \
     _init_rotational_correction
 from tests import path_testdata
 
