@@ -26,7 +26,6 @@ def estimate_degree1_sh(
     love_numbers: dict[str, float],
     n_it: int = 5,
     buf: int = 200,
-    case: str = "ewh",
 ) -> ndarray[tuple[int, float], dtype[Any]]:
     """
     Estimates degree-1 spherical harmonics expansion for solid Earth geophysics applications.
@@ -41,15 +40,13 @@ def estimate_degree1_sh(
         logger (Logger): A logging object used to record computation progress and debug information.
         sh_objects (SHObject): Input spherical harmonic coefficient matrix containing both
             cosine (C) and sine (S) terms for expansion up to a certain degree.
-        lomask (Grid2DObject): A 2D grid object representing the land-ocean mask data.
+        lomask (Grid2DObject): A 2D grid object representing the land-ocean mask data, 1 for land, 0 for ocean.
         lmax (int): The maximum spherical harmonic degree included in the calculation.
         love_numbers (dict[str, float]): Dictionary containing Love numbers (e.g., 'k')
             instrumental in scaling spherical harmonic coefficients.
         n_it (int): Number of iterations for sequential refinement during computation
             Defaults to 5.
         buf (int): Buffer size used for calculating the land-ocean mask. Defaults to 200.
-        case (str): Case of the degree-1 coefficients to be estimated. Can be "one", "ewh", "geo", "pre" .
-            Defaults to "ewh".
 
     Returns:
         np.ndarray: A NumPy array containing the refined degree-1 coefficients after
@@ -166,6 +163,7 @@ def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
     """
     lat = grid.lat
     lon = grid.lon
+    area = grid.get_grid_area(radius=radius)
     grid = grid.grid
 
     nlat = lat.size
@@ -195,9 +193,6 @@ def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
 
     # grid resolution (degrees)
     dlat = (lat.max() - lat.min()) / (nlat - 1) if nlat > 1 else 0.0
-    dlon = (lon.max() - lon.min()) / (nlon - 1) if nlon > 1 else 0.0
-    area = (radius ** 2 * (dlon * np.pi / 180) * 2 * np.cos(np.deg2rad(np.tile(lat[:, np.newaxis], (1, nlon)))) *
-            np.sin(np.deg2rad(dlat / 2)))
 
     # handle global grid wrap (0..360 or -180..180) -> drop the first column to avoid duplicate meridian
     int_cap = 0.0
