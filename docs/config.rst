@@ -10,7 +10,7 @@ To use this configuration loader in a project::
 
     import os
     import json
-    from os_l3_publication.config import load_configuration, Config
+    from geogravl3.config import load_configuration, Config
 
     config_file = os.path.abspath("../tests/data/config.json")
     config = load_configuration(path=config_file)

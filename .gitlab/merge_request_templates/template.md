@@ -5,7 +5,7 @@
 - [ ] Remove unnecessary comment blocks
 - [ ] ClassNames in UpperCamelCase, function_names and var_names with under_score
 - [ ] Merge main into current branch
-- [ ] Update os_l3_publication/version.py and HISTORY.rst files
+- [ ] Update geogravl3/version.py and HISTORY.rst files
 - [ ] Make sure the test coverage did not decrease
 - [ ] ESA: Lines of code per file shall be less or equal to 1000
 - [ ] ESA: Lines of code per method/function shall be less or equal to 100.

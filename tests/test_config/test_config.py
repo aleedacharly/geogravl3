@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for config of `os_l3_publication` package."""
+"""Tests for config of `geogravL3` package."""
 
 import os
 import shutil
@@ -9,8 +9,8 @@ import unittest
 from copy import deepcopy
 import pytest
 
-from os_l3_publication.config import Config
-from os_l3_publication.config.json_config import load_json_configuration
+from geogravl3.config import Config
+from geogravl3.config.json_config import load_json_configuration
 from .. import path_testdata, path_resources, path_temp_results
 
 

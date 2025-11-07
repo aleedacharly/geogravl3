@@ -1,10 +1,10 @@
 import numpy as np
 import datetime as dt
 
-import os_l3_publication.datamodels.grids as grids
+import geogravl3.datamodels.grids as grids
 import pytest
 
-from os_l3_publication.utils.utils import get_constant
+from geogravl3.utils.utils import get_constant
 
 
 class TestGridObject:

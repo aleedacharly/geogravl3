@@ -21,7 +21,7 @@ Types of Contributions
 Report Bugs
 ~~~~~~~~~~~
 
-Report bugs at https://git.gfz-potsdam.de/grace_l3/os_l3_publication/issues.
+Report bugs at https://git.gfz-potsdam.de/grace_l3/geogravl3/issues.
 
 If you are reporting a bug, please include:
 
@@ -44,14 +44,14 @@ and "help wanted" is open to whoever wants to implement it.
 Write Documentation
 ~~~~~~~~~~~~~~~~~~~
 
-os_l3_publication could always use more documentation, whether as part of the
-official os_l3_publication docs, in docstrings, or even on the web in blog posts,
+geogravL3 could always use more documentation, whether as part of the
+official geogravL3 docs, in docstrings, or even on the web in blog posts,
 articles, and such.
 
 Submit Feedback
 ~~~~~~~~~~~~~~~
 
-The best way to send feedback is to file an issue at https://git.gfz-potsdam.de/grace_l3/os_l3_publication/issues.
+The best way to send feedback is to file an issue at https://git.gfz-potsdam.de/grace_l3/geogravl3/issues.
 
 If you are proposing a feature:
 
@@ -96,12 +96,12 @@ How to
 
 1. Clone the repository::
 
-    $ git clone git@git.gfz-potsdam.de:grace_l3/os_l3_publication.git
+    $ git clone git@git.gfz-potsdam.de:grace_l3/geogravl3.git
 
 2. Create an environment::
 
-    $ cd os_l3_publication/
-    $ mamba env create -f os_l3_publication/tests/CI_docker/context/environment_os_l3_publication.yml
+    $ cd geogravl3/
+    $ mamba env create -f geogravl3/tests/CI_docker/context/environment_geogravl3.yml
     $ pip install .
 
 3. Create a branch for local development::
@@ -158,7 +158,7 @@ Before you submit a pull request, check that it meets these guidelines:
    your new functionality into a function with a docstring, and add the
    feature to the list in README.rst.
 3. The pull request should work for the latest three Python versions. Check
-   https://git.gfz-potsdam.de/grace_l3/os_l3_publication/-/merge_requests
+   https://git.gfz-potsdam.de/grace_l3/geogravl3/-/merge_requests
    and make sure that the tests pass for all supported Python versions.
 
 Tips
@@ -166,7 +166,7 @@ Tips
 
 To run a subset of tests::
 
-$ pytest tests.test_os_l3_publication -k <test_name_prefix>
+$ pytest tests.test_geogravl3 -k <test_name_prefix>
 
 Code of Conduct
 ---------------

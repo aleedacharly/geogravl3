@@ -3,7 +3,7 @@
 # FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
 
 
-name: os_l3_publication
+name: geogravl3
 
 channels: &id1
   - conda-forge

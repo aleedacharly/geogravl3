@@ -12,13 +12,13 @@ import datetime as dt
 
 import pytest
 
-import os_l3_publication.processing.grid_processing.l3_processing as l3
-import os_l3_publication.io.readers as rd
-from os_l3_publication.config import load_configuration
-from os_l3_publication.datamodels.grids import Grid3DObject
-from os_l3_publication.datamodels.shc import SHObject
-from os_l3_publication.utils.utils import create_test_logger, get_constant
-from os_l3_publication.utils.date_utils import datetime_from_nc_time
+import geogravl3.processing.grid_processing.l3_processing as l3
+import geogravl3.io.readers as rd
+from geogravl3.config import load_configuration
+from geogravl3.datamodels.grids import Grid3DObject
+from geogravl3.datamodels.shc import SHObject
+from geogravl3.utils.utils import create_test_logger, get_constant
+from geogravl3.utils.date_utils import datetime_from_nc_time
 from ... import path_testdata, path_resources
 
 

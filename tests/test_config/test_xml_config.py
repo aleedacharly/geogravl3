@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from os_l3_publication.config.xml_config import load_xml_configuration
+from geogravl3.config.xml_config import load_xml_configuration
 from tests import path_testdata
 
 

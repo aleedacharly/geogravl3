@@ -4,7 +4,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for the command line argument parser of os_l3_publication."""
+"""Tests for the command line argument parser of geogravL3."""
 
 from unittest import TestCase
 import os
@@ -13,13 +13,13 @@ from runpy import run_path
 from unittest.mock import patch
 
 import pytest
-import os_l3_publication
+import geogravl3
 from . import path_testdata
 
 __author__ = 'Daniel Scheffler'
 
 
-path_run_cli = os.path.abspath(os.path.join(os_l3_publication.__path__[0], 'cli.py'))
+path_run_cli = os.path.abspath(os.path.join(geogravl3.__path__[0], 'cli.py'))
 
 
 class Test_CLIParser(TestCase):

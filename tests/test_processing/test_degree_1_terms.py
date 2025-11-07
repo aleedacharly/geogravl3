@@ -6,8 +6,8 @@ import os
 import numpy as np
 import pytest
 
-from os_l3_publication.io.readers import read_mask, read_load_love_numbers, read_shnc_coeff_2_SHObject
-from os_l3_publication.processing.shc_processing.degree_1_terms import estimate_degree1_sh
+from geogravl3.io.readers import read_mask, read_load_love_numbers, read_shnc_coeff_2_SHObject
+from geogravl3.processing.shc_processing.degree_1_terms import estimate_degree1_sh
 from .. import path_testdata, path_resources
 
 

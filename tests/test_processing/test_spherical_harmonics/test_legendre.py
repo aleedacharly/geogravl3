@@ -3,11 +3,11 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for legendre functions of `os_l3_publication` package."""
+"""Tests for legendre functions of `geogravL3` package."""
 
 import numpy as np
 import pytest
-from os_l3_publication.processing.spherical_harmonics.legendre import legendre, legendre_normalized
+from geogravl3.processing.spherical_harmonics.legendre import legendre, legendre_normalized
 
 
 class TestLegendre:

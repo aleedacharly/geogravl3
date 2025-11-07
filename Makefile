@@ -58,11 +58,11 @@ clean-test: ## remove test and coverage artifacts
 	rm -fr .pytest_cache
 
 lint: ## check for style issues
-	flake8 os_l3_publication tests --max-line-length=120 > ./tests/linting/flake8.log || \
+	flake8 geogravl3 tests --max-line-length=120 > ./tests/linting/flake8.log || \
 		(cat ./tests/linting/flake8.log && exit 1)
-	pycodestyle os_l3_publication tests --max-line-length=120 > ./tests/linting/pycodestyle.log || \
+	pycodestyle geogravl3 tests --max-line-length=120 > ./tests/linting/pycodestyle.log || \
 		(cat ./tests/linting/pycodestyle.log && exit 1)
-	pydocstyle os_l3_publication > ./tests/linting/pydocstyle.log || \
+	pydocstyle geogravl3 > ./tests/linting/pydocstyle.log || \
 		(cat ./tests/linting/pydocstyle.log && exit 1)
 
 urlcheck: ## check for dead URLs
@@ -73,7 +73,7 @@ test: ## run tests quickly with the default Python
 
 coverage: ## check code coverage quickly with the default Python
 	coverage erase
-	coverage run --source os_l3_publication -m pytest
+	coverage run --source geogravl3 -m pytest
 	coverage combine 	# must be called in order to make coverage work in multiprocessing
 	coverage report -m
 	coverage html
@@ -89,7 +89,7 @@ pytest: clean-test ## Runs pytest with coverage and creates coverage and test re
 		--verbosity=3 \
 		--color=yes \
 		--tb=short \
-		--cov=os_l3_publication \
+		--cov=geogravl3 \
 		--cov-report html:htmlcov \
 		--cov-report term-missing \
 		--cov-report xml:coverage.xml \
@@ -97,9 +97,9 @@ pytest: clean-test ## Runs pytest with coverage and creates coverage and test re
 		--junitxml report.xml
 
 docs: ## generate Sphinx HTML documentation, including API docs
-	rm -f docs/os_l3_publication.rst
+	rm -f docs/geogravl3.rst
 	rm -f docs/modules.rst
-	sphinx-apidoc os_l3_publication -o docs/ --private --doc-project 'Python API reference'
+	sphinx-apidoc geogravl3 -o docs/ --private --doc-project 'Python API reference'
 	$(MAKE) -C docs clean
 	$(MAKE) -C docs html
 	$(BROWSER) docs/_build/html/index.html
@@ -118,4 +118,4 @@ install: clean ## install the package to the active Python's site-packages
 	pip install .
 
 gitlab_CI_docker:  ## Build a docker image for CI use within gitlab
-	cd ./tests/CI_docker/; bash ./build_os_l3_publication_testsuite_image.sh
+	cd ./tests/CI_docker/; bash ./build_geogravl3_testsuite_image.sh

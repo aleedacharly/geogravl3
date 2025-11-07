@@ -13,21 +13,21 @@ Usage
 Usage of the Python API
 ***********************
 
-To use os_l3_publication in a project::
+To use geogravL3 in a project::
 
-    import os_l3_publication
+    import geogravl3
 
 ----
 
 Command line utilities
 **********************
 
-os_l3_publication
------------------
+geogravL3
+---------
 
-At the command line, OS_L3_Publication provides the **os_l3_publication** command:
+At the command line, geogravL3 provides the **geogravL3** command:
 
 .. argparse::
-   :filename: ./../os_l3_publication/cli.py
+   :filename: ./../geogravl3/cli.py
    :func: get_argparser
-   :prog: os_l3_publication
+   :prog: geogravL3

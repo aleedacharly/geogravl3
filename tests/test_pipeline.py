@@ -3,15 +3,15 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for `os_l3_publication` package."""
+"""Tests for `geogravL3` package."""
 import os
 from tempfile import TemporaryDirectory
 import pytest
 import numpy as np
 
-from os_l3_publication.config.json_config import load_json_configuration
-from os_l3_publication.pipeline import run_pipeline
-from os_l3_publication.utils.utils import create_test_logger
+from geogravl3.config.json_config import load_json_configuration
+from geogravl3.pipeline import run_pipeline
+from geogravl3.utils.utils import create_test_logger
 from . import path_testdata
 
 
@@ -81,8 +81,8 @@ class Test_ResultObjects:
     def test_run_pipeline_with_precomputed_masks(self, tmp_path):
         """Test pipeline using precomputed region masks."""
         from shapely.geometry import Polygon
-        from os_l3_publication.processing.l4_processing.l4_timeseries import (precompute_region_masks,
-                                                                              compute_latitudinal_mean_timeseries)
+        from geogravl3.processing.l4_processing.l4_timeseries import (precompute_region_masks,
+                                                                      compute_latitudinal_mean_timeseries)
 
         class DummyGrid:
             def __init__(self):

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for `os_l3_publication.io.readers` package."""
+"""Tests for `geogravl3.io.readers` package."""
 
 import os
 import datetime as dt
@@ -11,11 +11,11 @@ import numpy as np
 import pytest
 import json
 
-from os_l3_publication.datamodels.shc import SHObject
-import os_l3_publication.io.readers as rd
-from os_l3_publication.utils.utils import create_test_logger
+from geogravl3.datamodels.shc import SHObject
+import geogravl3.io.readers as rd
+from geogravl3.utils.utils import create_test_logger
 from .. import path_testdata, path_resources
-from os_l3_publication.io.readers import read_region_geojson, read_ice_basins_from_kernel
+from geogravl3.io.readers import read_region_geojson, read_ice_basins_from_kernel
 
 
 class TestReaders:
@@ -382,7 +382,7 @@ class TestReaders:
         def mock_read_nc(path):
             return fake_nc_data
 
-        monkeypatch.setattr("os_l3_publication.io.readers.read_nc", mock_read_nc)
+        monkeypatch.setattr("geogravl3.io.readers.read_nc", mock_read_nc)
         result = read_ice_basins_from_kernel("fake_path.nc")
         assert 1 in result and 2 in result
         assert "mask" in result[1]
