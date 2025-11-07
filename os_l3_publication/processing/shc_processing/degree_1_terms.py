@@ -73,6 +73,7 @@ def estimate_degree1_sh(
                               n_max=lmax,
                               case='one',
                               love_numbers=love_numbers)
+    oc_mask_shc = oc_mask_shc[0]
 
     # Ocean area
     oc_area = float(int_sphere(logger=logger, grid=ocean_mask, radius=radius))
@@ -94,7 +95,6 @@ def estimate_degree1_sh(
 
     # looping over time steps
     for timestep in range(len(grid_obj.dates)):
-        oc_sh_object = oc_mask_shc[0]
 
         cnm_data = sh_objects[timestep].cnm[:lmax + 1, :lmax + 1]
         snm_data = sh_objects[timestep].snm[:lmax + 1, :lmax + 1]
@@ -113,14 +113,14 @@ def estimate_degree1_sh(
                 temp_snm[1, 1] = float(s11)
 
             oc_mass = four_pi_rr * float(
-                np.sum(temp_cnm * oc_sh_object.cnm[:lmax + 1, :lmax + 1]) +
-                np.sum(temp_snm * oc_sh_object.snm[:lmax + 1, :lmax + 1])
+                np.sum(temp_cnm * oc_mask_shc.cnm[:lmax + 1, :lmax + 1]) +
+                np.sum(temp_snm * oc_mask_shc.snm[:lmax + 1, :lmax + 1])
             )
 
             row = 1  # 0-based for MATLAB row 2
-            c10_val = oc_sh_object.cnm[row, 0] * oc_mass / oc_area
-            c11_val = oc_sh_object.cnm[row, 1] * oc_mass / oc_area
-            s11_val = oc_sh_object.snm[row, 1] * oc_mass / oc_area
+            c10_val = oc_mask_shc.cnm[row, 0] * oc_mass / oc_area
+            c11_val = oc_mask_shc.cnm[row, 1] * oc_mass / oc_area
+            s11_val = oc_mask_shc.snm[row, 1] * oc_mass / oc_area
             cs1_oc_eust_row = np.array([c10_val, c11_val, s11_val], dtype=float)
 
             d1 = degree_one_sw06(
@@ -275,7 +275,7 @@ def degree_one_sw06(logger: Logger, grid_obj: Grid2DObject, kappa: np.ndarray, o
         raise ValueError(message)
 
     # --- Legendre functions (fully normalized) for l=1
-    # Your legendre() expects sin(latitude) values:
+    # legendre() expects sin(latitude) values:
     sin_lat = np.sin(np.deg2rad(lat))  # shape (nlat,)
     polynomials = legendre(lmax=1, lat_rows=nlat, sin_lat=sin_lat)  # shape (2,2,nlat)
     # Extract degree-1, m=0 and m=1 rows over latitude:
@@ -292,7 +292,7 @@ def degree_one_sw06(logger: Logger, grid_obj: Grid2DObject, kappa: np.ndarray, o
     cos_ml = np.broadcast_to(cos_ml_row, (nlat, nlon))  # (nlat, nlon)
     sin_ml = np.broadcast_to(sin_ml_row, (nlat, nlon))  # (nlat, nlon)
 
-    # --- Build fields and integrate (unit sphere radius=1 — matches your MATLAB usage)
+    # --- Build fields and integrate (unit sphere radius=1)
     # g_vector vector
     func = p_deg1_order0 * oc_mask * kappa
     grid_obj_tmp = Grid2DObject(grid=func, lat=lat, lon=lon)

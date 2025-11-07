@@ -33,7 +33,7 @@ class TestEstimateDegree1SH:
         cls.case = "one"
 
     def test_result_structure(self):
-        """Test if `estimate_degree1_sh` returns a list of NumPy arrays and the expected values."""
+        """Test if `estimate_degree1_sh` returns a NumPy array and the expected values."""
 
         result = estimate_degree1_sh(
             logger=self.logger,
@@ -44,9 +44,7 @@ class TestEstimateDegree1SH:
             n_it=self.n_it,
             buf=200,
          )
-        assert isinstance(result, np.ndarray), "The result should be a list."
-        for elem in result:
-            assert isinstance(elem, np.ndarray), "Each element of results should be a NumPy array."
+        assert isinstance(result, np.ndarray), "The result should be a NumPy array."
         assert len(result) == 3
         assert len(result[0]) == self.n_it
         d1 = result[:, self.n_it-1]
