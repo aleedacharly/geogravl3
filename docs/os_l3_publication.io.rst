@@ -7,7 +7,7 @@ Submodules
 os\_l3\_publication.io.readers module
 -------------------------------------
 
-.. automodule:: os_l3_publication.io.readers
+.. automodule:: geogravl3.io.readers
    :members:
    :private-members:
    :show-inheritance:
@@ -16,7 +16,7 @@ os\_l3\_publication.io.readers module
 os\_l3\_publication.io.writers module
 -------------------------------------
 
-.. automodule:: os_l3_publication.io.writers
+.. automodule:: geogravl3.io.writers
    :members:
    :private-members:
    :show-inheritance:
@@ -25,7 +25,7 @@ os\_l3\_publication.io.writers module
 Module contents
 ---------------
 
-.. automodule:: os_l3_publication.io
+.. automodule:: geogravl3.io
    :members:
    :private-members:
    :show-inheritance:

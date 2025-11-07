@@ -46,7 +46,7 @@ def create_logger(config_dict: Dict) -> logging.Logger:
     logger.handlers.clear()  # Avoid duplicate logs if this is called multiple times
 
     os.makedirs(logging_dir, exist_ok=True)
-    file_handler = logging.FileHandler(f"{logging_dir}/os_l3_logfile.log", mode="w")
+    file_handler = logging.FileHandler(f"{logging_dir}/geogravl3_logfile.log", mode="w")
     file_handler.setFormatter(log_formatter)
     logger.addHandler(file_handler)
 

@@ -7,7 +7,7 @@ Submodules
 os\_l3\_publication.config.config module
 ----------------------------------------
 
-.. automodule:: os_l3_publication.config.config
+.. automodule:: geogravl3.config.config
    :members:
    :private-members:
    :show-inheritance:
@@ -16,7 +16,7 @@ os\_l3\_publication.config.config module
 os\_l3\_publication.config.json\_config module
 ----------------------------------------------
 
-.. automodule:: os_l3_publication.config.json_config
+.. automodule:: geogravl3.config.json_config
    :members:
    :private-members:
    :show-inheritance:
@@ -25,7 +25,7 @@ os\_l3\_publication.config.json\_config module
 os\_l3\_publication.config.xml\_config module
 ---------------------------------------------
 
-.. automodule:: os_l3_publication.config.xml_config
+.. automodule:: geogravl3.config.xml_config
    :members:
    :private-members:
    :show-inheritance:
@@ -34,7 +34,7 @@ os\_l3\_publication.config.xml\_config module
 Module contents
 ---------------
 
-.. automodule:: os_l3_publication.config
+.. automodule:: geogravl3.config
    :members:
    :private-members:
    :show-inheritance:

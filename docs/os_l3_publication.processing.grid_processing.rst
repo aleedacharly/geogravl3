@@ -7,7 +7,7 @@ Submodules
 os\_l3\_publication.processing.grid\_processing.l3\_processing module
 ---------------------------------------------------------------------
 
-.. automodule:: os_l3_publication.processing.grid_processing.l3_processing
+.. automodule:: geogravl3.processing.grid_processing.l3_processing
    :members:
    :private-members:
    :show-inheritance:
@@ -16,7 +16,7 @@ os\_l3\_publication.processing.grid\_processing.l3\_processing module
 os\_l3\_publication.processing.grid\_processing.remove\_coseismic module
 ------------------------------------------------------------------------
 
-.. automodule:: os_l3_publication.processing.grid_processing.remove_coseismic
+.. automodule:: geogravl3.processing.grid_processing.remove_coseismic
    :members:
    :private-members:
    :show-inheritance:
@@ -25,7 +25,7 @@ os\_l3\_publication.processing.grid\_processing.remove\_coseismic module
 Module contents
 ---------------
 
-.. automodule:: os_l3_publication.processing.grid_processing
+.. automodule:: geogravl3.processing.grid_processing
    :members:
    :private-members:
    :show-inheritance:

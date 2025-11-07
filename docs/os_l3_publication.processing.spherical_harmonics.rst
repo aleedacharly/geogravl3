@@ -7,7 +7,7 @@ Submodules
 os\_l3\_publication.processing.spherical\_harmonics.legendre module
 -------------------------------------------------------------------
 
-.. automodule:: os_l3_publication.processing.spherical_harmonics.legendre
+.. automodule:: geogravl3.processing.spherical_harmonics.legendre
    :members:
    :private-members:
    :show-inheritance:
@@ -16,7 +16,7 @@ os\_l3\_publication.processing.spherical\_harmonics.legendre module
 os\_l3\_publication.processing.spherical\_harmonics.sh\_analysis module
 -----------------------------------------------------------------------
 
-.. automodule:: os_l3_publication.processing.spherical_harmonics.sh_analysis
+.. automodule:: geogravl3.processing.spherical_harmonics.sh_analysis
    :members:
    :private-members:
    :show-inheritance:
@@ -25,7 +25,7 @@ os\_l3\_publication.processing.spherical\_harmonics.sh\_analysis module
 os\_l3\_publication.processing.spherical\_harmonics.sh\_synthesis module
 ------------------------------------------------------------------------
 
-.. automodule:: os_l3_publication.processing.spherical_harmonics.sh_synthesis
+.. automodule:: geogravl3.processing.spherical_harmonics.sh_synthesis
    :members:
    :private-members:
    :show-inheritance:
@@ -34,7 +34,7 @@ os\_l3\_publication.processing.spherical\_harmonics.sh\_synthesis module
 Module contents
 ---------------
 
-.. automodule:: os_l3_publication.processing.spherical_harmonics
+.. automodule:: geogravl3.processing.spherical_harmonics
    :members:
    :private-members:
    :show-inheritance:
