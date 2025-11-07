@@ -137,13 +137,18 @@ class GridBase(ABC):
         if radius is None:
             radius = get_constant('earths_radius_iers')
 
-        delta_lon = np.abs(self.lon[1] - self.lon[0])
-        delta_lat = np.abs(self.lat[1] - self.lat[0])
+        delta_lon = (self.lat.max() - self.lat.min()) / (self.nlat - 1) if self.nlat > 1 else 0.0
+        delta_lat = (self.lon.max() - self.lon.min()) / (self.nlon - 1) if self.nlon > 1 else 0.0
         # Compute all band areas at once (vectorized)
         a_vals = np.array([
             _get_area(0, lat - delta_lat / 2, delta_lon, lat + delta_lat / 2, radius)
             for lat in self.lat
         ])
+        # Handle poles explicitly
+        pole_mask = np.isin(self.lat, [90, -90])
+        a_vals[pole_mask] = (radius ** 2 * (delta_lon * np.pi / 180) * 2 * np.cos(np.deg2rad(90)) *
+                np.sin(np.deg2rad(delta_lat / 2)))
+
         w = np.repeat(a_vals[:, None], self.nlon, axis=1)
         return w
 
