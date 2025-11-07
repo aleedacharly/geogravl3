@@ -79,9 +79,19 @@ def estimate_degree1_sh(
     oc_area = float(int_sphere(logger=logger, grid=ocean_mask, radius=radius))
 
     # Call synthesis (returns Grid3DObject)
+    # Set deg 0 and deg 1 sh coefficients to 0
+    sh_objects_deg1_to_0 = [
+        SHObject(
+            date=s.date,
+            cnm=np.where(np.indices(s.cnm.shape)[0] < 2, 0, s.cnm),
+            snm=np.where(np.indices(s.snm.shape)[0] < 2, 0, s.snm),
+        )
+        for s in sh_objects
+    ]
+
     grid_obj = sh_synthesis(
         logger=logger,
-        shc=sh_objects,
+        shc=sh_objects_deg1_to_0,
         gridinfo=ocean_mask.get_grid_info_dict(),
         love_numbers=love_numbers,
         n_max=lmax,
