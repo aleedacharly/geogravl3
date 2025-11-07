@@ -4,6 +4,8 @@ import datetime as dt
 import os_l3_publication.datamodels.grids as grids
 import pytest
 
+from os_l3_publication.utils.utils import get_constant
+
 
 class TestGridObject:
     """Tests for `GridObjects class` part of the package."""
@@ -171,9 +173,25 @@ class TestGridObject:
             grids.Grid3DObject(2 * np.ones((7, 2, 3)), np.arange(1, 6), np.arange(1, 4), np.arange(1, 3))
 
     def test_grid_area(self):
-        grid = grids.Grid2DObject(np.ones((180, 360)), np.arange(0.5, 360), np.arange(89.5, -90, -1))
+        lat = np.arange(89.5, -90, -1)
+        lon = np.arange(0.5, 360)
+        grid = grids.Grid2DObject(grid=np.ones((180, 360)), lat=lat, lon=lon)
         area = grid.get_grid_area()
         assert area.shape == grid.shape
+        radius = get_constant('earths_radius_iers')
+
+        area2 = (radius ** 2 * (1 * np.pi / 180) * 2 * np.cos(np.deg2rad(np.tile(lat[:, np.newaxis], (1, len(lon))))) *
+                 np.sin(np.deg2rad(1 / 2)))
+        assert np.allclose(area, area2)
+
+        # Test if poles are included in the grid
+        lat = np.arange(90, -90.5, -1)
+        lon = np.arange(0, 360.5)
+        grid = grids.Grid2DObject(grid=np.ones((181, 361)), lat=lat, lon=lon)
+        area = grid.get_grid_area()
+        area2 = (radius ** 2 * (1 * np.pi / 180) * 2 * np.cos(np.deg2rad(np.tile(lat[:, np.newaxis], (1, len(lon))))) *
+                 np.sin(np.deg2rad(1 / 2)))
+        assert np.allclose(area, area2)
 
     def test_Grid3D_to_Grid2D(self):
         grid3D = grids.Grid3DObject(2 * np.ones((5, 2, 3)),

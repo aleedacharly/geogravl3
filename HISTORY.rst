@@ -13,6 +13,7 @@ History
 * Replacement of low degree harmonics (c20 and c30)
 * Splitting of utils.py in several subfiles
 * adding scaling factors "one", "geo", "pre" to SH Analysis and SH Synthesis
+* add Degree-1-Terms estimation
 
 1.0.0 (2025-10-22)
 -------------------
