@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: CONFIG
-# FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 
@@ -20,8 +20,6 @@ test_geogravl3:
   script:
 
     - source activate ci_env
-    - mamba install scipy
-    - mamba install geojson shapely
     # run tests
     - make pytest
 
