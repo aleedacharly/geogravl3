@@ -307,7 +307,7 @@ def fit_harmonics(
     P = _num_params(cfg)
 
     if Nv < P:
-        message = (f"Insufficient observations: Nv={Nv} < P={P}. "
+        message = (f"Insufficient observations for fitting the harmonic signals: Nv={Nv} < P={P}. "
                    "At least as many observations as parameters are required.")
         logger.error(message)
         raise ValueError(message)

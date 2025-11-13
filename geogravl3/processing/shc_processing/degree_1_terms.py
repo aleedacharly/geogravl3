@@ -4,7 +4,7 @@
 """Module to handle degree one terms."""
 
 from logging import Logger
-from typing import Any
+from typing import Any, List, Tuple
 
 import numpy as np
 from numpy import ndarray, dtype
@@ -26,7 +26,7 @@ def estimate_degree1_sh(
     love_numbers: dict[str, float],
     n_it: int = 5,
     buf: int = 200,
-) -> ndarray[tuple[int, float], dtype[Any]]:
+) -> Tuple[List[SHObject], ndarray[tuple[int, float], dtype[Any]]]:
     """
     Estimates degree-1 spherical harmonics expansion for solid Earth geophysics applications.
 
@@ -103,11 +103,14 @@ def estimate_degree1_sh(
     cs1_ewh_eust = np.zeros((3, n_it), dtype=float)
     cs1_eust = np.zeros((3, n_it), dtype=float)
 
+    corrected_shc = []
+    cs1_eust_out = np.zeros((3, len(sh_objects)), dtype=float)
+
     # looping over time steps
     for timestep in range(len(grid_obj.dates)):
 
-        cnm_data = sh_objects[timestep].cnm[:lmax + 1, :lmax + 1]
-        snm_data = sh_objects[timestep].snm[:lmax + 1, :lmax + 1]
+        cnm_data = sh_objects[timestep].cnm[:lmax + 1, :lmax + 1].copy()
+        snm_data = sh_objects[timestep].snm[:lmax + 1, :lmax + 1].copy()
 
         l2b_cs2_ewh_cnm = f_ewh[:, None] * cnm_data
         l2b_cs2_ewh_snm = f_ewh[:, None] * snm_data
@@ -142,8 +145,16 @@ def estimate_degree1_sh(
 
             cs1_ewh_eust[:, it] = np.asarray(d1, dtype=float).ravel()
             cs1_eust[:, it] = cs1_ewh_eust[:, it] / f_ewh[1]
-
-    return cs1_eust
+        cs1_eust_out[:, timestep] = cs1_eust[:, -1]
+        cnm = sh_objects[timestep].cnm
+        cnm[1, 0] = cs1_eust[0, -1]
+        cnm[1, 1] = cs1_eust[1, -1]
+        snm = sh_objects[timestep].snm
+        snm[1, 1] = cs1_eust[2, -1]
+        corrected_shc.append(SHObject(date=sh_objects[timestep].date,
+                                      cnm=cnm,
+                                      snm=snm))
+    return corrected_shc, cs1_eust_out
 
 
 def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:

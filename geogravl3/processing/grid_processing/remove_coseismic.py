@@ -6,6 +6,7 @@
 """Remove coseismic functions for geogravL3 package."""
 import os
 from datetime import datetime, timedelta
+from logging import Logger
 from typing import Tuple, List
 import numpy as np
 from scipy.ndimage import convolve
@@ -16,6 +17,7 @@ from geogravl3.io.readers import parse_eqfile
 
 
 def remove_coseismic_signal(
+        logger: Logger,
         grid: Grid3DObject,
         eqfile: str,
         addzone: float = 3.0,
@@ -102,9 +104,13 @@ def remove_coseismic_signal(
     pre_sel = (time >= datetime(year=2000, month=1, day=1).date()) & (time <= pre_dt)
     pst_sel = (time >= aft_dt) & (time <= datetime(year=2100, month=12, day=31).date())
     if not pre_sel.any():
-        raise ValueError("No time steps found before the event window.")
+        message = f"No time steps found before the event window. Earthquake {eqfile} not corrected."
+        logger.warning(message)
+        return grid
     if not pst_sel.any():
-        raise ValueError("No time steps found after the event window.")
+        message = f"No time steps found after the event window. Earthquake {eqfile} not corrected."
+        logger.warning(message)
+        return grid
 
     preco = np.nanmean(gsma[pre_sel, :, :], axis=0)  # (lat, lon)
     pstco = np.nanmean(gsma[pst_sel, :, :], axis=0)  # (lat, lon)

@@ -94,6 +94,7 @@ GIA correction:
 * Output:
     * twsa.nc (only first month)
 
+
 **OBP**
 
 * Input:
@@ -115,3 +116,10 @@ GIA correction:
 * Output:
     * gsm_eq_chile_2019.nc
     * prebox_smooth9_smooth9.nc
+
+**Land ocean masks**
+
+test files:
+
+* ice_mask_misfit.nc
+* Land_Ocean_mask_fraction_05deg_based_on_ESA_150m_land_ocean_mask.nc

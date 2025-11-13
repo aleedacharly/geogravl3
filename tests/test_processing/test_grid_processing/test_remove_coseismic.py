@@ -11,7 +11,7 @@ from geogravl3.utils.utils import create_test_logger
 from tests import path_testdata, path_resources
 from geogravl3.datamodels.grids import Grid3DObject
 from geogravl3.processing.grid_processing.remove_coseismic import first_of_next_month, last_of_month, smooth9, \
-    smooth, in_lon_box, box_mask, remove_coseismic_signal, get_eq_filenames  # , remove_coseismic_signal
+    smooth, in_lon_box, box_mask, remove_coseismic_signal, get_eq_filenames
 from geogravl3.io.readers import read_nc
 
 
@@ -50,7 +50,7 @@ class TestRemoveCoseismicSignal:
 
     def test_remove_coseismic_signal(self):
         """Test the `remove_coseismic_signal` function."""
-        out = remove_coseismic_signal(self.ref_in, self.ref_eq)
+        out = remove_coseismic_signal(self.logger, self.ref_in, self.ref_eq)
         assert out.dates.all() == self.ref_out.dates.all()
         assert out.grid.shape == self.ref_out.grid.shape
         assert out.grid.dtype == self.ref_out.grid.dtype

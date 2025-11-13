@@ -10,14 +10,66 @@ import os
 import re
 from dataclasses import dataclass
 from logging import Logger
-from typing import Union, Tuple, List, Any
+from typing import Union, Tuple, List, Any, Dict
 import numpy as np
 import json
 from pathlib import Path
 from netCDF4 import Dataset
+import pandas as pd
 
 from ..datamodels.grids import Grid2DObject
 from ..datamodels.shc import SHObject
+
+
+def read_input_folder(logger: Logger, file_list: Union[list[str], str], max_degree: int = None) \
+        -> Tuple[List, Dict[dt.datetime, str]]:
+    """
+    Read all data in the input folder depending on if gfc or sinex files.
+
+    Parameters
+    ----------
+    logger (Logger): logger object to log the error messages
+    file_list (Union[list of str, str])
+        List of filenames or a string representing the folder name. If a folder is provided,
+        all files in the folder will be read.
+    max_degree: maximum degree and order to be read
+
+    Returns
+    -------
+    sh_objects (list): Read data in SHObjects
+    dict_date_filename (dict): Only needed for sinex files linking the date to the file name for later repeated reading
+    """
+    from ..processing.shc_processing.vdk_filter_functions import _build_CS_matrices
+
+    if isinstance(file_list, str):
+        # Treat as folder
+        file_list = [os.path.join(file_list, f) for f in sorted(os.listdir(file_list))
+                     if f.endswith(".gfc") or f.endswith('snx')]
+    if file_list[0].endswith(".gfc"):
+        logger.info('Reading .gfc files.')
+        if max_degree is not None:
+            sh_objects = read_folder_gfc(logger=logger, file_list=file_list, max_degree=max_degree)
+        else:
+            sh_objects = read_folder_gfc(logger=logger, file_list=file_list)
+        dict_date_filename = {}
+    elif file_list[0].endswith(".snx"):
+        logger.info('Reading .snx files.')
+        sections = parse_sinex_sections(file_list[0])
+        keys_to_keep = ['nou', 'estimate', 'total_lines', 'date', 'max_degree']
+        sections_subset = {k: sections[k] for k in keys_to_keep if k in sections}
+        sh_objects = []
+        dict_date_filename = {}
+        for filepath in file_list:
+            if filepath.endswith(".snx"):
+                data = read_sinex_data(logger=logger, path=filepath, sections=sections_subset)
+                cnm, snm = _build_CS_matrices(df=data['estimate'], n_max=data['max_degree'])
+                sh_objects.append(SHObject(date=data['date'], cnm=cnm, snm=snm))
+                dict_date_filename[data['date']] = filepath
+    else:
+        message = 'Neither .gfc nor .snx files found the be read.'
+        logger.error(message)
+        raise ValueError(message)
+    return sh_objects, dict_date_filename
 
 
 def read_folder_gfc(logger: Logger, file_list: Union[list[str], str], max_degree: int = 96) -> list[SHObject]:
@@ -39,8 +91,6 @@ def read_folder_gfc(logger: Logger, file_list: Union[list[str], str], max_degree
     sh_objects: list[SHObject]
         A list of SHObject instances, one for each file. Uses the lowest max_degree found across all files.
     """
-    logger.info("Reading gfc files from folder")
-
     sh_objects = []
 
     if isinstance(file_list, str):
@@ -59,12 +109,12 @@ def read_folder_gfc(logger: Logger, file_list: Union[list[str], str], max_degree
                         max_degree_line = line.split()
                         max_from_file = int(max_degree_line[1])
                     if "end_of head" in line:
-                        break   # pragma: no cover
+                        break  # pragma: no cover
                 min_max_degree = min(min_max_degree, int(max_from_file))
 
     # Notify user if min_max_degree differs from initial max_degree
     if min_max_degree < max_degree:
-        logger.warning(   # pragma: no cover
+        logger.warning(  # pragma: no cover
             f"Warning: The minimum max_degree found across all files ({min_max_degree}) is lower "
             f"than the specified max_degree ({max_degree}). Using {min_max_degree}."
         )
@@ -79,13 +129,13 @@ def read_folder_gfc(logger: Logger, file_list: Union[list[str], str], max_degree
         if filepath.endswith(".gfc"):
             try:
                 sh_objects.append(read_gfc(file_name=filepath, max_degree=min_max_degree))
-            except (IndexError, ValueError) as e:   # pragma: no cover
-                logger.error(f"Error reading file {filepath}: {e}")    # pragma: no cover
+            except (IndexError, ValueError) as e:  # pragma: no cover
+                logger.error(f"Error reading file {filepath}: {e}")  # pragma: no cover
 
     return sh_objects
 
 
-def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
+def read_gfc(file_name: str, max_degree: int = None) -> SHObject:
     """
     Read single gfc file.
 
@@ -105,10 +155,18 @@ def read_gfc(file_name: str, max_degree: int = 96) -> SHObject:
         data_line_index = 0
         for i, line in enumerate(lines):
             if "time_period" in line:  # this only handles gfc files of the SDS and COST-G
-                date_line = re.findall(r"\d{8}", line)
-                date_start = dt.datetime.strptime(date_line[0], "%Y%m%d")
-                date_end = dt.datetime.strptime(date_line[1], "%Y%m%d")
-                date = date_start + (date_end - date_start) / 2
+                if "time_period_of_data" in line:
+                    date_line = re.findall(r"\d{8}", line)
+                    date_start = dt.datetime.strptime(date_line[0], "%Y%m%d")
+                    date_end = dt.datetime.strptime(date_line[1], "%Y%m%d")
+                    date = date_start + (date_end - date_start) / 2
+                else:
+                    match = re.search(r'(\d{7})-(\d{7})', line)
+                    start_str, end_str = match.groups()
+                    start_date = dt.datetime.strptime(start_str, "%Y%j")
+                    end_date = dt.datetime.strptime(end_str, "%Y%j")
+                    date = start_date + (end_date - start_date) / 2
+
             if "max_degree" in line:
                 max_degree_line = line.split()
                 max_degree_file = int(max_degree_line[1])
@@ -281,7 +339,7 @@ def read_load_love_numbers(file_name: str) -> dict:
     """
     degree = []
     h = []
-    var_l = []    # noqa
+    var_l = []  # noqa
     k = []
     with open(file_name) as f:
         lines = f.readlines()
@@ -361,7 +419,7 @@ def read_shnc_coeff_2_SHObject(logger: Logger, filename: str, variable_name: str
                                  time_values=data_nc['time']['value'],
                                  time_attributes=data_nc['time']['attributes'])
     if not isinstance(time, (list, np.ndarray)):
-        time = [time]   # pragma: no cover
+        time = [time]  # pragma: no cover
     max_degree = np.max(data_nc['Degree']['value'])
 
     list_SHObjects = []
@@ -580,3 +638,182 @@ def read_ice_basins_from_kernel(file_path: str) -> dict[int, dict[str, np.ndarra
         basin_dict[basin_num] = {"mask": mask, "area": area}
 
     return basin_dict
+
+
+def parse_sinex_sections(path):
+    """
+    Parse SINEX file and identifies line indices of important sections.
+
+    Args:
+        path (str): Path to the SINEX file.
+
+    Returns:
+        dict: Dictionary of section names and their starting line numbers.
+    """
+    section_lines = {}
+    with open(path, "r") as fi:
+        for i, line in enumerate(fi):
+            if "NUMBER OF UNKNOWNS" in line:
+                section_lines['nou'] = int(float(line.strip().split()[-1]))
+            if "+SOLUTION/APRIORI" in line:
+                section_lines['apriori'] = i
+            if "+SOLUTION/ESTIMATE" in line:
+                section_lines['estimate'] = i
+            if "+SOLUTION/NORMAL_EQUATION_VECTOR" in line:
+                section_lines['neq_vector'] = i
+            if "+SOLUTION/NORMAL_EQUATION_MATRIX" in line:
+                section_lines['neq_matrix'] = i
+        section_lines['total_lines'] = i + 1
+    return section_lines
+
+
+def read_sinex_data(logger: Logger, path: str, sections: dict):
+    """
+    Read relevant sections of a SINEX file into DataFrames.
+
+    Args:
+        path (str): Path to the SINEX file.
+        sections (dict): Dictionary of section line indices. Mandatory keys: nou, total_lines
+
+    Returns:
+        data: dict containing DataFrames for all sections in sections
+        (possible apriori, estimate, NEQM, mandatory nou=number of unknowns).
+    """
+    # Output dict
+    data = {}
+    # Read header
+    header = read_sinex_header(path)
+    try:
+        line_dates = header['FILE/COMMENT']['time_period']
+        start_str, end_str = line_dates.split('-')
+        # Parse using year + day of year format
+        start_date = dt.datetime.strptime(start_str, "%Y%j")
+        end_date = dt.datetime.strptime(end_str, "%Y%j")
+        date = start_date + (end_date - start_date) / 2
+        data['date'] = date
+    except ValueError:
+        message = f'Sinex file {path} does not contain the date in the header.'
+        logger.error(message)
+        raise ValueError(message)
+
+    try:
+        data['max_degree'] = int(header['FILE/COMMENT']['max_degree'])
+    except ValueError:
+        message = f'Sinex file {path} does not contain the max Degree in the header.'
+        logger.error(message)
+        raise ValueError(message)
+
+    nou = sections['nou']
+
+    for section in sections:
+        if section == 'neq_matrix':
+            indices_to_skip = np.concatenate((
+                np.arange(0, sections['neq_matrix'] + 2),
+                [sections['total_lines'] - 3, sections['total_lines'] - 2, sections['total_lines'] - 1]
+            ))
+            data[section] = pd.read_csv(path,
+                                        header=None,
+                                        names=["PARA1", "PARA2", "PARA2+0", "PARA2+1", "PARA2+2"],
+                                        delim_whitespace=True,
+                                        skiprows=indices_to_skip)
+        elif section == 'nou':
+            data['nou'] = sections['nou']
+        elif section == 'total_lines':
+            continue
+        else:
+            data[section] = pd.read_csv(path,
+                                        header=None,
+                                        names=["index", "type", "degree", "pt", "order", "ref_epoch",
+                                               "unit", "C", "value", "weight"],
+                                        delim_whitespace=True,
+                                        skiprows=sections[section] + 2,
+                                        nrows=nou)
+
+    logger.info("Finished reading SINEX file")
+    return data
+
+
+def read_sinex_header(filepath):
+    """Read the Sinex File header."""
+    header_data = {}
+    current_section = None
+    collecting = False
+    buffer = []
+
+    with open(filepath, 'r', encoding='utf-8') as f:
+        for line in f:
+            line = line.rstrip('\n')
+
+            # detect SINEX version line
+            if line.startswith('%=SNX'):
+                header_data['SNX_HEADER'] = line
+                continue
+
+            if line.startswith('+SOLUTION/ESTIMATE'):
+                break
+
+            # start of a section
+            if line.startswith('+'):
+                current_section = line[1:].strip()  # remove '+'
+                collecting = True
+                buffer = []
+                continue
+
+            # end of a section
+            if line.startswith('-') and current_section:
+                section_name = current_section
+                header_data[section_name] = parse_sinex_header_section(section_name, buffer)
+                current_section = None
+                collecting = False
+                continue
+
+            # collect lines in section
+            if collecting:
+                # skip comment/header lines starting with '*'
+                if not line.startswith('*'):
+                    buffer.append(line.strip())
+
+    return header_data
+
+
+def parse_sinex_header_section(name, lines):
+    """Parse key-value pairs or free-text sections."""
+    section_data = {}
+
+    # For FILE/REFERENCE → parse as key–value pairs
+    if name == 'FILE/REFERENCE':
+        for line in lines:
+            # Expect "KEY   VALUE"
+            parts = re.split(r'\s{2,}', line.strip(), maxsplit=1)
+            if len(parts) == 2:
+                key, val = parts
+                section_data[key.strip()] = val.strip()
+
+    # For FILE/COMMENT → store as text and key-values
+    elif name == 'FILE/COMMENT':
+        key_val_pattern = re.compile(r'(\w+)\s+(.+)')
+        for line in lines:
+            match = key_val_pattern.match(line)
+            if match:
+                section_data[match.group(1)] = match.group(2)
+            else:
+                section_data.setdefault('comments', []).append(line)
+        if 'comments' in section_data:
+            section_data['comments'] = '\n'.join(section_data['comments'])
+
+    # For SOLUTION/STATISTICS → parse numeric values
+    elif name == 'SOLUTION/STATISTICS':
+        for line in lines:
+            parts = re.split(r'\s{2,}', line.strip(), maxsplit=1)
+            if len(parts) == 2:
+                key, val = parts
+                try:
+                    section_data[key.strip()] = float(val.strip())
+                except ValueError:
+                    section_data[key.strip()] = val.strip()
+
+    # Otherwise, just return as raw lines
+    else:
+        section_data['raw'] = lines
+
+    return section_data

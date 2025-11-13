@@ -104,6 +104,12 @@ class TestL3Processing:
         assert lo_mask_wo_ice.grid[90, 180] is np.False_  # ocean
         assert lo_mask_wo_ice.grid[175, 10] is np.False_  # Antarctica
 
+        file_icemask_wrong_coordinates = os.path.join(path_testdata, 'processing_testdata', 'ice_mask_misfit.nc')
+        lo_mask, lo_mask_wo_ice = l3.prepare_land_ocean_masks(logger=self.logger,
+                                                              file_land_ocean_mask=file_name_lo_mask,
+                                                              file_ice_mask=file_icemask_wrong_coordinates)
+        assert np.allclose(lo_mask_wo_ice.lon, np.arange(0.5, 360, 1))
+
     def test_tws_processing(self):
         input_data = rd.read_nc(os.path.join(path_testdata, "processing_testdata",
                                              "gsm_ddk3_gia_spherical_fulltimeseries.nc"))
@@ -125,6 +131,16 @@ class TestL3Processing:
         reference_data = rd.read_nc(os.path.join(path_testdata, "processing_testdata", "twsa.nc"))
         tws_ref = reference_data['tws']['value']
         np.testing.assert_allclose(tws.grid[0, :, :], tws_ref[0, :, :], equal_nan=True)
+
+        lo_file_incorrect = os.path.join(path_testdata, "processing_testdata",
+                                         "Land_Ocean_mask_fraction_05deg_based_on_ESA_150m_land_ocean_mask.nc")
+
+        with pytest.raises(ValueError):
+            l3.tws_processing(logger=self.logger,
+                              input_ewh_grid=input_grid,
+                              file_land_ocean_mask=lo_file_incorrect,
+                              list_earthquakes=list_earthquakes_filenames,
+                              domain='land')
 
     def test_obp_processing(self):
         input_data = rd.read_nc(os.path.join(path_testdata, "processing_testdata",
@@ -223,5 +239,33 @@ class TestL3Processing:
                                                       logger=self.logger)
 
         assert np.allclose(ref_output_nc['dm']['value'], output_ice.grid, equal_nan=True)
+        assert np.all(np.isnan(output_ice_std.grid[:, 6, 6]))
+        assert np.all(output_ice_std.grid[:, 16, 16] == output_ice_std.grid[0, 16, 16])
+
+        nmax = 20
+        input_shc = [SHObject(date=s.date,
+                              cnm=s.cnm[0: nmax + 1, 0: nmax + 1],
+                              snm=s.snm[0: nmax + 1, 0: nmax + 1])
+                     for s in input_shc]
+        output_ice, output_ice_std = l3.im_processing(shc=input_shc,
+                                                      file_name_sensitivity_kernel=filename_sens_kernel,
+                                                      love_numbers=load_love,
+                                                      logger=self.logger)
+        assert np.all(np.isnan(output_ice_std.grid[:, 6, 6]))
+
+        nmax_new = 150
+        nmax = input_shc[0].get_max_degree()
+        input_shc_new = []
+        for s in input_shc:
+            cnm = np.zeros((nmax_new + 1, nmax_new + 1))
+            snm = np.zeros((nmax_new + 1, nmax_new + 1))
+            cnm[0:nmax + 1, 0:nmax + 1] = s.cnm
+            snm[0:nmax + 1, 0:nmax + 1] = s.snm
+            input_shc_new.append(SHObject(date=s.date, cnm=cnm, snm=snm))
+        output_ice, output_ice_std = l3.im_processing(shc=input_shc_new,
+                                                      file_name_sensitivity_kernel=filename_sens_kernel,
+                                                      love_numbers=load_love,
+                                                      logger=self.logger)
+
         assert np.all(np.isnan(output_ice_std.grid[:, 6, 6]))
         assert np.all(output_ice_std.grid[:, 16, 16] == output_ice_std.grid[0, 16, 16])

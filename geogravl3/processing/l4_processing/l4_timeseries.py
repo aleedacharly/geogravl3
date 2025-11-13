@@ -4,11 +4,12 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 """Timeseries utilities: regional IO and aggregation functions."""
+from logging import Logger
 
 import numpy as np
-from shapely.geometry import Point
+from shapely.geometry import Point, shape
 from typing import Any, Union
-from geogravl3.datamodels.grids import Grid2DObject, Grid3DObject
+from geogravl3.datamodels.grids import Grid2DObject, Grid3DObject, Grid3DIceObject
 from geogravl3.processing.timeseries import (
     apply_harmonic_components_grid,
     FitConfig,
@@ -16,7 +17,7 @@ from geogravl3.processing.timeseries import (
 )
 
 
-def compute_latitudinal_mean_timeseries(
+def compute_regional_timeseries(
     grid: Grid3DObject,
     regions: list[dict[str, Any]],
     precomputed_masks: dict[str, np.ndarray] | None = None,
@@ -74,7 +75,7 @@ def compute_latitudinal_mean_timeseries(
     return results
 
 
-def compute_tws_obp_std(
+def compute_regional_timeseries_std(
     grid: Grid3DObject,
     regions: list[dict[str, Any]],
     precomputed_masks: dict[str, np.ndarray] | None = None,
@@ -134,8 +135,8 @@ def compute_tws_obp_std(
     return results
 
 
-def compute_area_weighted_mean_ice_timeseries(
-    grid: Grid3DObject,
+def compute_regional_ice_timeseries(
+    grid: Grid3DIceObject,
     basin_dict: dict[int, dict[str, np.ndarray]],
 ) -> dict[int, np.ndarray]:
     """
@@ -143,14 +144,14 @@ def compute_area_weighted_mean_ice_timeseries(
 
     Parameters
     ----------
-    grid : Grid3DObject
+    grid : Grid3DIceObject
         3D ice grid object with:
         - grid (np.ndarray): data array (ntime × nlat × nlon)
         - dates (np.ndarray): corresponding time stamps
     basin_dict : dict[int, dict[str, np.ndarray]]
         Basin information returned by `read_ice_basins_from_kernel()`.
         Each entry must contain:
-        - "mask": boolean 2D array defining the basin area
+        - "mask": boolean 2D array defining the basins
         - "area": 2D array of cell areas.
     Returns
     -------
@@ -183,7 +184,8 @@ def compute_area_weighted_mean_ice_timeseries(
     return results
 
 
-def compute_time_dependent_std_ice(
+def compute_regional_ice_timeseries_std(
+    logger: Logger,
     grid: Grid3DObject,
     basin_dict: dict[int, dict[str, np.ndarray]],
 ) -> dict[int, np.ndarray]:
@@ -209,7 +211,7 @@ def compute_time_dependent_std_ice(
     """
     # 1. Remove deterministic components
     cfg = FitConfig(include_mean=True, trend=True, annual=True, semiannual=True, quadratic=True)
-    residual_dict = apply_harmonic_components_grid(grid, components=cfg)
+    residual_dict = apply_harmonic_components_grid(logger=logger, grid3d=grid, components=cfg)
     residual_grid = residual_dict["output"]
 
     # 2. Gaussian smoothing
@@ -266,7 +268,7 @@ def precompute_region_masks(
     region_masks = {}
 
     for region in regions:
-        geom = region["geometry"]
+        geom = shape(region["geometry"])
         name = region["name"]
 
         mask = np.zeros((nlat, nlon), dtype=bool)

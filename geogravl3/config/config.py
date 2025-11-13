@@ -12,7 +12,8 @@ from typing import Any, ClassVar, List, Optional
 import numpy as np
 from pydantic import BaseModel, Field, FieldValidationInfo, field_validator, model_validator
 
-from ..io.readers import read_mask, read_grid_definition, read_gfc, read_lowdegree_coefficients, read_folder_gfc
+from ..io.readers import read_mask, read_grid_definition, read_gfc, read_lowdegree_coefficients, \
+    read_input_folder
 from .json_config import load_json_configuration  # import here to avoid circular import
 from .xml_config import load_xml_configuration  # import here to avoid circular import
 
@@ -58,7 +59,8 @@ class DefaultSettings(BaseModel, extra="forbid"):
         if os.path.isdir(v):
             # check files in the directory
             gfc_files = [file for file in os.listdir(v) if file.endswith(".gfc")]
-            if not gfc_files:
+            snx_files = [file for file in os.listdir(v) if file.endswith(".snx")]
+            if not gfc_files and not snx_files:
                 raise ValueError("The directory does not contain valid data files.")
 
         return v
@@ -197,6 +199,20 @@ class OptionalSettings(BaseModel, extra="forbid"):
         title="Logging level.",
         description="Logging level, it should be one of: DEBUG, INFO, WARN, or ERROR.",
         default="INFO",
+    )
+
+    region_land_geojson: Optional[str] = Field(
+        title='Path to geojson file with land regions for mean timeseries.',
+        description='Has to be set if mean time series should be computed. If omited or set to None, no mean '
+                    'time series over land are computed.',
+        default=None,
+    )
+
+    region_ocean_geojson: Optional[str] = Field(
+        title='Path to geojson file with ocean regions for mean timeseries.',
+        description='Has to be set if mean time series should be computed. If omitted or set to None, no mean '
+                    'time series over land are computed.',
+        default=None,
     )
 
     @field_validator("grid")
@@ -658,8 +674,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
                 if item != "all" and item not in allowed:
                     raise ValueError(f"Invalid domain value: '{item}'. Allowed values are 'all' or {allowed}.")
                 items.append(item)
-            if "all" in items and len(items) > 1:
-                return ["all"]
             return items
         else:
             raise ValueError("domain must be provided as a list of strings.")
@@ -967,6 +981,96 @@ class OptionalSettings(BaseModel, extra="forbid"):
             else:
                 return False
 
+    @field_validator("region_land_geojson", mode="before")
+    def validate_region_land_geojson(cls, value: Any) -> str:
+        """
+        Validate the `region_land_geojson` field to ensure it meets required criteria.
+
+        Args:
+            value (Any): The input value to be validated, expected to be a file path string.
+
+        Returns:
+            str: The validated and cleaned file path.
+
+        """
+        # If the value is the string "None", convert it to a Python None.
+        if value is None:
+            return None
+
+        # Normalize the input.
+        normalized = value.strip().lower()
+        if normalized == "none":
+            # Return actual None if the input is "None"
+            return None
+
+        # Ensure the value is a string.
+        if not isinstance(value, str):
+            raise ValueError("region_land_geojson must be a string representing the file path or None.")
+
+        # Trim any extra whitespace.
+        value = value.strip()
+        if not value:
+            raise ValueError("region_land_geojson cannot be an empty string.")
+
+        # Check that the file path ends with '.nc'
+        if not value.endswith(".geojson"):
+            raise ValueError("region_land_geojson must point to a file with a '.geojson' extension.")
+
+        if not os.path.isabs(value) and value.startswith("resources"):
+            value = os.path.abspath(os.path.join(path_resources, '..', value))
+
+        # Optionally, check if the file exists.
+        path = Path(value)
+        if not path.exists():
+            raise ValueError(f"region_land_geojson file does not exist at the provided path: {value}")
+
+        return value
+
+    @field_validator("region_ocean_geojson", mode="before")
+    def validate_region_ocean_geojson(cls, value: Any) -> str:
+        """
+        Validate the `region_ocean_geojson` field to ensure it meets required criteria.
+
+        Args:
+            value (Any): The input value to be validated, expected to be a file path string.
+
+        Returns:
+            str: The validated and cleaned file path.
+
+        """
+        # If the value is the string "None", convert it to a Python None.
+        if value is None:
+            return None
+
+        # Normalize the input.
+        normalized = value.strip().lower()
+        if normalized == "none":
+            # Return actual None if the input is "None"
+            return None
+
+        # Ensure the value is a string.
+        if not isinstance(value, str):
+            raise ValueError("region_ocean_geojson must be a string representing the file path or None.")
+
+        # Trim any extra whitespace.
+        value = value.strip()
+        if not value:
+            raise ValueError("region_ocean_geojson cannot be an empty string.")
+
+        # Check that the file path ends with '.nc'
+        if not value.endswith(".geojson"):
+            raise ValueError("region_ocean_geojson must point to a file with a '.geojson' extension.")
+
+        if not os.path.isabs(value) and value.startswith("resources"):
+            value = os.path.abspath(os.path.join(path_resources, '..', value))
+
+        # Optionally, check if the file exists.
+        path = Path(value)
+        if not path.exists():
+            raise ValueError(f"region_ocean_geojson file does not exist at the provided path: {value}")
+
+        return value
+
 
 class Config(BaseModel):
     """Template for the configuration file."""
@@ -1106,7 +1210,7 @@ class Config(BaseModel):
             inputfolder = v.default_settings.input_folder
             from ..utils.utils import create_test_logger
             test_logger = create_test_logger()
-            shc_input = read_folder_gfc(logger=test_logger, file_list=inputfolder)
+            shc_input, _ = read_input_folder(logger=test_logger, file_list=inputfolder)
             dates_shc = np.array([s.date for s in shc_input])
 
             if (dates_shc[0] < (dates[0] - dt.timedelta(days=5))
@@ -1116,6 +1220,34 @@ class Config(BaseModel):
                                  f"Or last time step of the input data {dates_shc[-1]} is after the last time step "
                                  f" in the low degree harmonics file with {dates[-1]}. Considering a date mismatch "
                                  f"of up to five days.")
+
+        return v
+
+    @model_validator(mode="after")
+    def check_sinex_vdk(cls, v):
+        """
+        Check if sinex files are provided with input if VDK filter is chosen.
+
+        Parameters
+        ----------
+            v: Input configuration containing optional settings, including 'filter' set to vdk.
+
+        Returns:
+        ---------
+            The validated configuration.
+
+        Raises:
+        ----------
+            ValueError: If 'filter'=vdk is set but no sinex files provided in input folder.
+        """
+        if v.optional_settings.filter is not None:
+
+            if any([re.compile(r"^VDK[1-8]$").fullmatch(item) for item in v.optional_settings.filter]):
+
+                snx_files = [file for file in os.listdir(v.default_settings.input_folder)
+                             if file.endswith(".snx")]
+                if not snx_files:
+                    raise ValueError("VDK Filter has been set but no SINEX file is provided in the input folder")
 
         return v
 

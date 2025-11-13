@@ -253,7 +253,7 @@ def write_obp_nc(
         )
 
 
-def write_ice_nc(filename: str, dm: Grid3DIceObject, area: np.ndarray) -> None:
+def write_ice_nc(filename: str, dm: Grid3DIceObject, std_dm: Grid3DIceObject) -> None:
     """
     Write Gridded GIS Mass Changes (Ice) NetCDF file.
 
@@ -263,17 +263,10 @@ def write_ice_nc(filename: str, dm: Grid3DIceObject, area: np.ndarray) -> None:
         Path to output NetCDF file.
     dm : Grid3DIceObject
         Grid3DIceObject containing change in ice mass, coordinates, and projection info.
-    area : np.ndarray
-        Grid cell area on the ellipsoid, shape (y, x).
+    std_dm : Grid3DIceObject
+        Grid3DIceObject containing std of change in ice mass, coordinates, and projection info.
 
-    Raises
-    ------
-    ValueError
-        If area shape does not match spatial dimensions of dm.grid.
     """
-    if dm.grid.shape[1:] != area.shape:
-        raise ValueError("area must match the spatial shape (y, x) of dm.grid")
-
     time_days = dates_to_days_since_ref(dm.dates)
 
     with Dataset(filename, "w", format="NETCDF4") as nc:
@@ -326,10 +319,15 @@ def write_ice_nc(filename: str, dm: Grid3DIceObject, area: np.ndarray) -> None:
         dm_var.long_name = "change in ice mass"
         dm_var.units = "kg/m^2"
 
-        area_var = nc.createVariable("area", "f8", ("y", "x"))
-        area_var[:] = area
+        area_var = nc.createVariable("area", "f8", ("time", "y", "x"), fill_value=-9e33)
+        area_var[:] = dm.area
         area_var.long_name = "grid cell area on the ellipsoid"
         area_var.units = "m^2"
+
+        std_dm_var = nc.createVariable("std_dm", "f8", ("time", "y", "x"), fill_value=-9e33)
+        std_dm_var[:] = std_dm.grid
+        std_dm_var.long_name = "change in ice mass"
+        std_dm_var.units = "kg/m^2"
 
         # ----------------
         # CRS (from dm.projection dict)

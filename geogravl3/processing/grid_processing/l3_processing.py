@@ -13,7 +13,7 @@ from .remove_coseismic import remove_coseismic_signal
 from ...processing.timeseries import apply_harmonic_components_grid, FitConfig, gaussian_filter_grid
 from ...datamodels.grids import Grid2DObject, Grid3DObject, Grid3DIceObject
 from ...utils.utils import get_constant
-from ...utils.grid_utils import land_ocean_mask_buffer
+from ...utils.grid_utils import land_ocean_mask_buffer, standardize_lat_lon_grid
 from ...io.readers import read_mask, read_nc
 from ...datamodels.shc import SHObject
 
@@ -22,7 +22,7 @@ def prepare_land_ocean_masks(logger: Logger,
                              file_land_ocean_mask: str,
                              file_ice_mask: Optional[str] = None
                              ) \
-                             -> Union[Grid2DObject, Tuple[Grid2DObject, Grid2DObject]]:
+        -> Union[Grid2DObject, Tuple[Grid2DObject, Grid2DObject]]:
     """
     Prepare land-ocean (and ice) mask.
 
@@ -49,10 +49,27 @@ def prepare_land_ocean_masks(logger: Logger,
             no_ice_mask = Grid2DObject(land_ocean_mask.grid ^ ice_mask.grid, land_ocean_mask.lon, land_ocean_mask.lat)
             return land_ocean_mask, no_ice_mask
         else:
-            # Comment to do: Once the grid conversion is ready, this could be tried first
-            logger.warning(f"WARNING: {file_land_ocean_mask} and {file_ice_mask} do not have the same dimensions!"
-                           f" {file_ice_mask} is ignored")
-            return land_ocean_mask
+            if land_ocean_mask.shape == ice_mask.shape:
+                land_ocean_mask = standardize_lat_lon_grid(logger=logger,
+                                                           longitudes=land_ocean_mask.lon,
+                                                           latitudes=land_ocean_mask.lat,
+                                                           grid=land_ocean_mask,
+                                                           target_lat_order='descending',
+                                                           target_lon_format="[0, 360]")
+
+                ice_mask = standardize_lat_lon_grid(logger=logger,
+                                                    longitudes=ice_mask.lon,
+                                                    latitudes=ice_mask.lat,
+                                                    grid=ice_mask,
+                                                    target_lat_order='descending',
+                                                    target_lon_format="[0, 360]")
+                no_ice_mask = Grid2DObject(land_ocean_mask.grid ^ ice_mask.grid, land_ocean_mask.lon,
+                                           land_ocean_mask.lat)
+                return land_ocean_mask, no_ice_mask
+            else:
+                logger.warning(f"WARNING: {file_land_ocean_mask} and {file_ice_mask} do not have the same dimensions!"
+                               f" {file_ice_mask} is ignored")
+                return land_ocean_mask, land_ocean_mask
     else:
         return land_ocean_mask
 
@@ -101,11 +118,40 @@ def tws_processing(logger: Logger,
                                                  buffer=1000)
         open_ocean_mask.grid = ~open_ocean_mask.grid
 
+    if not lo_mask.same_coords(input_ewh_grid) and lo_mask.shape == input_ewh_grid.shape[1::]:
+        if np.min(input_ewh_grid.lon) < 0:
+            target_lon = '[-180, 180]'
+        else:
+            target_lon = '[0, 360]'
+        if input_ewh_grid.lat[0] > input_ewh_grid.lat[-1]:
+            target_lat = 'descending'
+        else:
+            target_lat = 'ascending'
+
+        open_ocean_mask = standardize_lat_lon_grid(logger=logger,
+                                                   longitudes=open_ocean_mask.lon,
+                                                   latitudes=open_ocean_mask.lat,
+                                                   grid=open_ocean_mask,
+                                                   target_lat_order=target_lat,
+                                                   target_lon_format=target_lon)
+        lo_mask = standardize_lat_lon_grid(logger=logger,
+                                           longitudes=lo_mask.lon,
+                                           latitudes=lo_mask.lat,
+                                           grid=lo_mask,
+                                           target_lat_order=target_lat,
+                                           target_lon_format=target_lon)
+    elif not lo_mask.same_coords(input_ewh_grid):
+        message = (f'Size of the land ocean mask with {lo_mask.shape} does not fit the size of the '
+                   f'data grid with {input_ewh_grid.shape[1::]}')
+        logger.error(message)
+        raise ValueError(message)
+
     # Removal of earthquakes
     ewh_eq_grid = input_ewh_grid.copy()
     for eq_file in list_earthquakes:
-        ewh_eq_grid = remove_coseismic_signal(ewh_eq_grid.copy(),
-                                              eq_file)
+        ewh_eq_grid = remove_coseismic_signal(logger=logger,
+                                              grid=ewh_eq_grid.copy(),
+                                              eqfile=eq_file)
 
     # estimate uncertainty in the form of ocean std
     masked_ewh_ocean = np.where(open_ocean_mask.grid, input_ewh_grid.grid, np.nan)
@@ -188,6 +234,27 @@ def obp_processing(logger: Logger,
 
     # read land_ocean_mask
     lo_mask = prepare_land_ocean_masks(logger=logger, file_land_ocean_mask=file_land_ocean_mask)
+    if not lo_mask.same_coords(input_ewh_grid) and lo_mask.shape == input_ewh_grid.shape[1::]:
+        if np.min(input_ewh_grid.lon) < 0:
+            target_lon = '[-180, 180]'
+        else:
+            target_lon = '[0, 360]'
+        if input_ewh_grid.lat[0] > input_ewh_grid.lat[-1]:
+            target_lat = 'descending'
+        else:
+            target_lat = 'ascending'
+
+        lo_mask = standardize_lat_lon_grid(logger=logger,
+                                           longitudes=lo_mask.lon,
+                                           latitudes=lo_mask.lat,
+                                           grid=lo_mask,
+                                           target_lat_order=target_lat,
+                                           target_lon_format=target_lon)
+    elif not lo_mask.same_coords(input_ewh_grid):
+        message = (f'Size of the land ocean mask with {lo_mask.shape} does not fit the size of the '
+                   f'data grid with {input_ewh_grid.shape[1::]}')
+        logger.error(message)
+        raise ValueError(message)
 
     # factor m -> hPa
     water_density = get_constant('water_density')
@@ -221,8 +288,9 @@ def obp_processing(logger: Logger,
 
     # Earthquakes
     for eq_file in list_earthquakes:
-        residual_obp_grid = remove_coseismic_signal(residual_obp_grid.copy(),
-                                                    eq_file)
+        residual_obp_grid = remove_coseismic_signal(logger=logger,
+                                                    grid=residual_obp_grid.copy(),
+                                                    eqfile=eq_file)
 
     # estimate uncertainty for residual circulation in the form of ocean std
     cfg = FitConfig(include_mean=False, trend=True, annual=True, semiannual=True)
@@ -268,10 +336,10 @@ def im_processing(logger: Logger,
     sens_kernel = sensitivity_kernel_nc['Eta']['value']
 
     # Check for max degrees of coefficients and sensitivity kernel
-    n_max_sens_kernel = np.sqrt(sens_kernel.shape[0]) - 1
+    n_max_sens_kernel = int(np.sqrt(sens_kernel.shape[0]) - 1)
     n_max = shc[0].get_max_degree()
     if n_max < n_max_sens_kernel:  # Reduce max degree of sensitivity kernels
-        sens_kernel = sens_kernel[sensitivity_kernel_nc['degrees'] <= n_max, :]
+        sens_kernel = sens_kernel[sensitivity_kernel_nc['degrees']['value'] <= n_max, :]
     elif n_max > n_max_sens_kernel:
         logger.warning(""f'WARNING: maximum degree of data {n_max} is larger than maximum degree {n_max_sens_kernel} '
                        f'of sensitivity kernels! Reduced to  {n_max_sens_kernel}')
@@ -324,7 +392,8 @@ def im_processing(logger: Logger,
                                          lat=im_grid_object.lat,
                                          x=im_grid_object.x,
                                          y=im_grid_object.y,
-                                         projection=im_grid_object.projection
+                                         projection=im_grid_object.projection,
+                                         area=im_grid_object.area
                                          )
     return im_grid_object, im_std_grid_object
 
@@ -428,13 +497,19 @@ def reformat_im_grid(im: np.ndarray,
     Grid3DIceObject
     """
     im_grid = np.zeros((im.shape[1], len(y), len(x))) * np.nan
-
     grid_numbers = np.unique(mask_grid_number[mask_grid_number > 0])
     for num in grid_numbers:
         id_grid = np.nonzero(mask_grid_number == num)
         im_gridcell = im[num - 1, :] / area[id_grid[0], id_grid[1]]
         im_grid[:, id_grid[0], id_grid[1]] = im_gridcell[:, None]
 
-    im_grid_output = Grid3DIceObject(im_grid, dates, x, y, lat, lon, projection)
+    im_grid_output = Grid3DIceObject(grid=im_grid,
+                                     dates=dates,
+                                     x=x,
+                                     y=y,
+                                     lat=lat,
+                                     lon=lon,
+                                     projection=projection,
+                                     area=area)
 
     return im_grid_output
