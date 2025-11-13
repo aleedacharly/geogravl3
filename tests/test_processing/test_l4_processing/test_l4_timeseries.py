@@ -8,11 +8,12 @@ from datetime import date
 from geogravl3.io.writers import save_timeseries_to_csv
 from shapely.geometry import Polygon
 from geogravl3.processing.l4_processing.l4_timeseries import (
-    compute_latitudinal_mean_timeseries,
-    compute_tws_obp_std,
-    compute_area_weighted_mean_ice_timeseries,
-    compute_time_dependent_std_ice
+    compute_regional_timeseries,
+    compute_regional_timeseries_std,
+    compute_regional_ice_timeseries,
+    compute_regional_ice_timeseries_std
 )
+from geogravl3.utils.utils import create_test_logger
 
 
 class DummyGrid3D:
@@ -46,7 +47,7 @@ def test_compute_latitudinal_mean_timeseries_square_region():
         }
     ]
 
-    result = compute_latitudinal_mean_timeseries(grid, regions)
+    result = compute_regional_timeseries(grid, regions)
     assert "square" in result
     ts = result["square"]
     assert np.allclose(ts, [2.5, 3.5], atol=1e-4)
@@ -62,7 +63,7 @@ def test_compute_latitudinal_mean_timeseries_empty_region():
             ]),
         }
     ]
-    result = compute_latitudinal_mean_timeseries(grid, regions)
+    result = compute_regional_timeseries(grid, regions)
     assert np.isnan(result["outside"]).all()
 
 
@@ -95,7 +96,7 @@ def test_compute_tws_obp_std_basic():
             ]),
         }
     ]
-    result = compute_tws_obp_std(grid, regions)
+    result = compute_regional_timeseries_std(grid, regions)
     assert "square" in result
     ts = result["square"]
     assert ts.shape == (2,)
@@ -112,7 +113,7 @@ def test_compute_tws_obp_std_empty_region():
             ]),
         }
     ]
-    result = compute_tws_obp_std(grid, regions)
+    result = compute_regional_timeseries_std(grid, regions)
     assert np.isnan(result["outside"]).all()
 
 
@@ -158,7 +159,7 @@ def test_compute_area_weighted_mean_ice_timeseries_basic():
         2: {"mask": np.array([[0, 0], [1, 1]], dtype=bool), "area": area},
     }
 
-    result = compute_area_weighted_mean_ice_timeseries(grid, basin_dict)
+    result = compute_regional_ice_timeseries(grid, basin_dict)
     assert 1 in result and 2 in result
     np.testing.assert_allclose(result[1], [1.5, 2.5])
     np.testing.assert_allclose(result[2], [3.5, 4.5])
@@ -169,8 +170,10 @@ def test_compute_time_dependent_std_ice(monkeypatch):
 
     class DummyGrid:
         def __init__(self):
-            self.grid = np.random.rand(3, 2, 2)
-            self.dates = np.array(["2000-01-01", "2000-02-01", "2000-03-01"])
+            self.grid = np.random.rand(15, 2, 2)
+            self.lon = np.arange(0, 2)
+            self.lat = np.arange(0, 2)
+            self.dates = np.array([date(y, 1, 16) for y in np.arange(2002, 2017)])
 
     dummy_grid = DummyGrid()
 
@@ -179,18 +182,18 @@ def test_compute_time_dependent_std_ice(monkeypatch):
     }
 
     # Mock apply_harmonic_components_grid and gaussian_filter_grid
-    def mock_apply(grid, components=None):
+    def mock_apply(grid, components=None, *args, **kwargs):
         return {"output": grid}  # return unchanged
 
-    def mock_gaussian(grid, sigma, cutdist):
+    def mock_gaussian(grid, sigma, cutdist, *args, **kwargs):
         return grid  # return unchanged
-    monkey_target = "geogravl3.processing.l4_processing.l4_timeseries.apply_harmonic_components_grid"
+    monkey_target = "geogravl3.processing.timeseries.apply_harmonic_components_grid"
     monkeypatch.setattr(monkey_target, mock_apply)
     monkey_target = "geogravl3.processing.l4_processing.l4_timeseries.gaussian_filter_grid"
     monkeypatch.setattr(monkey_target, mock_gaussian)
-
-    result = compute_time_dependent_std_ice(dummy_grid, basin_dict)
+    logger = create_test_logger()
+    result = compute_regional_ice_timeseries_std(logger=logger, grid=dummy_grid, basin_dict=basin_dict)
     assert 1 in result
     ts = result[1]
-    assert ts.shape == (3,)
+    assert ts.shape == (15,)
     assert np.all(ts >= 0)

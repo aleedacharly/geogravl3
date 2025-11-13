@@ -65,6 +65,15 @@ class TestConfig(unittest.TestCase):
         else:
             print("Successfully deleted the directory %s" % cls.output_data_path)
 
+    def test_inputfolder(self):
+        " Test if the validation of the input folder is correct"
+        config = deepcopy(self.configuration)
+        input_folder = os.path.join(path_testdata, "io_testdata/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered")
+        assert config['default_settings']["input_folder"] == input_folder
+        config['default_settings']["input_folder"] = os.path.join(path_testdata, "processing_testdata")
+        with pytest.raises(ValueError):
+            Config(**config)
+
     def test_grid(self):
         """
         Test the validation and default handling of the 'grid' field in the configuration settings.
@@ -274,21 +283,25 @@ class TestConfig(unittest.TestCase):
         assert instance.optional_settings.filter is None
 
         # Test valid values list
-        config['optional_settings']['filter'] = ["DDK2", "VDK7"]
+        config['optional_settings']['filter'] = ["DDK2"]
         instance = Config(**config)
-        assert instance.optional_settings.filter == ["DDK2", "VDK7"]
+        assert instance.optional_settings.filter == ["DDK2"]
 
         # Test all valid DDK and VDK values
         config['optional_settings']['filter'] = [
             "DDK1", "DDK2", "DDK3", "DDK4", "DDK5", "DDK6", "DDK7", "DDK8",
-            "VDK1", "VDK2", "VDK3", "VDK4", "VDK5", "VDK6", "VDK7", "VDK8"
         ]
         instance = Config(**config)
-        expected_ddk_vdk = [
-            "DDK1", "DDK2", "DDK3", "DDK4", "DDK5", "DDK6", "DDK7", "DDK8",
+        expected_ddk = [
+            "DDK1", "DDK2", "DDK3", "DDK4", "DDK5", "DDK6", "DDK7", "DDK8"
+        ]
+        assert instance.optional_settings.filter == expected_ddk
+
+        config['optional_settings']['filter'] = [
             "VDK1", "VDK2", "VDK3", "VDK4", "VDK5", "VDK6", "VDK7", "VDK8"
         ]
-        assert instance.optional_settings.filter == expected_ddk_vdk
+        with pytest.raises(ValueError, match="Value error, VDK Filter has been set but no SINEX file is "):
+            Config(**config)
 
         # Test GaussXXX
         config['optional_settings']['filter'] = ["Gauss15"]
@@ -296,9 +309,9 @@ class TestConfig(unittest.TestCase):
         assert instance.optional_settings.filter == ["Gauss15"]
 
         # Test combination of all filter types
-        config['optional_settings']['filter'] = ["Gauss142", "VDK5", "DDK8"]
+        config['optional_settings']['filter'] = ["Gauss142", "DDK8"]
         instance = Config(**config)
-        assert instance.optional_settings.filter == ["Gauss142", "VDK5", "DDK8"]
+        assert instance.optional_settings.filter == ["Gauss142", "DDK8"]
 
         # Empty List Check
         config['optional_settings']['filter'] = []
@@ -389,7 +402,7 @@ class TestConfig(unittest.TestCase):
         config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['earthquake'] == ["2004", "2010"]
+        assert config['optional_settings']['earthquake'] == ["2004", "2010", "2011"]
 
         # Test valid value
         config['optional_settings']['earthquake'] = ["2011"]
@@ -563,7 +576,7 @@ class TestConfig(unittest.TestCase):
         config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['domain'] == ["all"]
+        assert config['optional_settings']['domain'] == ["land", "ocean", "greenland"]
 
         # Test valid value
         config['optional_settings']['domain'] = ["greenland", "antarctica"]
@@ -804,6 +817,24 @@ class TestConfig(unittest.TestCase):
         with pytest.raises(ValueError):
             Config(**config)
 
+    def test_region_geojson(self):
+        """ Test the validation of the geojsons for mean time series"""
+        config = deepcopy(self.configuration)
+        assert (config['optional_settings']['region_land_geojson'] == os.path.join(path_resources, "regions",
+                                                                                   "river_basins.geojson"))
+        assert (config['optional_settings']['region_ocean_geojson'] == os.path.join(path_resources, "regions",
+                                                                                    "ocean_regions.geojson"))
+        config['optional_settings']['region_land_geojson'] = 'none'
+        config['optional_settings']['region_ocean_geojson'] = 'none'
+        instance = Config(**config)
+        assert instance.optional_settings.region_ocean_geojson is None
+        assert instance.optional_settings.region_land_geojson is None
+
+        config_minimum = deepcopy(self.configuration_minimum)
+
+        assert config_minimum['optional_settings']['region_land_geojson'] is None
+        assert config_minimum['optional_settings']['region_ocean_geojson'] is None
+
     def test_ice_kernel_dependency(self):
         """
         Tests the sensitivity kernel dependency of the configuration settings.
@@ -886,5 +917,11 @@ class TestConfig(unittest.TestCase):
         config['optional_settings']['lowdegree_coefficients'] = (
             os.path.join(self.test_folder,
                          "GRAVIS-2B_GFZOP_GRACE+SLR_LOW_DEGREES_0003_invalid.dat"))
+        with pytest.raises(ValueError):
+            Config(**config)
+
+    def test_dependency_inputfiletype_vdkfilter(self):
+        config = deepcopy(self.configuration)
+        config['optional_settings']['filter'] = ["VDK3"]
         with pytest.raises(ValueError):
             Config(**config)

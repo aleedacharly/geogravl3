@@ -6,9 +6,10 @@ import os
 import numpy as np
 import pytest
 
+from geogravl3.datamodels.shc import SHObject
 from geogravl3.io.readers import read_mask, read_load_love_numbers, read_shnc_coeff_2_SHObject
 from geogravl3.processing.shc_processing.degree_1_terms import estimate_degree1_sh
-from .. import path_testdata, path_resources
+from tests import path_testdata, path_resources
 
 
 class TestEstimateDegree1SH:
@@ -35,7 +36,7 @@ class TestEstimateDegree1SH:
     def test_result_structure(self):
         """Test if `estimate_degree1_sh` returns a NumPy array and the expected values."""
 
-        result = estimate_degree1_sh(
+        list_shc, cs1 = estimate_degree1_sh(
             logger=self.logger,
             sh_objects=self.shc,
             lomask=self.lomask,
@@ -44,10 +45,12 @@ class TestEstimateDegree1SH:
             n_it=self.n_it,
             buf=200,
          )
-        assert isinstance(result, np.ndarray), "The result should be a NumPy array."
-        assert len(result) == 3
-        assert len(result[0]) == self.n_it
-        d1 = result[:, self.n_it-1]
+        assert isinstance(cs1, np.ndarray), "The cs1 should be a NumPy array."
+        assert len(cs1) == 3
+        assert isinstance(list_shc, list)
+        assert isinstance(list_shc[0], SHObject)
+        assert len(list_shc) == 1
+        d1 = cs1[:, 0]
         expected = np.array([[4.41350656e-11,  8.38946820e-11, -1.78037977e-10]])
         assert np.allclose(d1, expected, atol=10**-11)
 

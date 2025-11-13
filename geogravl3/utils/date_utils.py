@@ -126,7 +126,7 @@ def dates_to_days_since_ref(dates, ref: str = "2002-04-18") -> np.ndarray:
         Array of days since the reference date.
     """
     ref_date = dt.datetime.strptime(ref, "%Y-%m-%d").date()
-    return np.array([(d.date() if isinstance(d, dt.datetime) else d - ref_date).days
+    return np.array([(d.date() - ref_date if isinstance(d, dt.datetime) else d - ref_date).days
                      if isinstance(d, (dt.datetime, dt.date)) else None
                      for d in dates])
 

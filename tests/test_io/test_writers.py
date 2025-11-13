@@ -230,7 +230,7 @@ def test_write_ice_nc_valid(tmp_path: Path):
     """Test writing a valid ICE NetCDF file."""
     filename = tmp_path / "ice_valid.nc"
     dm = make_dummy_grid3dice()
-    area = np.random.rand(dm.ny, dm.nx)
+    area = make_dummy_grid3dice()
 
     write_ice_nc(str(filename), dm, area)
 
@@ -254,9 +254,9 @@ def test_write_ice_nc_area_shape_mismatch(tmp_path: Path):
     """Test that mismatched area shape raises ValueError."""
     filename = tmp_path / "ice_invalid.nc"
     dm = make_dummy_grid3dice(shape=(2, 3, 4))
-    area = np.random.rand(5, 5)  # wrong shape
+    area = make_dummy_grid3dice(shape=(2, 5, 4))  # wrong shape
 
-    with pytest.raises(ValueError, match="area must match"):
+    with pytest.raises(ValueError):
         write_ice_nc(str(filename), dm, area)
 
 

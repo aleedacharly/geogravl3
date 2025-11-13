@@ -325,7 +325,9 @@ class Grid3DIceObject():
                  y: np.ndarray,
                  lon: np.ndarray,
                  lat: np.ndarray,
-                 projection: dict) -> None:
+                 projection: dict,
+                 area: np.ndarray = None
+                 ) -> None:
         """
         Initialize an Grid3DIceObject instance with grid, coordinates (x, y, lon, lat), dates, and projection info.
 
@@ -336,6 +338,7 @@ class Grid3DIceObject():
             y (np.ndarray): A 1D array containing the y coordinates [n].
             lon (np.ndarray): A 2D array containing the longitude coordinates of the grid [n x m].
             lat (np.ndarray): A 2D array containing the latitude coordinates of the grid [n x m]
+            area (np.ndarray): A 2D array containing the area per grid cell[n x m], Optional
             projection (dict): Dictionary storing projection parameters
 
         Raises:
@@ -347,6 +350,7 @@ class Grid3DIceObject():
         self.y = y
         self.lon = lon
         self.lat = lat
+        self.area = area
         self.projection = projection
 
         # Validate x,y dimensions
@@ -354,6 +358,10 @@ class Grid3DIceObject():
             raise ValueError(
                 f"Grid shape {grid.shape} does not match "
                 f"y ({y.shape[0]}) and x ({x.shape[0]}) lengths"
+            )
+        if area is not None and area.shape != grid.shape[1::]:
+            raise ValueError(
+                f"Area shape {area.shape} and Grid shape {grid.shape} does not match "
             )
         if grid.shape[0] != dates.shape[0]:
             raise ValueError(

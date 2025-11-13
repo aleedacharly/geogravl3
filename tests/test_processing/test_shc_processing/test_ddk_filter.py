@@ -14,7 +14,7 @@ import datetime as dt
 from geogravl3.processing.shc_processing.ddk_filter import filt_ddk, _extract_block
 from geogravl3.io.readers import read_shnc_coeff_2_SHObject
 from geogravl3.datamodels.shc import SHObject
-from geogravl3.processing.shc_processing.run_filter import run_ddk_filter
+from geogravl3.processing.shc_processing.run_filter import run_ddk_filter, run_filter
 from geogravl3.utils.utils import create_test_logger
 from ... import path_testdata
 
@@ -212,3 +212,10 @@ class TestFiltDDK:
         assert np.allclose(output_shc[0].snm, output_ref_shc[0].snm)
         assert output_shc[0].cnm.shape == (max_deg_input + 1, max_deg_input + 1)
         assert output_shc[0].snm.shape == (max_deg_input + 1, max_deg_input + 1)
+
+    def test_run_filter_error(self):
+
+        test_shc = [SHObject(date=dt.date(2002, 4, 18), cnm=np.ones((15, 15)), snm=np.ones((15, 15)))]
+        filter_name = 'invalid'
+        with pytest.raises(ValueError):
+            run_filter(logger=self.logger, filter_name=filter_name, input_shc=test_shc, lmax=14)

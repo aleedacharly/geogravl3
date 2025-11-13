@@ -15,7 +15,7 @@ from geogravl3.datamodels.shc import SHObject
 import geogravl3.io.readers as rd
 from geogravl3.utils.utils import create_test_logger
 from .. import path_testdata, path_resources
-from geogravl3.io.readers import read_region_geojson, read_ice_basins_from_kernel
+from geogravl3.io.readers import read_ice_basins_from_kernel
 
 
 class TestReaders:
@@ -328,8 +328,8 @@ class TestReaders:
         assert sh_object.snm[10, 0] == 0
         assert sh_object.snm[5, 20] == 0
 
-        assert sh_object.cnm[4, 2] == pytest.approx(1.947192138572068e-11, 10**(-13))
-        assert sh_object.snm[4, 2] == pytest.approx(5.932937494322672e-11, 10**(-13))
+        assert sh_object.cnm[4, 2] == pytest.approx(1.947192138572068e-11, 10 ** (-13))
+        assert sh_object.snm[4, 2] == pytest.approx(5.932937494322672e-11, 10 ** (-13))
 
     def test_read_region_geojson_valid(self, tmp_path):
         geojson_content = {
@@ -348,7 +348,7 @@ class TestReaders:
         geojson_path = tmp_path / "region.geojson"
         geojson_path.write_text(json.dumps(geojson_content))
 
-        result = read_region_geojson(str(geojson_path))
+        result = rd.read_region_geojson(str(geojson_path))
         assert isinstance(result, list)
         assert len(result) == 1
         assert result[0]["name"] == "test_region"
@@ -356,20 +356,20 @@ class TestReaders:
 
     def test_read_region_geojson_missing_file(self):
         with pytest.raises(FileNotFoundError):
-            read_region_geojson("non_existent.geojson")
+            rd.read_region_geojson("non_existent.geojson")
 
     def test_read_region_geojson_invalid_json(self, tmp_path):
         invalid_path = tmp_path / "invalid.geojson"
         invalid_path.write_text("{invalid json}")
         with pytest.raises(ValueError):
-            read_region_geojson(str(invalid_path))
+            rd.read_region_geojson(str(invalid_path))
 
     def test_read_region_geojson_no_features(self, tmp_path):
         empty_geojson = {"type": "FeatureCollection", "features": []}
         empty_path = tmp_path / "empty.geojson"
         empty_path.write_text(json.dumps(empty_geojson))
         with pytest.raises(ValueError):
-            read_region_geojson(str(empty_path))
+            rd.read_region_geojson(str(empty_path))
 
     def test_read_ice_basins_from_kernel(self, monkeypatch):
         """Test reading basins and area from a fake sensitivity kernel file."""

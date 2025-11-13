@@ -14,6 +14,7 @@ History
 * Splitting of utils.py in several subfiles
 * adding scaling factors "one", "geo", "pre" to SH Analysis and SH Synthesis
 * add Degree-1-Terms estimation
+* add VDK filter
 
 1.0.0 (2025-10-22)
 -------------------
