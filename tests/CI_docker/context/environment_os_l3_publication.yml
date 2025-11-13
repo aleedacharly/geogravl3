@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: EUPL-1.2
 # FileType: CONFIG
-# FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 name: geogravl3
@@ -35,6 +35,7 @@ dependencies:
   - xmltodict
   - scipy
   - shapely>=2.0
+  - pandas
 
   - pip:
     - pytest-reporter-html1

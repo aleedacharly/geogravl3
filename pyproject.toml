@@ -39,7 +39,9 @@ dependencies = [
     "numpy",
     "pydantic",
     "xmltodict",
-    "scipy"
+    "scipy",
+    "shapely>=2.0",
+    "pandas",
 ]
 
 [project.readme]
@@ -57,7 +59,6 @@ doc = [
     "sphinx_rtd_theme",
     "sphinx-autodoc-typehints",
     "numpydoc>=1.7",
-	"shapely>=2.0",
 ]
 
 test = [
@@ -65,7 +66,6 @@ test = [
     "pytest-cov",
     "pytest-reporter-html1",
     "urlchecker",
-	"shapely>=2.0",
 ]
 
 lint = [
