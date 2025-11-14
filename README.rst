@@ -1,6 +1,6 @@
-.. SPDX-License-Identifier: EUPL-1.2
+.. SPDX-License-Identifier: GPL-3.0-or-later
 .. FileType: DOCUMENTATION
-.. FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+.. FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 
@@ -11,7 +11,7 @@ geogravl3
 Python Boilerplate contains all the boilerplate you need to create a Python package.
 
 
-* Free software: EUPL-1.2
+* Free software: GPL-3.0-or-later
 * Documentation: https://grace_l3.git-pages.gfz-potsdam.de/geogravl3/doc/
 
 

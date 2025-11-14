@@ -1,6 +1,6 @@
-.. SPDX-License-Identifier: EUPL-1.2
+.. SPDX-License-Identifier: GPL-3.0-or-later
 .. FileType: DOCUMENTATION
-.. FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+.. FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 
@@ -143,9 +143,9 @@ If you commit new Python files, please note that they have to contain the follow
 
 .. code:: bash
 
-    # SPDX-License-Identifier: EUPL-1.2
+    # SPDX-License-Identifier: GPL-3.0-or-later
     # FileType: SOURCE
-    # FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+    # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 Merge Request Guidelines

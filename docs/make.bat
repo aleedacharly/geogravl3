@@ -1,6 +1,6 @@
-REM SPDX-License-Identifier: EUPL-1.2
+REM SPDX-License-Identifier: GPL-3.0-or-later
 REM FileType: SCRIPT
-REM FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+REM FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 

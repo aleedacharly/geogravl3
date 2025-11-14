@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 
-# SPDX-License-Identifier: EUPL-1.2
+# SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Data representations for spherical harmonic coefficients."""
