@@ -220,13 +220,11 @@ def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
         # warn if pole row values differ
         if np.isclose(abs(lat[0]), 90.0) and not np.allclose(grid[0, :], grid[0, 0]):
             logger.warning(
-                "int_sphere: Grid seems to include the pole, but the grid values at the pole differ!",
-                RuntimeWarning,
+                "int_sphere: Grid seems to include the pole, but the grid values at the pole differ!"
             )
         if np.isclose(abs(lat[-1]), 90.0) and not np.allclose(grid[-1, :], grid[-1, 0]):
             logger.warning(
-                "int_sphere: Grid seems to include the pole, but the grid values at the pole differ!",
-                RuntimeWarning,
+                "int_sphere: Grid seems to include the pole, but the grid values at the pole differ!"
             )
 
         # spherical cap area using cap height for half-lat spacing
