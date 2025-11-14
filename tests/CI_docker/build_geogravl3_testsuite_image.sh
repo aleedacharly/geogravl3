@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: EUPL-1.2
+# SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SCRIPT
-# FileCopyrightText: 2024, "Eva Boergens" at GFZ Potsdam
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 set -e
