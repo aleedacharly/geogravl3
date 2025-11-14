@@ -914,7 +914,8 @@ def gaussian_filter_series(t: np.ndarray, y: np.ndarray, sigma: float, cutdist: 
         if not mask.any():
             continue
         g = np.exp(-0.5 * ((t[mask] - t[i]) / sigma) ** 2)
-        g /= g.sum()
+        den = np.sum(g)
+        g = g / den
         out[i] = np.sum(y[mask] * g)
     return out
 
@@ -986,16 +987,27 @@ def gaussian_filter_sh(sh_list: list[SHObject], sigma: float, cutdist: float) ->
     """
     dates = np.array([obj.date for obj in sh_list])
     t = datetime_to_date_float(dates)
-    T, Lp1, _ = sh_list[0].cnm.shape
+
+    # Correct shape: each cnm is (L+1, L+1)
+    Lp1 = sh_list[0].cnm.shape[0]
+    T = len(sh_list)
+
+    # Stack into arrays (T, L+1, L+1)
     C = np.stack([obj.cnm for obj in sh_list], axis=0)
     S = np.stack([obj.snm for obj in sh_list], axis=0)
+
     C_out = np.empty_like(C)
     S_out = np.empty_like(S)
+
     for ell in range(Lp1):
         for m in range(Lp1):
             C_out[:, ell, m] = gaussian_filter_series(t, C[:, ell, m], sigma, cutdist)
             S_out[:, ell, m] = gaussian_filter_series(t, S[:, ell, m], sigma, cutdist)
-    return [SHObject(date=sh_list[k].date, cnm=C_out[k], snm=S_out[k]) for k in range(T)]
+
+    return [
+        SHObject(date=sh_list[k].date, cnm=C_out[k], snm=S_out[k])
+        for k in range(T)
+    ]
 
 
 def fit_161d_with_phaseoffset_sh(logger: Logger,
