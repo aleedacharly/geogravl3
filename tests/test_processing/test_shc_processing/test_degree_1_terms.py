@@ -94,7 +94,7 @@ class TestEstimateDegree1SH:
 
         grid = Grid2DObject(grid=data, lon=lon, lat=lat)
 
-        grid.grid = np.zeros((4, 4)) # WRONG shape: 4 x 4 instead of 3 x 4
+        grid.grid = np.zeros((4, 4))  # WRONG shape: 4 x 4 instead of 3 x 4
 
         with pytest.raises(ValueError, match="Func must be of size lat x lon"):
             int_sphere(logger=self.logger, grid=grid, radius=1.0)
@@ -184,7 +184,7 @@ class TestEstimateDegree1SH:
         result = int_sphere(logger=logger, grid=grid, radius=1.0)
 
         # We mainly care about hitting the nlat == 0 branch;
-        # result should be a float coming purely from int_cap.
+        # result should be a float = 6*pi.
         assert np.isclose(result, 6*np.pi)
 
     def test_degree_one_sw06_kappa_shape_mismatch(self, caplog):
@@ -244,4 +244,3 @@ def _make_grid(lat, lon, values=None):
         data = np.asarray(values, dtype=float).reshape(nlat, nlon)
 
     return Grid2DObject(grid=data, lon=lon, lat=lat)
-
