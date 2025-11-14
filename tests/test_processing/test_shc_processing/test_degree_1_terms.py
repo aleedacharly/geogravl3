@@ -14,7 +14,7 @@ import pytest
 from geogravl3.datamodels.grids import Grid2DObject
 from geogravl3.datamodels.shc import SHObject
 from geogravl3.io.readers import read_mask, read_load_love_numbers, read_shnc_coeff_2_SHObject
-from geogravl3.processing.shc_processing.degree_1_terms import estimate_degree1_sh, int_sphere
+from geogravl3.processing.shc_processing.degree_1_terms import estimate_degree1_sh, int_sphere, degree_one_sw06
 from tests import path_testdata, path_resources
 
 
@@ -186,6 +186,50 @@ class TestEstimateDegree1SH:
         # We mainly care about hitting the nlat == 0 branch;
         # result should be a float coming purely from int_cap.
         assert np.isclose(result, 6*np.pi)
+
+    def test_degree_one_sw06_kappa_shape_mismatch(self, caplog):
+        """kappa shape != oc_mask.shape -> logger.error + ValueError."""
+        lat = np.array([-90.0, 0.0, 90.0])  # 3 lat
+        lon = np.array([0.0, 120.0, 240.0])  # 3 lon
+        ocean_grid = _make_grid(lat, lon)  # oc_mask shape (3,3)
+
+        # wrong shape: (2,3) instead of (3,3)
+        kappa = np.zeros((2, 3))
+        oc_n1 = np.array([1.0, 2.0, 3.0])  # correct length for this test
+
+        with caplog.at_level(logging.ERROR, logger=self.logger.name):
+            with pytest.raises(ValueError, match="kappa must match oc_mask"):
+                degree_one_sw06(
+                    logger=self.logger,
+                    ocean_grid=ocean_grid,
+                    kappa=kappa,
+                    oc_n1=oc_n1,
+                )
+
+        assert "degree_one_sw06: kappa must match oc_mask" in caplog.text
+
+    def test_degree_one_sw06_oc_n1_wrong_length(self, caplog):
+        """oc_n1.size != 3 -> logger.error + ValueError."""
+        lat = np.array([-90.0, 0.0, 90.0])
+        lon = np.array([0.0, 120.0, 240.0])
+        ocean_grid = _make_grid(lat, lon)  # (3,3)
+
+        # correct shape for kappa
+        kappa = np.zeros((3, 3))
+
+        # wrong length: 2 instead of 3
+        oc_n1 = np.array([1.0, 2.0])
+
+        with caplog.at_level(logging.ERROR, logger=self.logger.name):
+            with pytest.raises(ValueError, match="oc_n1 must be length 3"):
+                degree_one_sw06(
+                    logger=self.logger,
+                    ocean_grid=ocean_grid,
+                    kappa=kappa,
+                    oc_n1=oc_n1,
+                )
+
+        assert "degree_one_sw06: oc_n1 must be length 3" in caplog.text
 
 
 def _make_grid(lat, lon, values=None):
