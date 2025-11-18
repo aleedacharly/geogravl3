@@ -53,8 +53,8 @@ class TestXmlConfig:
         assert (Path(config["default_settings"]["output_folder"]).resolve() ==
                 Path(os.path.abspath(os.path.join(path_testdata, '..', '..', "tests/output"))).resolve())
         assert config["optional_settings"]["filter"] == ["DDK3"]
-        assert config["optional_settings"]["earthquake"] == ["2004", "2010"]
-        assert config["optional_settings"]["domain"] == ["all"]
+        assert config["optional_settings"]["earthquake"] == ["2004", "2010", "2011"]
+        assert config["optional_settings"]["domain"] == ["land", "ocean", "greenland"]
         assert config["optional_settings"]["logging_level"] == "INFO"
 
     def test_missing_file(self):

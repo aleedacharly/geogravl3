@@ -5,11 +5,10 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for `replace_low_degrees`"""
 import os
-
+import pytest
 import datetime as dt
 
 import numpy as np
-import pytest
 
 from geogravl3.config.json_config import load_json_configuration
 from geogravl3.io.readers import read_gfc
@@ -33,7 +32,7 @@ class TestLowDegrees:
         test_data = os.path.join(path_testdata,
                                  "io_testdata/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered/"
                                  "GSM-2_2018305-2018334_GRFO_GFZOP_BB01_0601.gfc")
-        cls.shc = [read_gfc(test_data)]
+        cls.shc = [read_gfc(logger=cls.logger, file_name=test_data)]
         cls.low_degree = cls.configuration["optional_settings"]['lowdegree_coefficients']
 
     @classmethod

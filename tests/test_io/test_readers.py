@@ -7,9 +7,10 @@
 
 import os
 import datetime as dt
-import numpy as np
 import pytest
 import json
+
+import numpy as np
 
 from geogravl3.datamodels.shc import SHObject
 import geogravl3.io.readers as rd
@@ -81,19 +82,19 @@ class TestReaders:
         folder_name = os.path.join(self.test_folder, 'GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered')
         file_name = os.path.join(folder_name, "GSM-2_2018152-2018181_GRFO_GFZOP_BB01_0601.gfc")
 
-        sh_object = rd.read_gfc(file_name=file_name)
+        sh_object = rd.read_gfc(logger=self.logger, file_name=file_name)
         assert isinstance(sh_object, SHObject)
         assert sh_object.date == dt.datetime(2018, 6, 15, 12, 0)
         assert sh_object.cnm.shape == (97, 97)
         assert sh_object.snm.shape == (97, 97)
         assert sh_object.cnm[1, 0] == sh_object.snm[1, 0]
 
-        sh_object = rd.read_gfc(file_name=file_name, max_degree=60)
+        sh_object = rd.read_gfc(logger=self.logger, file_name=file_name, max_degree=60)
         assert sh_object.cnm.shape == (61, 61)
         assert sh_object.snm.shape == (61, 61)
 
         file_name = os.path.join(path_resources, 'gia', 'ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc')
-        sh_object = rd.read_gfc(file_name=file_name, max_degree=None)
+        sh_object = rd.read_gfc(logger=self.logger, file_name=file_name, max_degree=None)
         assert isinstance(sh_object, SHObject)
         assert sh_object.date == dt.datetime(2010, 1, 1, 0, 0)
         assert sh_object.cnm.shape == (257, 257)
@@ -218,7 +219,7 @@ class TestReaders:
         """
         file_name = os.path.join(path_resources, 'masks',
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc')
-        mask = rd.read_mask(file_name)
+        mask = rd.read_mask(logger=self.logger, file_name=file_name)
 
         assert mask.grid.shape == (180, 360)
         assert mask.grid.dtype == bool
@@ -230,21 +231,21 @@ class TestReaders:
         file_name = os.path.join(self.test_folder,
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid.nc')
         with pytest.raises(ValueError):
-            rd.read_mask(file_name)
+            rd.read_mask(logger=self.logger, file_name=file_name)
 
         file_name = os.path.join(self.test_folder,
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid3.nc')
         with pytest.raises(ValueError):
-            rd.read_mask(file_name)
+            rd.read_mask(logger=self.logger, file_name=file_name)
 
         file_name = os.path.join(self.test_folder,
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid4.nc')
         with pytest.raises(ValueError):
-            rd.read_mask(file_name)
+            rd.read_mask(logger=self.logger, file_name=file_name)
 
         file_name = os.path.join(self.test_folder,
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_invalid2.nc')
-        mask = rd.read_mask(file_name)
+        mask = rd.read_mask(logger=self.logger, file_name=file_name)
         assert mask.grid.shape == (180, 360)
         assert mask.grid.dtype == bool
         assert mask.lon.shape == (360,)
@@ -270,7 +271,7 @@ class TestReaders:
         """
         file_name = os.path.join(path_resources, 'love', 'Load_Love2_CF.dat')
 
-        lln = rd.read_load_love_numbers(file_name=file_name)
+        lln = rd.read_load_love_numbers(logger=self.logger, file_name=file_name)
         assert isinstance(lln, dict) is True
         assert 'degree' in lln
         assert 'h' in lln
@@ -299,13 +300,15 @@ class TestReaders:
         - Non-matching shapes of cnm and snm raises a `ValueError`.
         - class function get_max_degree returns correct value
         """
-        shc = SHObject(dt.date(2020, 1, 1), np.ones((3, 3)), np.ones((3, 3)))
+        shc = SHObject(logger=self.logger, date=dt.date(2020, 1, 1),
+                       cnm=np.ones((3, 3)), snm=np.ones((3, 3)))
         assert shc.date == dt.date(2020, 1, 1)
         np.testing.assert_array_equal(shc.cnm, np.ones((3, 3)))
         np.testing.assert_array_equal(shc.snm, np.ones((3, 3)))
 
         with pytest.raises(ValueError):
-            SHObject(dt.date(2020, 1, 1), np.ones((2, 2)), np.ones((3, 3)))
+            SHObject(logger=self.logger, date=dt.date(2020, 1, 1),
+                     cnm=np.ones((2, 2)), snm=np.ones((3, 3)))
 
         assert shc.get_max_degree() == 2
 
@@ -348,7 +351,7 @@ class TestReaders:
         geojson_path = tmp_path / "region.geojson"
         geojson_path.write_text(json.dumps(geojson_content))
 
-        result = rd.read_region_geojson(str(geojson_path))
+        result = rd.read_region_geojson(logger=self.logger, file_path=str(geojson_path))
         assert isinstance(result, list)
         assert len(result) == 1
         assert result[0]["name"] == "test_region"
@@ -356,20 +359,20 @@ class TestReaders:
 
     def test_read_region_geojson_missing_file(self):
         with pytest.raises(FileNotFoundError):
-            rd.read_region_geojson("non_existent.geojson")
+            rd.read_region_geojson(logger=self.logger, file_path="non_existent.geojson")
 
     def test_read_region_geojson_invalid_json(self, tmp_path):
         invalid_path = tmp_path / "invalid.geojson"
         invalid_path.write_text("{invalid json}")
         with pytest.raises(ValueError):
-            rd.read_region_geojson(str(invalid_path))
+            rd.read_region_geojson(logger=self.logger, file_path=str(invalid_path))
 
     def test_read_region_geojson_no_features(self, tmp_path):
         empty_geojson = {"type": "FeatureCollection", "features": []}
         empty_path = tmp_path / "empty.geojson"
         empty_path.write_text(json.dumps(empty_geojson))
         with pytest.raises(ValueError):
-            rd.read_region_geojson(str(empty_path))
+            rd.read_region_geojson(logger=self.logger, file_path=str(empty_path))
 
     def test_read_ice_basins_from_kernel(self, monkeypatch):
         """Test reading basins and area from a fake sensitivity kernel file."""
@@ -383,7 +386,7 @@ class TestReaders:
             return fake_nc_data
 
         monkeypatch.setattr("geogravl3.io.readers.read_nc", mock_read_nc)
-        result = read_ice_basins_from_kernel("fake_path.nc")
+        result = read_ice_basins_from_kernel(logger=self.logger, file_path="fake_path.nc")
         assert 1 in result and 2 in result
         assert "mask" in result[1]
         assert result[1]["mask"].shape == (2, 3)

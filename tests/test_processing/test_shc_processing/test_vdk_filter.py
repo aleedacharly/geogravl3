@@ -6,10 +6,11 @@
 """Tests for vdk filter in `geogravL3` package."""
 import os
 import datetime as dt
-import numpy as np
-import pandas as pd
 import pytest
 from tempfile import TemporaryDirectory
+
+import numpy as np
+import pandas as pd
 
 from geogravl3 import run_pipeline
 from geogravl3.config import path_testdata
@@ -40,7 +41,7 @@ class TestFiltVDK:
         gridfile = str(cls.configuration["optional_settings"]["grid"])
         cls.sample_gridinfo = rd.read_grid_definition(file_name=gridfile)
         lovefile = str(cls.configuration["optional_settings"]["love_numbers"])
-        cls.sample_love_numbers = rd.read_load_love_numbers(file_name=lovefile)
+        cls.sample_love_numbers = rd.read_load_love_numbers(logger=cls.logger, file_name=lovefile)
         cls.spherical_surface = cls.configuration["optional_settings"]["reference_surface"]
         cls.n_max = 120
 
@@ -97,7 +98,7 @@ class TestFiltVDK:
             "value": data['estimate']['value'] - data['apriori']['value']
         })
         cnm, snm = _build_CS_matrices(df=x_raw, n_max=data['max_degree'])
-        input_shc = [SHObject(date=data['date'], cnm=cnm, snm=snm)]
+        input_shc = [SHObject(logger=self.logger, date=data['date'], cnm=cnm, snm=snm)]
 
         filtered_shc = vdk(logger=self.logger,
                            shc=input_shc[0],
@@ -106,7 +107,7 @@ class TestFiltVDK:
                            variance_method="Kaula")
 
         filename_reference = os.path.join(self.test_folder, 'Output', "vdk_regularised_data8.0e+21.gfc")
-        ref_shc = read_gfc(file_name=filename_reference, max_degree=120)
+        ref_shc = read_gfc(logger=self.logger, file_name=filename_reference, max_degree=120)
 
         np.testing.assert_allclose(ref_shc.cnm, filtered_shc.cnm, atol=10 ** -15)
         np.testing.assert_allclose(ref_shc.snm, filtered_shc.snm, atol=10 ** -15)
@@ -118,7 +119,7 @@ class TestFiltVDK:
                            variance_method="Kaula")
 
         filename_reference = os.path.join(self.test_folder, 'Output', "vdk_regularised_data8.0e+20.gfc")
-        ref_shc = read_gfc(file_name=filename_reference, max_degree=120)
+        ref_shc = read_gfc(logger=self.logger, file_name=filename_reference, max_degree=120)
         np.testing.assert_allclose(ref_shc.cnm, filtered_shc.cnm, atol=10 ** -15)
         np.testing.assert_allclose(ref_shc.snm, filtered_shc.snm, atol=10 ** -15)
 

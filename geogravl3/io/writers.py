@@ -4,11 +4,13 @@
 """Writers for specific NetCDF products (TWS, OBP, ICE)."""
 
 from __future__ import annotations
-import numpy as np
-from netCDF4 import Dataset
 import csv
 from datetime import date
 from typing import Any, Sequence
+from logging import Logger
+
+import numpy as np
+from netCDF4 import Dataset
 
 from ..datamodels.grids import Grid3DObject, Grid3DIceObject
 from ..utils.date_utils import dates_to_days_since_ref
@@ -61,12 +63,14 @@ def write_nc(
     return
 
 
-def write_tws_nc(filename: str, tws: Grid3DObject, std_tws: Grid3DObject) -> None:
+def write_tws_nc(logger: Logger, filename: str, tws: Grid3DObject, std_tws: Grid3DObject) -> None:
     """
     Write Terrestrial Water Storage (TWS) anomalies NetCDF file.
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     filename : str
         Path for output NetCDF file.
     tws : Grid3DObject
@@ -80,7 +84,9 @@ def write_tws_nc(filename: str, tws: Grid3DObject, std_tws: Grid3DObject) -> Non
         If tws and std_tws do not have the same shape.
     """
     if tws.grid.shape != std_tws.grid.shape:
-        raise ValueError("tws and std_tws must have the same shape.")
+        message = "tws and std_tws must have the same shape."
+        logger.error(message)
+        raise ValueError(message)
 
     time_days = dates_to_days_since_ref(tws.dates)
 
@@ -147,6 +153,7 @@ def write_tws_nc(filename: str, tws: Grid3DObject, std_tws: Grid3DObject) -> Non
 
 
 def write_obp_nc(
+    logger: Logger,
     filename: str,
     barslv: Grid3DObject,
     std_barslv: Grid3DObject,
@@ -158,6 +165,8 @@ def write_obp_nc(
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     filename : str
         Path to output NetCDF file.
     barslv : Grid3DObject
@@ -179,7 +188,9 @@ def write_obp_nc(
     # ----------------
     shapes = [barslv.grid.shape, std_barslv.grid.shape, resobp.grid.shape, std_resobp.grid.shape]
     if not all(s == shapes[0] for s in shapes):
-        raise ValueError("barslv, std_barslv, resobp, and std_resobp must have the same shape.")
+        message = "barslv, std_barslv, resobp, and std_resobp must have the same shape."
+        logger.error(message)
+        raise ValueError(message)
 
     time_days = dates_to_days_since_ref(barslv.dates)
 

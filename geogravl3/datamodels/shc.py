@@ -6,6 +6,8 @@
 """Data representations for spherical harmonic coefficients."""
 
 import datetime as dt
+from logging import Logger
+
 import numpy as np
 
 
@@ -23,11 +25,12 @@ class SHObject:
         A 2D array containing the S_nm coefficients (sine terms).
     """
 
-    def __init__(self, date: dt.date, cnm: np.ndarray, snm: np.ndarray):
+    def __init__(self, logger: Logger, date: dt.date, cnm: np.ndarray, snm: np.ndarray):
         """
         Initialize an SHObject instance with spherical harmonic coefficients and metadata.
 
         Args:
+            logger (Logger): Logger instance for logging information and debugging messages.
             date (dt.date): The date corresponding to the data, typically derived from the file header.
             cnm (np.ndarray): A 2D array containing the C_nm coefficients (cosine terms).
             snm (np.ndarray): A 2D array containing the S_nm coefficients (sine terms).
@@ -41,7 +44,9 @@ class SHObject:
             ValueError: If the dimensions are not fitting together
         """
         if cnm.shape != snm.shape:
-            raise ValueError("cnm and snm do not have the same dimensions")
+            message = "cnm and snm do not have the same dimensions"
+            logger.error(message)
+            raise ValueError(message)
 
         self.date = date
         self.cnm = cnm

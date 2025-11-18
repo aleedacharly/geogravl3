@@ -6,11 +6,10 @@
 """Tests for the calculation of the sea level equation in `geogravL3` package."""
 import copy
 import os
+import datetime as dt
+import pytest
 
 import numpy as np
-import datetime as dt
-
-import pytest
 
 from geogravl3.config import load_configuration
 from geogravl3.datamodels.grids import Grid3DObject
@@ -39,9 +38,9 @@ class TestCalcSLE:
 
         # Set up resources before tests.
         lovefile = str(cls.configuration["optional_settings"]["love_numbers"])
-        cls.sample_love_numbers = read_load_love_numbers(file_name=lovefile)
+        cls.sample_love_numbers = read_load_love_numbers(cls.logger, file_name=lovefile)
         lo_file = str(cls.configuration["optional_settings"]["land_ocean_mask"])
-        cls.sample_lo_mask = read_mask(lo_file)
+        cls.sample_lo_mask = read_mask(cls.logger, file_name=lo_file)
 
     @classmethod
     def teardown_class(cls):
@@ -58,7 +57,8 @@ class TestCalcSLE:
 
     def test_calc_sle_trival(self):
         ocean_mask = copy.copy(self.sample_lo_mask)
-        grid_sle_input = Grid3DObject(grid=np.zeros((2, 180, 360)),
+        grid_sle_input = Grid3DObject(logger=self.logger,
+                                      grid=np.zeros((2, 180, 360)),
                                       dates=np.array([dt.date(2010, 1, 15), dt.date(2010, 2, 15)]),
                                       lon=np.arange(0.5, 360, 1),
                                       lat=np.arange(89.5, -90, -1))
@@ -73,7 +73,8 @@ class TestCalcSLE:
                             lo_mask=ocean_mask)
         assert np.allclose(grid_sle.grid, np.zeros((2, 180, 360)))
 
-        grid_sle_input = Grid3DObject(grid=np.ones((2, 180, 360)),
+        grid_sle_input = Grid3DObject(logger=self.logger,
+                                      grid=np.ones((2, 180, 360)),
                                       dates=np.array([dt.date(2010, 1, 15), dt.date(2010, 2, 15)]),
                                       lon=np.arange(0.5, 360, 1),
                                       lat=np.arange(89.5, -90, -1))
@@ -100,7 +101,8 @@ class TestCalcSLE:
 
     def test_errors(self):
         input_data = read_nc(os.path.join(path_testdata, "processing_testdata", "gsm_ddk3_gia_spherical.nc"))
-        grid_sle_input = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
+        grid_sle_input = Grid3DObject(logger=self.logger,
+                                      grid=input_data['GRACE_WTH']['value'],
                                       dates=np.array([dt.date(2010, 1, 15)]),
                                       lon=input_data['lon']['value'],
                                       lat=input_data['lat']['value'])

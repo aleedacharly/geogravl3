@@ -11,7 +11,6 @@ import re
 from pathlib import Path
 from typing import List, Dict
 import datetime as dt
-
 from logging import Logger
 
 from .vdk_filter_functions import vdk
@@ -105,7 +104,7 @@ def run_gauss_filter(logger: Logger, input_shc: List[SHObject], radius_km: float
         for n in range(lmax + 1):
             cnm_filt[n, :n + 1] *= gw[n]
             snm_filt[n, :n + 1] *= gw[n]
-        filtered_output_shc.append(SHObject(in_shc.date, cnm_filt, snm_filt))
+        filtered_output_shc.append(SHObject(logger=logger, date=in_shc.date, cnm=cnm_filt, snm=snm_filt))
 
     return filtered_output_shc
 
@@ -142,7 +141,7 @@ def run_ddk_filter(logger: Logger, input_shc: List[SHObject], ddk_name: str, lma
 
     # Filter with given DDK filter
     ddk_file = Path(os.path.join(path_resources, 'DDKfilter')) / ddk_name
-    filtered_output_shc = filt_ddk(input_copy_shc, ddk_file, lmax)
+    filtered_output_shc = filt_ddk(logger=logger, input_shc=input_copy_shc, filename_filter=ddk_file, lmax=lmax)
 
     return filtered_output_shc
 

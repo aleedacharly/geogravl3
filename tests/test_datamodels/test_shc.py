@@ -6,10 +6,12 @@
 """Tests for `geogravl3.datamodels.shc` package."""
 
 import datetime as dt
-import numpy as np
 import pytest
 
+import numpy as np
+
 from geogravl3.datamodels.shc import SHObject
+from geogravl3.utils.utils import create_test_logger
 
 
 class TestSHObject:
@@ -19,6 +21,7 @@ class TestSHObject:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestSHObject class")
+        cls.logger = create_test_logger()
 
     @classmethod
     def teardown_class(cls):
@@ -43,12 +46,12 @@ class TestSHObject:
         - Non-matching shapes of cnm and snm raises a `ValueError`.
         - class function get_max_degree returns correct value
         """
-        shc = SHObject(dt.date(2020, 1, 1), np.ones((3, 3)), np.ones((3, 3)))
+        shc = SHObject(self.logger, dt.date(2020, 1, 1), np.ones((3, 3)), np.ones((3, 3)))
         assert shc.date == dt.date(2020, 1, 1)
         np.testing.assert_array_equal(shc.cnm, np.ones((3, 3)))
         np.testing.assert_array_equal(shc.snm, np.ones((3, 3)))
 
         with pytest.raises(ValueError):
-            SHObject(dt.date(2020, 1, 1), np.ones((2, 2)), np.ones((3, 3)))
+            SHObject(self.logger, dt.date(2020, 1, 1), np.ones((2, 2)), np.ones((3, 3)))
 
         assert shc.get_max_degree() == 2

@@ -44,7 +44,7 @@ class TestShAnalysis:
         gridfile = str(cls.configuration["optional_settings"]["grid"])
         cls.sample_gridinfo = read_grid_definition(file_name=gridfile)
         lovefile = str(cls.configuration["optional_settings"]["love_numbers"])
-        cls.sample_love_numbers = read_load_love_numbers(file_name=lovefile)
+        cls.sample_love_numbers = read_load_love_numbers(logger=cls.logger, file_name=lovefile)
 
     @classmethod
     def teardown_class(cls):
@@ -86,7 +86,7 @@ class TestShAnalysis:
         lat = np.arange(89.5, -90, -1)
         dates = np.array([dt.date(2010, i, 15) for i in range(1, 4)])
 
-        grid = Grid3DObject(data, dates, lon, lat)
+        grid = Grid3DObject(logger=self.logger, grid=data, dates=dates, lon=lon, lat=lat)
         sh_object = sh_analysis(logger=self.logger, grid=grid, love_numbers=self.sample_love_numbers, n_max=None)
 
         # test that all time steps have been processed
@@ -115,7 +115,7 @@ class TestShAnalysis:
         lat = np.arange(89.5, 0, -1)
         dates = np.array([dt.date(2010, i, 15) for i in range(1, 4)])
 
-        grid = Grid3DObject(data, dates, lon, lat)
+        grid = Grid3DObject(logger=self.logger, grid=data, dates=dates, lon=lon, lat=lat)
         sh_object = sh_analysis(logger=self.logger, grid=grid, love_numbers=self.sample_love_numbers, n_max=None)
 
         # test that all time steps have been processed
@@ -139,7 +139,8 @@ class TestShAnalysis:
         time = datetime_from_nc_time(logger=self.logger,
                                      time_values=input_data["time"]["value"],
                                      time_attributes=input_data["time"]["attributes"])
-        input_grid = Grid3DObject(dates=time[0:2], grid=input_data["GRACE_WTH"]["value"][0:2, :, :],
+        input_grid = Grid3DObject(logger=self.logger,
+                                  dates=time[0:2], grid=input_data["GRACE_WTH"]["value"][0:2, :, :],
                                   lat=input_data["lat"]["value"],
                                   lon=input_data["lon"]["value"])
 

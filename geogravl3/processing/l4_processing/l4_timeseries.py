@@ -5,10 +5,11 @@
 
 """Timeseries utilities: regional IO and aggregation functions."""
 from logging import Logger
+from typing import Any, Union
 
 import numpy as np
 from shapely.geometry import Point, shape
-from typing import Any, Union
+
 from geogravl3.datamodels.grids import Grid2DObject, Grid3DObject, Grid3DIceObject
 from geogravl3.processing.timeseries import (
     apply_harmonic_components_grid,
@@ -98,6 +99,8 @@ def compute_regional_timeseries_std(
         List of region definitions, each containing:
         - "name": region identifier
         - "geometry": shapely Polygon or MultiPolygon defining the region.
+    precomputed_masks :  dict[str, np.ndarray] | None
+        If provided, the region mask is not newly computed
 
     Returns
     -------
@@ -198,6 +201,8 @@ def compute_regional_ice_timeseries_std(
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     grid : Grid3DObject
         Input 3D ice grid (ntime × nlat × nlon).
     basin_dict : dict[int, dict[str, np.ndarray]]
@@ -215,7 +220,7 @@ def compute_regional_ice_timeseries_std(
     residual_grid = residual_dict["output"]
 
     # 2. Gaussian smoothing
-    smoothed_grid = gaussian_filter_grid(residual_grid, sigma=0.25, cutdist=0.75)
+    smoothed_grid = gaussian_filter_grid(logger=logger, grid3d=residual_grid, sigma=0.25, cutdist=0.75)
 
     ntime = smoothed_grid.grid.shape[0]
     results = {}

@@ -6,6 +6,7 @@
 """L3 functions for geogravL3 package."""
 from logging import Logger
 from typing import Union, Tuple, Optional, List
+
 import numpy as np
 
 from .calc_sea_level_equation import calc_sle
@@ -41,12 +42,15 @@ def prepare_land_ocean_masks(logger: Logger,
         excluding the ice covered regions Greenland and Antarctica
 
     """
-    land_ocean_mask = read_mask(file_land_ocean_mask)
+    land_ocean_mask = read_mask(logger=logger, file_name=file_land_ocean_mask)
 
     if file_ice_mask is not None:
-        ice_mask = read_mask(file_ice_mask)
+        ice_mask = read_mask(logger=logger, file_name=file_ice_mask)
         if land_ocean_mask.same_coords(ice_mask):
-            no_ice_mask = Grid2DObject(land_ocean_mask.grid ^ ice_mask.grid, land_ocean_mask.lon, land_ocean_mask.lat)
+            no_ice_mask = Grid2DObject(logger=logger,
+                                       grid=land_ocean_mask.grid ^ ice_mask.grid,
+                                       lon=land_ocean_mask.lon,
+                                       lat=land_ocean_mask.lat)
             return land_ocean_mask, no_ice_mask
         else:
             if land_ocean_mask.shape == ice_mask.shape:
@@ -63,8 +67,10 @@ def prepare_land_ocean_masks(logger: Logger,
                                                     grid=ice_mask,
                                                     target_lat_order='descending',
                                                     target_lon_format="[0, 360]")
-                no_ice_mask = Grid2DObject(land_ocean_mask.grid ^ ice_mask.grid, land_ocean_mask.lon,
-                                           land_ocean_mask.lat)
+                no_ice_mask = Grid2DObject(logger=logger,
+                                           grid=land_ocean_mask.grid ^ ice_mask.grid,
+                                           lon=land_ocean_mask.lon,
+                                           lat=land_ocean_mask.lat)
                 return land_ocean_mask, no_ice_mask
             else:
                 logger.warning(f"WARNING: {file_land_ocean_mask} and {file_ice_mask} do not have the same dimensions!"
@@ -155,7 +161,8 @@ def tws_processing(logger: Logger,
 
     # estimate uncertainty in the form of ocean std
     masked_ewh_ocean = np.where(open_ocean_mask.grid, input_ewh_grid.grid, np.nan)
-    ewh_grid_ocean = Grid3DObject(grid=masked_ewh_ocean,
+    ewh_grid_ocean = Grid3DObject(logger=logger,
+                                  grid=masked_ewh_ocean,
                                   dates=input_ewh_grid.dates,
                                   lon=input_ewh_grid.lon, lat=input_ewh_grid.lat)
 
@@ -343,7 +350,7 @@ def im_processing(logger: Logger,
     elif n_max > n_max_sens_kernel:
         logger.warning(""f'WARNING: maximum degree of data {n_max} is larger than maximum degree {n_max_sens_kernel} '
                        f'of sensitivity kernels! Reduced to  {n_max_sens_kernel}')
-        shc_reduced = reduce_max_degree_SHObject(shc=shc, n_max=n_max_sens_kernel)
+        shc_reduced = reduce_max_degree_SHObject(logger=logger, shc=shc, n_max=n_max_sens_kernel)
         shc = shc_reduced
         n_max = n_max_sens_kernel
 
@@ -352,9 +359,10 @@ def im_processing(logger: Logger,
     r = get_constant('earths_radius_iers')
     factor_smd = np.array([M / (4 * np.pi * r ** 2) * (2 * n + 1) / (1 + love_numbers["k"][n])
                            for n in range(0, n_max + 1)])
-    shc_surface_mass_density = [SHObject(s.date,
-                                         s.cnm * factor_smd[:, None],
-                                         s.snm * factor_smd[:, None])
+    shc_surface_mass_density = [SHObject(logger=logger,
+                                         date=s.date,
+                                         cnm=s.cnm * factor_smd[:, None],
+                                         snm=s.snm * factor_smd[:, None])
                                 for s in shc]
 
     vectorized_shc = reformat_shc(shc=shc_surface_mass_density)
@@ -364,7 +372,8 @@ def im_processing(logger: Logger,
 
     # reformat to grid
     dates = np.array([s.date for s in shc])
-    im_grid_object = reformat_im_grid(im=im_mass_vectorized,
+    im_grid_object = reformat_im_grid(logger=logger,
+                                      im=im_mass_vectorized,
                                       mask_grid_number=sensitivity_kernel_nc["Mask_masconnumbers"]['value'],
                                       area=sensitivity_kernel_nc["area"]['value'],
                                       dates=dates,
@@ -379,14 +388,16 @@ def im_processing(logger: Logger,
     im_grid_object_deterministic_reduced = apply_harmonic_components_grid(logger=logger,
                                                                           grid3d=im_grid_object,
                                                                           components=cfg)['output']
-    im_grid_object_gauss_smoothed = gaussian_filter_grid(grid3d=im_grid_object_deterministic_reduced,
+    im_grid_object_gauss_smoothed = gaussian_filter_grid(logger=logger,
+                                                         grid3d=im_grid_object_deterministic_reduced,
                                                          sigma=0.25,
                                                          cutdist=0.75)
 
     im_grid_gauss_smoothed = im_grid_object_gauss_smoothed.grid
     im_grid_std_per_grid = np.std(im_grid_gauss_smoothed, axis=0)
     std_im = np.broadcast_to(im_grid_std_per_grid[np.newaxis, :, :], im_grid_gauss_smoothed.shape)
-    im_std_grid_object = Grid3DIceObject(grid=std_im,
+    im_std_grid_object = Grid3DIceObject(logger=logger,
+                                         grid=std_im,
                                          dates=im_grid_object.dates,
                                          lon=im_grid_object.lon,
                                          lat=im_grid_object.lat,
@@ -398,12 +409,13 @@ def im_processing(logger: Logger,
     return im_grid_object, im_std_grid_object
 
 
-def reduce_max_degree_SHObject(shc: list[SHObject], n_max: int):
+def reduce_max_degree_SHObject(logger: Logger, shc: list[SHObject], n_max: int):
     """
     Reduce the maximum degree and order of all SHObjects in the list to n_max.
 
     Parameters
     ----------
+    logger (Logger): Logger object to log the error messages
     shc (list[SHObjects]): list SHObjects
     n_max (int): Max degree
 
@@ -411,7 +423,10 @@ def reduce_max_degree_SHObject(shc: list[SHObject], n_max: int):
     -------
     list[SHObjects]
     """
-    shc_reduced = [SHObject(s.date, s.cnm[0:n_max + 1, 0:n_max + 1], s.snm[0:n_max + 1, 0:n_max + 1]) for s in shc]
+    shc_reduced = [SHObject(logger=logger,
+                            date=s.date,
+                            cnm=s.cnm[0:n_max + 1, 0:n_max + 1],
+                            snm=s.snm[0:n_max + 1, 0:n_max + 1]) for s in shc]
     return shc_reduced
 
 
@@ -468,7 +483,8 @@ def reformat_shc(shc: list[SHObject]) -> np.ndarray:
     return coefficients_vector
 
 
-def reformat_im_grid(im: np.ndarray,
+def reformat_im_grid(logger: Logger,
+                     im: np.ndarray,
                      mask_grid_number: np.ndarray,
                      area: np.ndarray,
                      dates: np.ndarray,
@@ -482,6 +498,7 @@ def reformat_im_grid(im: np.ndarray,
 
     Parameters
     ----------
+    logger: Logger, Logger object to log the error messages
     im (np.array): Vectorized results, each column one solution, each row one grid cell
     mask_grid_number (np.array): A 2D array containing the grid numbers to lines of im [n x m].
     area (np.array): A 2D array containing the grid areas of the grid [n x m].
@@ -503,7 +520,8 @@ def reformat_im_grid(im: np.ndarray,
         im_gridcell = im[num - 1, :] / area[id_grid[0], id_grid[1]]
         im_grid[:, id_grid[0], id_grid[1]] = im_gridcell[:, None]
 
-    im_grid_output = Grid3DIceObject(grid=im_grid,
+    im_grid_output = Grid3DIceObject(logger=logger,
+                                     grid=im_grid,
                                      dates=dates,
                                      x=x,
                                      y=y,

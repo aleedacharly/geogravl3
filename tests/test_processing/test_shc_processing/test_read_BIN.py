@@ -15,6 +15,7 @@ from geogravl3.processing.shc_processing.ddk_filter import (
     _unpack_symmetric,
     read_BIN
 )
+from geogravl3.utils.utils import create_test_logger
 
 
 class TestReadBin:
@@ -24,6 +25,7 @@ class TestReadBin:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestReadBin class")
+        cls.logger = create_test_logger()
 
     @classmethod
     def teardown_class(cls):
@@ -136,7 +138,7 @@ class TestReadBin:
             f.seek(0)
 
             # Now read using read_BIN
-            dat = read_BIN(f.name)
+            dat = read_BIN(logger=self.logger, ifile=f.name)
 
             # Check results
             assert dat["version"].startswith("V1")
@@ -152,7 +154,7 @@ class TestReadBin:
         metaint = np.array([0, 0, 0, 0, 3, 0], dtype=np.int32).tobytes()
         pack1 = np.array([1.0, 2.0, 3.0], dtype=np.float64).tobytes()
         file_path.write_bytes(header + metaint + pack1)
-        dat = read_BIN(file_path)
+        dat = read_BIN(logger=self.logger, ifile=file_path)
 
         assert dat["version"].startswith("V1")
         assert dat["type"].strip() == dtype.strip()
@@ -162,4 +164,4 @@ class TestReadBin:
         # Tests that an Error is raised if some other file is provided
         filename = "non_existent_file.bin"
         with pytest.raises(RuntimeError):
-            read_BIN(filename)
+            read_BIN(logger=self.logger, ifile=filename)

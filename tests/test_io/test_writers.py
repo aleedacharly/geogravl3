@@ -9,15 +9,16 @@ import datetime as dt
 import os
 from pathlib import Path
 from datetime import date
-import numpy as np
-import netCDF4
 import csv
-from netCDF4 import Dataset
 import pytest
+
+import numpy as np
+from netCDF4 import Dataset
 
 from geogravl3.io.writers import write_nc, write_tws_nc, write_obp_nc, write_ice_nc
 from geogravl3.datamodels.grids import Grid3DObject, Grid3DIceObject
 from geogravl3.io.writers import save_timeseries_to_csv, save_ice_timeseries_to_csv
+from geogravl3.utils.utils import create_test_logger
 
 
 class TestWriters:
@@ -27,6 +28,7 @@ class TestWriters:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestWriters class")
+        cls.logger = create_test_logger()
 
     @classmethod
     def teardown_class(cls):
@@ -78,7 +80,7 @@ class TestWriters:
         assert os.path.isfile(filename)
 
         # Read the file back in and validate contents
-        with netCDF4.Dataset(filename) as ds:
+        with Dataset(filename) as ds:
             assert set(ds.variables.keys()) == set(variable_names + dimension_names)
             for name in variable_names:
                 assert ds.variables[name][:].tolist() == variables[variable_names.index(name)].tolist()
@@ -127,176 +129,166 @@ class TestWriters:
             )
         os.remove(filename)
 
+    def make_dummy_grid3d(self, shape=(2, 3, 4)):
+        """Helper to create a dummy Grid3DObject with random data."""
+        ntime, nlat, nlon = shape
+        grid = np.random.rand(ntime, nlat, nlon)
+        dates = np.array([dt.date(2002, 4, 18) + dt.timedelta(days=i) for i in range(ntime)])
+        lat = np.linspace(-90, 90, nlat)
+        lon = np.linspace(-180, 180, nlon)
+        return Grid3DObject(logger=self.logger, grid=grid, dates=dates, lon=lon, lat=lat)
 
-def make_dummy_grid3d(shape=(2, 3, 4)):
-    """Helper to create a dummy Grid3DObject with random data."""
-    ntime, nlat, nlon = shape
-    grid = np.random.rand(ntime, nlat, nlon)
-    dates = np.array([dt.date(2002, 4, 18) + dt.timedelta(days=i) for i in range(ntime)])
-    lat = np.linspace(-90, 90, nlat)
-    lon = np.linspace(-180, 180, nlon)
-    return Grid3DObject(grid, dates, lon, lat)
+    def test_write_tws_nc_valid(self, tmp_path: Path):
+        """Test writing a valid TWS NetCDF file with matching Grid3DObjects."""
+        filename = tmp_path / "tws_valid.nc"
+        tws = self.make_dummy_grid3d()
+        std_tws = self.make_dummy_grid3d(shape=tws.grid.shape)
 
+        # Ensure coords/dates match
+        std_tws.grid = np.random.rand(*tws.grid.shape)
+        std_tws.dates = tws.dates
+        std_tws.lat = tws.lat
+        std_tws.lon = tws.lon
 
-def test_write_tws_nc_valid(tmp_path: Path):
-    """Test writing a valid TWS NetCDF file with matching Grid3DObjects."""
-    filename = tmp_path / "tws_valid.nc"
-    tws = make_dummy_grid3d()
-    std_tws = make_dummy_grid3d(shape=tws.grid.shape)
+        # Call function
+        write_tws_nc(self.logger, str(filename), tws, std_tws)
 
-    # Ensure coords/dates match
-    std_tws.grid = np.random.rand(*tws.grid.shape)
-    std_tws.dates = tws.dates
-    std_tws.lat = tws.lat
-    std_tws.lon = tws.lon
+        # Reopen file and check variables
+        with Dataset(filename, "r") as nc:
+            assert "tws" in nc.variables
+            assert "std_tws" in nc.variables
+            assert nc.variables["tws"].shape == tws.grid.shape
+            assert nc.variables["lat"][:].shape[0] == tws.nlat
+            assert nc.variables["lon"][:].shape[0] == tws.nlon
+            assert nc.variables["time"][:].shape[0] == tws.ntime
 
-    # Call function
-    write_tws_nc(str(filename), tws, std_tws)
+    def test_write_tws_nc_shape_mismatch(self, tmp_path: Path):
+        """Test that mismatched shapes raise a ValueError."""
+        filename = tmp_path / "tws_invalid.nc"
+        tws = self.make_dummy_grid3d(shape=(2, 3, 4))
+        std_tws = self.make_dummy_grid3d(shape=(3, 3, 4))  # mismatched time dimension
 
-    # Reopen file and check variables
-    with Dataset(filename, "r") as nc:
-        assert "tws" in nc.variables
-        assert "std_tws" in nc.variables
-        assert nc.variables["tws"].shape == tws.grid.shape
-        assert nc.variables["lat"][:].shape[0] == tws.nlat
-        assert nc.variables["lon"][:].shape[0] == tws.nlon
-        assert nc.variables["time"][:].shape[0] == tws.ntime
+        with pytest.raises(ValueError, match="same shape"):
+            write_tws_nc(self.logger, str(filename), tws, std_tws)
 
+    def test_write_obp_nc_valid(self, tmp_path: Path):
+        """Test writing a valid OBP NetCDF file with matching Grid3DObjects."""
+        filename = tmp_path / "obp_valid.nc"
+        barslv = self.make_dummy_grid3d()
+        std_barslv = self.make_dummy_grid3d(shape=barslv.grid.shape)
+        resobp = self.make_dummy_grid3d(shape=barslv.grid.shape)
+        std_resobp = self.make_dummy_grid3d(shape=barslv.grid.shape)
 
-def test_write_tws_nc_shape_mismatch(tmp_path: Path):
-    """Test that mismatched shapes raise a ValueError."""
-    filename = tmp_path / "tws_invalid.nc"
-    tws = make_dummy_grid3d(shape=(2, 3, 4))
-    std_tws = make_dummy_grid3d(shape=(3, 3, 4))  # mismatched time dimension
+        # Ensure coords/dates match
+        for obj in [std_barslv, resobp, std_resobp]:
+            obj.grid = np.random.rand(*barslv.grid.shape)
+            obj.dates = barslv.dates
+            obj.lat = barslv.lat
+            obj.lon = barslv.lon
 
-    with pytest.raises(ValueError, match="same shape"):
-        write_tws_nc(str(filename), tws, std_tws)
+        write_obp_nc(self.logger, str(filename), barslv, std_barslv, resobp, std_resobp)
 
+        with Dataset(filename, "r") as nc:
+            assert "barslv" in nc.variables
+            assert "std_barslv" in nc.variables
+            assert "resobp" in nc.variables
+            assert "std_resobp" in nc.variables
+            assert nc.variables["barslv"].shape == barslv.grid.shape
 
-def test_write_obp_nc_valid(tmp_path: Path):
-    """Test writing a valid OBP NetCDF file with matching Grid3DObjects."""
-    filename = tmp_path / "obp_valid.nc"
-    barslv = make_dummy_grid3d()
-    std_barslv = make_dummy_grid3d(shape=barslv.grid.shape)
-    resobp = make_dummy_grid3d(shape=barslv.grid.shape)
-    std_resobp = make_dummy_grid3d(shape=barslv.grid.shape)
+    def test_write_obp_nc_shape_mismatch(self, tmp_path: Path):
+        """Test that mismatched shapes raise a ValueError."""
+        filename = tmp_path / "obp_invalid.nc"
+        barslv = self.make_dummy_grid3d(shape=(2, 3, 4))
+        std_barslv = self.make_dummy_grid3d(shape=(3, 3, 4))  # wrong shape
+        resobp = self.make_dummy_grid3d(shape=(2, 3, 4))
+        std_resobp = self.make_dummy_grid3d(shape=(2, 3, 4))
 
-    # Ensure coords/dates match
-    for obj in [std_barslv, resobp, std_resobp]:
-        obj.grid = np.random.rand(*barslv.grid.shape)
-        obj.dates = barslv.dates
-        obj.lat = barslv.lat
-        obj.lon = barslv.lon
+        with pytest.raises(ValueError, match="same shape"):
+            write_obp_nc(self.logger, str(filename), barslv, std_barslv, resobp, std_resobp)
 
-    write_obp_nc(str(filename), barslv, std_barslv, resobp, std_resobp)
+    def make_dummy_grid3dice(self, shape=(2, 3, 4)):
+        """Helper to create a dummy Grid3DIceObject with random data."""
+        ntime, ny, nx = shape
+        grid = np.random.rand(ntime, ny, nx)
+        dates = np.array([dt.date(2002, 4, 18) + dt.timedelta(days=i) for i in range(ntime)])
+        x = np.linspace(0, 1000, nx)
+        y = np.linspace(0, 1000, ny)
+        lon = np.linspace(-180, 180, nx).reshape(1, -1).repeat(ny, axis=0)
+        lat = np.linspace(-90, 90, ny).reshape(-1, 1).repeat(nx, axis=1)
+        projection = {
+            "grid_mapping_name": "polar_stereographic",
+            "latitude_of_projection_origin": 90.0,
+        }
+        return Grid3DIceObject(self.logger, grid, dates, x, y, lon, lat, projection)
 
-    with Dataset(filename, "r") as nc:
-        assert "barslv" in nc.variables
-        assert "std_barslv" in nc.variables
-        assert "resobp" in nc.variables
-        assert "std_resobp" in nc.variables
-        assert nc.variables["barslv"].shape == barslv.grid.shape
+    def test_write_ice_nc_valid(self, tmp_path: Path):
+        """Test writing a valid ICE NetCDF file."""
+        filename = tmp_path / "ice_valid.nc"
+        dm = self.make_dummy_grid3dice()
+        area = self.make_dummy_grid3dice()
 
-
-def test_write_obp_nc_shape_mismatch(tmp_path: Path):
-    """Test that mismatched shapes raise a ValueError."""
-    filename = tmp_path / "obp_invalid.nc"
-    barslv = make_dummy_grid3d(shape=(2, 3, 4))
-    std_barslv = make_dummy_grid3d(shape=(3, 3, 4))  # wrong shape
-    resobp = make_dummy_grid3d(shape=(2, 3, 4))
-    std_resobp = make_dummy_grid3d(shape=(2, 3, 4))
-
-    with pytest.raises(ValueError, match="same shape"):
-        write_obp_nc(str(filename), barslv, std_barslv, resobp, std_resobp)
-
-
-def make_dummy_grid3dice(shape=(2, 3, 4)):
-    """Helper to create a dummy Grid3DIceObject with random data."""
-    ntime, ny, nx = shape
-    grid = np.random.rand(ntime, ny, nx)
-    dates = np.array([dt.date(2002, 4, 18) + dt.timedelta(days=i) for i in range(ntime)])
-    x = np.linspace(0, 1000, nx)
-    y = np.linspace(0, 1000, ny)
-    lon = np.linspace(-180, 180, nx).reshape(1, -1).repeat(ny, axis=0)
-    lat = np.linspace(-90, 90, ny).reshape(-1, 1).repeat(nx, axis=1)
-    projection = {
-        "grid_mapping_name": "polar_stereographic",
-        "latitude_of_projection_origin": 90.0,
-    }
-    return Grid3DIceObject(grid, dates, x, y, lon, lat, projection)
-
-
-def test_write_ice_nc_valid(tmp_path: Path):
-    """Test writing a valid ICE NetCDF file."""
-    filename = tmp_path / "ice_valid.nc"
-    dm = make_dummy_grid3dice()
-    area = make_dummy_grid3dice()
-
-    write_ice_nc(str(filename), dm, area)
-
-    with Dataset(filename, "r") as nc:
-        # Variables exist
-        assert "dm" in nc.variables
-        assert "area" in nc.variables
-        assert "crs" in nc.variables
-
-        # Shapes match
-        assert nc.variables["dm"].shape == dm.grid.shape
-        assert nc.variables["area"].shape == area.shape
-
-        # CRS attributes written correctly
-        crs = nc.variables["crs"]
-        for key, value in dm.projection.items():
-            assert getattr(crs, key) == value
-
-
-def test_write_ice_nc_area_shape_mismatch(tmp_path: Path):
-    """Test that mismatched area shape raises ValueError."""
-    filename = tmp_path / "ice_invalid.nc"
-    dm = make_dummy_grid3dice(shape=(2, 3, 4))
-    area = make_dummy_grid3dice(shape=(2, 5, 4))  # wrong shape
-
-    with pytest.raises(ValueError):
         write_ice_nc(str(filename), dm, area)
 
+        with Dataset(filename, "r") as nc:
+            # Variables exist
+            assert "dm" in nc.variables
+            assert "area" in nc.variables
+            assert "crs" in nc.variables
 
-def test_save_timeseries_to_csv(tmp_path):
-    means = {"r1": np.array([1.0, 2.0]), "r2": np.array([3.0, 4.0])}
-    stds = {"r1": np.array([0.1, 0.2]), "r2": np.array([0.3, 0.4])}
-    dates = [date(2000, 1, 1), date(2000, 2, 1)]
+            # Shapes match
+            assert nc.variables["dm"].shape == dm.grid.shape
+            assert nc.variables["area"].shape == area.shape
 
-    out_path = tmp_path / "timeseries.csv"
-    save_timeseries_to_csv(means, stds, dates, out_path)
+            # CRS attributes written correctly
+            crs = nc.variables["crs"]
+            for key, value in dm.projection.items():
+                assert getattr(crs, key) == value
 
-    with open(out_path, "r", encoding="utf-8") as f:
-        reader = csv.reader(f)
-        rows = list(reader)
+    def test_write_ice_nc_area_shape_mismatch(self, tmp_path: Path):
+        """Test that mismatched area shape raises ValueError."""
+        filename = tmp_path / "ice_invalid.nc"
+        dm = self.make_dummy_grid3dice(shape=(2, 3, 4))
+        area = self.make_dummy_grid3dice(shape=(2, 5, 4))  # wrong shape
 
-    # header check
-    expected_header = ["date", "r1_mean", "r2_mean", "r1_std", "r2_std"]
-    assert rows[0] == expected_header
-    # first data line check
-    assert rows[1][0] == "2000-01-01"
-    assert abs(float(rows[1][1]) - 1.0) < 1e-12
-    assert abs(float(rows[1][4]) - 0.3) < 1e-12
+        with pytest.raises(ValueError):
+            write_ice_nc(str(filename), dm, area)
 
+    def test_save_timeseries_to_csv(self, tmp_path):
+        means = {"r1": np.array([1.0, 2.0]), "r2": np.array([3.0, 4.0])}
+        stds = {"r1": np.array([0.1, 0.2]), "r2": np.array([0.3, 0.4])}
+        dates = [date(2000, 1, 1), date(2000, 2, 1)]
 
-def test_save_ice_timeseries_to_csv(tmp_path):
-    """Test that ice timeseries CSV is correctly formatted."""
-    mean_dict = {1: np.array([1.1, 2.2]), 2: np.array([3.3, 4.4])}
-    std_dict = {1: np.array([0.1, 0.2]), 2: np.array([0.3, 0.4])}
-    dates = ["2000-01-01", "2000-02-01"]
+        out_path = tmp_path / "timeseries.csv"
+        save_timeseries_to_csv(means, stds, dates, out_path)
 
-    out_path = tmp_path / "ice_timeseries.csv"
-    save_ice_timeseries_to_csv(mean_dict, std_dict, dates, out_path)
+        with open(out_path, "r", encoding="utf-8") as f:
+            reader = csv.reader(f)
+            rows = list(reader)
 
-    with open(out_path, "r", encoding="utf-8") as f:
-        rows = [line.strip().split(",") for line in f.readlines()]
+        # header check
+        expected_header = ["date", "r1_mean", "r2_mean", "r1_std", "r2_std"]
+        assert rows[0] == expected_header
+        # first data line check
+        assert rows[1][0] == "2000-01-01"
+        assert abs(float(rows[1][1]) - 1.0) < 1e-12
+        assert abs(float(rows[1][4]) - 0.3) < 1e-12
 
-    # Header check
-    assert rows[0] == ["date", "basin_1_mean", "basin_2_mean", "basin_1_std", "basin_2_std"]
+    def test_save_ice_timeseries_to_csv(self, tmp_path):
+        """Test that ice timeseries CSV is correctly formatted."""
+        mean_dict = {1: np.array([1.1, 2.2]), 2: np.array([3.3, 4.4])}
+        std_dict = {1: np.array([0.1, 0.2]), 2: np.array([0.3, 0.4])}
+        dates = ["2000-01-01", "2000-02-01"]
 
-    # Data check
-    assert rows[1][0] == "2000-01-01"
-    assert abs(float(rows[1][1]) - 1.1) < 1e-8
-    assert abs(float(rows[1][4]) - 0.3) < 1e-8
+        out_path = tmp_path / "ice_timeseries.csv"
+        save_ice_timeseries_to_csv(mean_dict, std_dict, dates, out_path)
+
+        with open(out_path, "r", encoding="utf-8") as f:
+            rows = [line.strip().split(",") for line in f.readlines()]
+
+        # Header check
+        assert rows[0] == ["date", "basin_1_mean", "basin_2_mean", "basin_1_std", "basin_2_std"]
+
+        # Data check
+        assert rows[1][0] == "2000-01-01"
+        assert abs(float(rows[1][1]) - 1.1) < 1e-8
+        assert abs(float(rows[1][4]) - 0.3) < 1e-8

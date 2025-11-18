@@ -7,7 +7,6 @@ from logging import Logger
 from typing import Any, List, Tuple
 
 import numpy as np
-from numpy import ndarray, dtype
 
 from ..spherical_harmonics.legendre import legendre
 from ..spherical_harmonics.sh_analysis import sh_analysis
@@ -26,7 +25,7 @@ def estimate_degree1_sh(
     love_numbers: dict[str, float],
     n_it: int = 5,
     buf: int = 200,
-) -> Tuple[List[SHObject], ndarray[tuple[int, float], dtype[Any]]]:
+) -> Tuple[List[SHObject], np.ndarray[tuple[int, float], np.dtype[Any]]]:
     """
     Estimates degree-1 spherical harmonics expansion for solid Earth geophysics applications.
 
@@ -69,7 +68,7 @@ def estimate_degree1_sh(
 
     # Build oc_mask_coefficients
     oc_mask_shc = sh_analysis(logger=logger,
-                              grid=ocean_mask.to_Grid3DObject(date=sh_objects[0].date),
+                              grid=ocean_mask.to_Grid3DObject(logger=logger, date=sh_objects[0].date),
                               n_max=lmax,
                               case='one',
                               love_numbers=love_numbers)
@@ -82,6 +81,7 @@ def estimate_degree1_sh(
     # Set deg 0 and deg 1 sh coefficients to 0
     sh_objects_deg1_to_0 = [
         SHObject(
+            logger=logger,
             date=s.date,
             cnm=np.where(np.indices(s.cnm.shape)[0] < 2, 0, s.cnm),
             snm=np.where(np.indices(s.snm.shape)[0] < 2, 0, s.snm),
@@ -151,7 +151,8 @@ def estimate_degree1_sh(
         cnm[1, 1] = cs1_eust[1, -1]
         snm = sh_objects[timestep].snm
         snm[1, 1] = cs1_eust[2, -1]
-        corrected_shc.append(SHObject(date=sh_objects[timestep].date,
+        corrected_shc.append(SHObject(logger=logger,
+                                      date=sh_objects[timestep].date,
                                       cnm=cnm,
                                       snm=snm))
     return corrected_shc, cs1_eust_out
@@ -183,7 +184,9 @@ def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
     nlon = lon.size
 
     if grid.shape != (nlat, nlon):
-        raise ValueError("int_sphere: Func must be of size lat x lon!")
+        message = "int_sphere: Func must be of size lat x lon!"
+        logger.error(message)
+        raise ValueError(message)
 
     # equally spaced checks (tolerant to tiny float noise)
     def _equally_spaced(x: np.ndarray) -> bool:
@@ -296,7 +299,7 @@ def degree_one_sw06(logger: Logger, ocean_grid: Grid2DObject, kappa: np.ndarray,
     # --- Legendre functions (fully normalized) for l=1
     # legendre() expects sin(latitude) values:
     sin_lat = np.sin(np.deg2rad(lat))  # shape (nlat,)
-    polynomials = legendre(lmax=1, lat_rows=nlat, sin_lat=sin_lat)  # shape (2,2,nlat)
+    polynomials = legendre(logger=logger, lmax=1, lat_rows=nlat, sin_lat=sin_lat)  # shape (2,2,nlat)
     # Extract degree-1, m=0 and m=1 rows over latitude:
     p_deg1_order0_lat = polynomials[1, 0, :]  # shape (nlat,)
     p_deg1_order1_lat = polynomials[1, 1, :]  # shape (nlat,)
@@ -314,7 +317,7 @@ def degree_one_sw06(logger: Logger, ocean_grid: Grid2DObject, kappa: np.ndarray,
     # --- Build fields and integrate (unit sphere radius=1)
     # g_vector vector
     func = p_deg1_order0 * oc_mask * kappa
-    grid_obj_tmp = Grid2DObject(grid=func, lat=lat, lon=lon)
+    grid_obj_tmp = Grid2DObject(logger=logger, grid=func, lat=lat, lon=lon)
     g_deg1_order0_cos = (1.0 / (4.0 * np.pi)) * int_sphere(logger=logger, grid=grid_obj_tmp, radius=1.0)
 
     func = p_deg1_order1 * cos_ml * oc_mask * kappa

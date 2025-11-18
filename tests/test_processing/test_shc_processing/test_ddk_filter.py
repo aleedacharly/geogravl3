@@ -6,10 +6,10 @@
 """Tests for ddk filter in `geogravL3` package."""
 import os
 from unittest.mock import patch
-
-import numpy as np
 import pytest
 import datetime as dt
+
+import numpy as np
 
 from geogravl3.processing.shc_processing.ddk_filter import filt_ddk, _extract_block
 from geogravl3.io.readers import read_shnc_coeff_2_SHObject
@@ -56,7 +56,7 @@ class TestFiltDDK:
                 snm[n, m] = -(10 * n + m)
         snm[:, 0] = 0
 
-        return [SHObject(dt.date(2010, 1, 1), cnm, snm)]
+        return [SHObject(logger=self.logger, date=dt.date(2010, 1, 1), cnm=cnm, snm=snm)]
 
     @pytest.fixture
     def fake_filter_data(self):
@@ -88,21 +88,21 @@ class TestFiltDDK:
     def test_returns_correct_length(self, dummy_shc, fake_filter_data):
         """Output should have same length as input."""
         with patch("geogravl3.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
-            out = filt_ddk(dummy_shc, "fakefile", lmax=4)
+            out = filt_ddk(logger=self.logger, input_shc=dummy_shc, filename_filter="fakefile", lmax=4)
         assert len(out) == len(dummy_shc)
         assert all(isinstance(sh, SHObject) for sh in out)
 
     def test_preserves_dates(self, dummy_shc, fake_filter_data):
         """Dates should be preserved."""
         with patch("geogravl3.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
-            out = filt_ddk(dummy_shc, "fakefile", lmax=4)
+            out = filt_ddk(logger=self.logger, input_shc=dummy_shc, filename_filter="fakefile", lmax=4)
         assert out[0].date == dummy_shc[0].date
 
     def test_shapes_of_coefficients(self, dummy_shc, fake_filter_data):
         """cnm/snm arrays must keep correct shape (lmax+1, lmax+1)."""
         lmax = 4
         with patch("geogravl3.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
-            out = filt_ddk(dummy_shc, "fakefile", lmax=lmax)
+            out = filt_ddk(logger=self.logger, input_shc=dummy_shc, filename_filter="fakefile", lmax=lmax)
         assert out[0].cnm.shape == (lmax + 1, lmax + 1)
         assert out[0].snm.shape == (lmax + 1, lmax + 1)
 
@@ -110,17 +110,18 @@ class TestFiltDDK:
         """After filtering, coefficients (degree>=2) should change from input."""
         lmax = 4
         with patch("geogravl3.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
-            out = filt_ddk(dummy_shc, "fakefile", lmax=lmax)
+            out = filt_ddk(logger=self.logger, input_shc=dummy_shc, filename_filter="fakefile", lmax=lmax)
         # m=0, l>=2 must be changed
         assert not np.allclose(out[0].cnm[2:, 0], dummy_shc[0].cnm[2:, 0])
 
     def test_zero_input_remains_zero(self, fake_filter_data):
         """If cnm/snm are zero, output should remain zero."""
         lmax = 4
-        zero_shc = [SHObject(dt.date(2010, 1, 1), np.zeros((lmax + 1, lmax + 1)),
-                             np.zeros((lmax + 1, lmax + 1)))]
+        zero_shc = [SHObject(logger=self.logger, date=dt.date(2010, 1, 1),
+                             cnm=np.zeros((lmax + 1, lmax + 1)),
+                             snm=np.zeros((lmax + 1, lmax + 1)))]
         with patch("geogravl3.processing.shc_processing.ddk_filter.read_BIN", return_value=fake_filter_data):
-            out = filt_ddk(zero_shc, "fakefile", lmax=lmax)
+            out = filt_ddk(logger=self.logger, input_shc=zero_shc, filename_filter="fakefile", lmax=lmax)
         assert np.allclose(out[0].cnm, 0)
         assert np.allclose(out[0].snm, 0)
 
@@ -215,7 +216,8 @@ class TestFiltDDK:
 
     def test_run_filter_error(self):
 
-        test_shc = [SHObject(date=dt.date(2002, 4, 18), cnm=np.ones((15, 15)), snm=np.ones((15, 15)))]
+        test_shc = [SHObject(logger=self.logger, date=dt.date(2002, 4, 18),
+                             cnm=np.ones((15, 15)), snm=np.ones((15, 15)))]
         filter_name = 'invalid'
         with pytest.raises(ValueError):
             run_filter(logger=self.logger, filter_name=filter_name, input_shc=test_shc, lmax=14)

@@ -4,9 +4,9 @@
 """Module to solve the sea level equation."""
 import copy
 from logging import Logger
+import datetime as dt
 
 import numpy as np
-import datetime as dt
 
 from geogravl3.datamodels.shc import SHObject
 from geogravl3.datamodels.grids import Grid3DObject, Grid2DObject
@@ -80,7 +80,7 @@ def calc_sle(logger: Logger,
 
     for t in range(ewh_grid.ntime):
         # Global sum of loading grid pf the current month
-        sum_load = global_weighted_sum(ewh_grid.to_Grid2DObject(t), ellips_radius)
+        sum_load = global_weighted_sum(ewh_grid.to_Grid2DObject(logger=logger, index=t), ellips_radius)
         grid_sle_t = _compute_single_timestep(logger=logger,
                                               ewh_shc=ewh_shc[t],
                                               sum_load=sum_load,
@@ -178,14 +178,16 @@ def _compute_single_timestep(logger: Logger,
         if iteration > 0:
             # Convert grid-Height_ocean (Delta S of Tamisiea et al.) to SHs for Eq. 11
             height_ocean_shc = sh_analysis(logger=logger,
-                                           grid=Grid3DObject(grid=grid_height_ocean[None, :, :],
+                                           grid=Grid3DObject(logger=logger,
+                                                             grid=grid_height_ocean[None, :, :],
                                                              # Arbitrary date not used in the following
                                                              dates=np.array([dt.date(2000, 1, 1)]),
                                                              lon=lon, lat=lat),
                                            love_numbers=love_numbers, n_max=n_max)
 
             # equation 11: relative sea-level (sea-level equation)
-            sea_level_shc = SHObject(date=dt.date(2000, 1, 1),
+            sea_level_shc = SHObject(logger=logger,
+                                     date=dt.date(2000, 1, 1),
                                      cnm=ewh_shc.cnm + height_ocean_shc[0].cnm,
                                      snm=ewh_shc.snm + height_ocean_shc[0].snm)
 
@@ -213,7 +215,8 @@ def _compute_single_timestep(logger: Logger,
             grid_crust_ocean = grid_sea_level * lo_mask.grid
 
         # equation 13: mass conservation in spatial domain
-        sum_crust_ocean = global_weighted_sum(Grid2DObject(grid=grid_crust_ocean,
+        sum_crust_ocean = global_weighted_sum(Grid2DObject(logger=logger,
+                                                           grid=grid_crust_ocean,
                                                            lon=lon, lat=lat),
                                               ellips_radius)
 

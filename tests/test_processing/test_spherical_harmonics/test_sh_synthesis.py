@@ -3,9 +3,9 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for sh synthesis function of `geogravL3` package."""
 import os
+import pytest
 
 import numpy as np
-import pytest
 
 from geogravl3.config.json_config import load_json_configuration
 from geogravl3.datamodels.grids import Grid3DObject
@@ -38,7 +38,7 @@ class TestShSynthesis:
         gridfile = str(cls.configuration["optional_settings"]["grid"])
         cls.sample_gridinfo = read_grid_definition(file_name=gridfile)
         lovefile = str(cls.configuration["optional_settings"]["love_numbers"])
-        cls.sample_love_numbers = read_load_love_numbers(file_name=lovefile)
+        cls.sample_love_numbers = read_load_love_numbers(logger=cls.logger, file_name=lovefile)
         cls.spherical_surface = cls.configuration["optional_settings"]["reference_surface"]
         cls.shc = read_shnc_coeff_2_SHObject(logger=cls.logger, filename=file_name, variable_name='SHM')
         cls.n_max = cls.shc[0].get_max_degree()
@@ -50,16 +50,16 @@ class TestShSynthesis:
         time = datetime_from_nc_time(logger=cls.logger,
                                      time_values=ref_ell["time"]["value"],
                                      time_attributes=ref_ell["time"]["attributes"])
-        cls.ref_grid_ell = Grid3DObject(dates=time, grid=ref_ell["GRACE_WTH"]["value"], lat=ref_ell["lat"]["value"],
-                                        lon=ref_ell["lon"]["value"])
+        cls.ref_grid_ell = Grid3DObject(logger=cls.logger, dates=time, grid=ref_ell["GRACE_WTH"]["value"],
+                                        lat=ref_ell["lat"]["value"], lon=ref_ell["lon"]["value"])
         # spherical
         ref_file_sph = os.path.join(path_testdata, "processing_testdata", "gsm_ddk3_gia_spherical.nc")
         ref_sph = read_nc(file_name=ref_file_sph)
         time = datetime_from_nc_time(logger=cls.logger,
                                      time_values=ref_sph["time"]["value"],
                                      time_attributes=ref_sph["time"]["attributes"])
-        cls.ref_grid_sph = Grid3DObject(dates=time, grid=ref_sph["GRACE_WTH"]["value"], lat=ref_sph["lat"]["value"],
-                                        lon=ref_sph["lon"]["value"])
+        cls.ref_grid_sph = Grid3DObject(logger=cls.logger, dates=time, grid=ref_sph["GRACE_WTH"]["value"],
+                                        lat=ref_sph["lat"]["value"], lon=ref_sph["lon"]["value"])
 
         # ----------------------------
 

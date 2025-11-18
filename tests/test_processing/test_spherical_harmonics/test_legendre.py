@@ -4,10 +4,12 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for legendre functions of `geogravL3` package."""
+import pytest
 
 import numpy as np
-import pytest
+
 from geogravl3.processing.spherical_harmonics.legendre import legendre, legendre_normalized
+from geogravl3.utils.utils import create_test_logger
 
 
 class TestLegendre:
@@ -17,6 +19,7 @@ class TestLegendre:
     def setup_class(cls):
         """Run once for the entire class to set up any state."""
         print("Setting up TestIO class")
+        cls.logger = create_test_logger()
 
     @classmethod
     def teardown_class(cls):
@@ -30,7 +33,7 @@ class TestLegendre:
         lmax = 2
         lat_rows = 3
         sin_lat = np.array([0.0, 0.5, 1.0])
-        result = legendre(lmax, lat_rows, sin_lat)
+        result = legendre(logger=self.logger, lmax=lmax, lat_rows=lat_rows, sin_lat=sin_lat)
 
         # Validate shape
         assert result.shape == (lmax + 1, lmax + 1, lat_rows)
@@ -42,7 +45,7 @@ class TestLegendre:
         lmax = 4
         lat_rows = 2
         sin_lat = np.array([-1.0, 1.0])
-        result = legendre(lmax, lat_rows, sin_lat)
+        result = legendre(logger=self.logger, lmax=lmax, lat_rows=lat_rows, sin_lat=sin_lat)
 
         # Validate shape and specific values for boundary conditions
         assert result.shape == (lmax + 1, lmax + 1, lat_rows)
@@ -56,7 +59,7 @@ class TestLegendre:
         sin_lat = np.array([-1.1, 0.0, 1.0, 1.1])
 
         with pytest.raises(ValueError):
-            legendre(lmax, lat_rows, sin_lat)
+            legendre(logger=self.logger, lmax=lmax, lat_rows=lat_rows, sin_lat=sin_lat)
 
     def test_legendre_normalized_valid_input(self):
         """
@@ -64,7 +67,7 @@ class TestLegendre:
         """
         lmax = 3
         z = 0.5
-        result = legendre_normalized(lmax, z)
+        result = legendre_normalized(logger=self.logger, lmax=lmax, z=z)
 
         # Validate shape
         assert result.shape[0] == ((lmax + 1) * (lmax + 2)) // 2
@@ -75,7 +78,7 @@ class TestLegendre:
         """
         lmax = 3
         for z in [-1.0, 1.0]:
-            result = legendre_normalized(lmax, z)
+            result = legendre_normalized(logger=self.logger, lmax=lmax, z=z)
 
             # Validate expected output form
             assert result.shape[0] == ((lmax + 1) * (lmax + 2)) // 2
@@ -87,4 +90,4 @@ class TestLegendre:
         lmax = 3
         for z in [-1.1, 1.1]:
             with pytest.raises(ValueError):
-                legendre_normalized(lmax, z)
+                legendre_normalized(logger=self.logger, lmax=lmax, z=z)

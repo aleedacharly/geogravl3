@@ -4,7 +4,7 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """DDK filtering functions for geogravL3 package."""
-
+from logging import Logger
 from typing import List, Dict, Any
 import numpy as np
 
@@ -24,12 +24,14 @@ def _extract_block(dat, block_idx: int, block_sizes: List[int], nstart: List[int
     return block[:max_dim, :max_dim]
 
 
-def filt_ddk(input_shc: List[SHObject],  filename_filter: str, lmax: int) -> List[SHObject]:
+def filt_ddk(logger: Logger, input_shc: List[SHObject],  filename_filter: str, lmax: int) -> List[SHObject]:
     """
     Apply DDK filtering to spherical harmonic coefficients.
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     input_shc : List[SHObject]
         List of spherical harmonic objects. Each has attributes:
         - date
@@ -46,7 +48,7 @@ def filt_ddk(input_shc: List[SHObject],  filename_filter: str, lmax: int) -> Lis
         Filtered coefficients, same length as input_shc.
     """
     # Read binary file:
-    dat = read_BIN(filename_filter)
+    dat = read_BIN(logger=logger, ifile=filename_filter)
     dat = unpack_blocks(dat, dat["type"])
 
     # --- Precompute block sizes and index ranges ---
@@ -65,7 +67,7 @@ def filt_ddk(input_shc: List[SHObject],  filename_filter: str, lmax: int) -> Lis
     # --- Initialize output SHObjects ---
     dummy_cnm = np.zeros((lmax+1, lmax+1))
     dummy_snm = np.zeros((lmax+1, lmax+1))
-    output_shc = [SHObject(sh.date, dummy_cnm.copy(), dummy_snm.copy()) for sh in input_shc]
+    output_shc = [SHObject(logger=logger, date=sh.date, cnm=dummy_cnm.copy(), snm=dummy_snm.copy()) for sh in input_shc]
 
     # --- Case m = 0 ---
     block_idx = 0  # first block
@@ -81,8 +83,10 @@ def filt_ddk(input_shc: List[SHObject],  filename_filter: str, lmax: int) -> Lis
 
     # --- Case m > 0 ---
     for order in range(1, lmax + 1):
-        blockC = _extract_block(dat, 2 * order - 1, block_sizes, nstart, nend, lmax, order)
-        blockS = _extract_block(dat, 2 * order, block_sizes, nstart, nend, lmax, order)
+        blockC = _extract_block(dat=dat, block_idx=2 * order - 1, block_sizes=block_sizes,
+                                nstart=nstart, nend=nend, lmax=lmax, order=order)
+        blockS = _extract_block(dat=dat, block_idx=2 * order, block_sizes=block_sizes,
+                                nstart=nstart, nend=nend, lmax=lmax, order=order)
 
         degree_start = max(3, order + 1)
         for t, sh in enumerate(input_shc):
@@ -99,9 +103,12 @@ def _decode_str(fid, n: int) -> str:
     return np.fromfile(fid, dtype="uint8", count=n).tobytes().decode("utf-8", errors="ignore").strip()
 
 
-def read_BIN(ifile: str) -> Dict[str, Any]:
+def read_BIN(logger: Logger, ifile: str) -> Dict[str, Any]:
     """
     Read a binary file containing symmetric, full, block-diagonal matrices.
+
+    logger: Logger, Logger object to log the error messages
+    ifile: str, path to binary file
 
     Returns
     -------
@@ -155,7 +162,9 @@ def read_BIN(ifile: str) -> Dict[str, Any]:
                 dat["pack1"] = np.fromfile(fid, dtype="float64", count=dat["pval1"])
 
     except Exception as e:
-        raise RuntimeError(f"Error reading file {ifile}: {e}")
+        message = f"Error reading file {ifile}: {e}"
+        logger.error(message)
+        raise RuntimeError(message)
 
     return dat
 

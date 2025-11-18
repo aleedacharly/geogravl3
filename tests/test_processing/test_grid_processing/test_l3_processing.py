@@ -6,11 +6,10 @@
 """Tests for `l3_processing` package."""
 
 import os
+import datetime as dt
+import pytest
 
 import numpy as np
-import datetime as dt
-
-import pytest
 
 import geogravl3.processing.grid_processing.l3_processing as l3
 import geogravl3.io.readers as rd
@@ -40,12 +39,12 @@ class TestL3Processing:
         # Set up resources before tests.
 
         cls.lo_file = str(cls.configuration["optional_settings"]["land_ocean_mask"])
-        cls.sample_lo_mask = rd.read_mask(cls.lo_file)
+        cls.sample_lo_mask = rd.read_mask(cls.logger, cls.lo_file)
         cls.li_file = str(cls.configuration["optional_settings"]["land_ice_mask"])
-        cls.sample_li_mask = rd.read_mask(cls.li_file)
+        cls.sample_li_mask = rd.read_mask(cls.logger, cls.li_file)
         cls.sample_eq = ['2010']
         lovefile = str(cls.configuration["optional_settings"]["love_numbers"])
-        cls.sample_love_numbers = rd.read_load_love_numbers(file_name=lovefile)
+        cls.sample_love_numbers = rd.read_load_love_numbers(cls.logger, file_name=lovefile)
 
     @classmethod
     def teardown_class(cls):
@@ -113,7 +112,8 @@ class TestL3Processing:
     def test_tws_processing(self):
         input_data = rd.read_nc(os.path.join(path_testdata, "processing_testdata",
                                              "gsm_ddk3_gia_spherical_fulltimeseries.nc"))
-        input_grid = Grid3DObject(grid=input_data['GRACE_WTH']['value'],
+        input_grid = Grid3DObject(logger=self.logger,
+                                  grid=input_data['GRACE_WTH']['value'],
                                   dates=datetime_from_nc_time(logger=self.logger,
                                                               time_values=input_data['time']['value'],
                                                               time_attributes=input_data['time']['attributes']),
@@ -145,7 +145,8 @@ class TestL3Processing:
     def test_obp_processing(self):
         input_data = rd.read_nc(os.path.join(path_testdata, "processing_testdata",
                                              "gsm_ddk3_gia_spherical_fulltimeseries.nc"))
-        input_grid = Grid3DObject(grid=input_data['GRACE_WTH']['value'][0:12],
+        input_grid = Grid3DObject(logger=self.logger,
+                                  grid=input_data['GRACE_WTH']['value'][0:12],
                                   dates=datetime_from_nc_time(logger=self.logger,
                                                               time_values=input_data['time']['value'][0:12],
                                                               time_attributes=input_data['time']['attributes']),
@@ -211,8 +212,8 @@ class TestL3Processing:
         s = np.array([[0, 0, 0],
                       [0, 7, 0],
                       [0, 8, 9]])
-        shc = [SHObject(dt.date(2000, 1, 1), c, s),
-               SHObject(dt.date(2001, 1, 1), c.copy() * 100, s.copy() * 100)]
+        shc = [SHObject(self.logger, dt.date(2000, 1, 1), c, s),
+               SHObject(self.logger, dt.date(2001, 1, 1), c.copy() * 100, s.copy() * 100)]
 
         output_reference = (
             np.array([[1, 100], [2, 200], [4, 400], [3, 300], [7, 700], [5, 500], [8, 800], [6, 600], [9, 900]]))
@@ -232,7 +233,7 @@ class TestL3Processing:
         # read sensitivity kernel
         filename_sens_kernel = os.path.join(path_resources, "Sensitivity_Kernels", "Eta_and_grid_information_GIS.nc")
         filenname_love = os.path.join(path_resources, "love", "Load_Love2_CF.dat")
-        load_love = rd.read_load_love_numbers(file_name=filenname_love)
+        load_love = rd.read_load_love_numbers(logger=self.logger, file_name=filenname_love)
         output_ice, output_ice_std = l3.im_processing(shc=input_shc,
                                                       file_name_sensitivity_kernel=filename_sens_kernel,
                                                       love_numbers=load_love,
@@ -243,7 +244,8 @@ class TestL3Processing:
         assert np.all(output_ice_std.grid[:, 16, 16] == output_ice_std.grid[0, 16, 16])
 
         nmax = 20
-        input_shc = [SHObject(date=s.date,
+        input_shc = [SHObject(logger=self.logger,
+                              date=s.date,
                               cnm=s.cnm[0: nmax + 1, 0: nmax + 1],
                               snm=s.snm[0: nmax + 1, 0: nmax + 1])
                      for s in input_shc]
@@ -261,7 +263,7 @@ class TestL3Processing:
             snm = np.zeros((nmax_new + 1, nmax_new + 1))
             cnm[0:nmax + 1, 0:nmax + 1] = s.cnm
             snm[0:nmax + 1, 0:nmax + 1] = s.snm
-            input_shc_new.append(SHObject(date=s.date, cnm=cnm, snm=snm))
+            input_shc_new.append(SHObject(logger=self.logger, date=s.date, cnm=cnm, snm=snm))
         output_ice, output_ice_std = l3.im_processing(shc=input_shc_new,
                                                       file_name_sensitivity_kernel=filename_sens_kernel,
                                                       love_numbers=load_love,

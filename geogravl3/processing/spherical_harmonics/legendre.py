@@ -3,16 +3,19 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Module to handle Legendre polynomials."""
 import math
+from logging import Logger
 
 import numpy as np
 
 
-def legendre(lmax: int, lat_rows: int, sin_lat: np.ndarray) -> np.ndarray:
+def legendre(logger: Logger, lmax: int, lat_rows: int, sin_lat: np.ndarray) -> np.ndarray:
     """
     Compute fully normalized associated Legendre polynomials.
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     lmax : int
         Maximum spherical harmonic degree.
     lat_rows : int
@@ -29,7 +32,7 @@ def legendre(lmax: int, lat_rows: int, sin_lat: np.ndarray) -> np.ndarray:
     polynomials = np.zeros((lmax + 1, lmax + 1, lat_rows), dtype=np.float64)
 
     for j, s in enumerate(sin_lat):
-        pp = legendre_normalized(lmax, s)
+        pp = legendre_normalized(logger=logger, lmax=lmax, z=s)
         for n in range(lmax + 1):
             for m in range(n + 1):
                 idx = n * (n + 1) // 2 + m
@@ -38,7 +41,7 @@ def legendre(lmax: int, lat_rows: int, sin_lat: np.ndarray) -> np.ndarray:
     return polynomials
 
 
-def legendre_normalized(lmax: int, z: float) -> np.ndarray:
+def legendre_normalized(logger: Logger, lmax: int, z: float) -> np.ndarray:
     """
     Calculate and returns legendre functions not polynomials.
 
@@ -48,6 +51,8 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     lmax : int
         Maximum degree.
     z : float
@@ -60,7 +65,9 @@ def legendre_normalized(lmax: int, z: float) -> np.ndarray:
         Entries with m > l_var are zero.
     """
     if not -1.0 <= z <= 1.0:
-        raise ValueError("z must be in [-1, 1]")
+        message = "z must be in [-1, 1]"
+        logger.error(message)
+        raise ValueError(message)
 
     phase = 1.0
     # scaling factors to prevent over- / underflow. See Holmes & Featherstone Sec. 2.7. Allows computation up to 2700.

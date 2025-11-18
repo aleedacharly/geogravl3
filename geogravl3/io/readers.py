@@ -11,9 +11,10 @@ import re
 from dataclasses import dataclass
 from logging import Logger
 from typing import Union, Tuple, List, Any, Dict
-import numpy as np
 import json
 from pathlib import Path
+
+import numpy as np
 from netCDF4 import Dataset
 import pandas as pd
 
@@ -46,14 +47,12 @@ def read_input_folder(logger: Logger, file_list: Union[list[str], str], max_degr
         file_list = [os.path.join(file_list, f) for f in sorted(os.listdir(file_list))
                      if f.endswith(".gfc") or f.endswith('snx')]
     if file_list[0].endswith(".gfc"):
-        logger.info('Reading .gfc files.')
         if max_degree is not None:
             sh_objects = read_folder_gfc(logger=logger, file_list=file_list, max_degree=max_degree)
         else:
             sh_objects = read_folder_gfc(logger=logger, file_list=file_list)
         dict_date_filename = {}
     elif file_list[0].endswith(".snx"):
-        logger.info('Reading .snx files.')
         sections = parse_sinex_sections(file_list[0])
         keys_to_keep = ['nou', 'estimate', 'total_lines', 'date', 'max_degree']
         sections_subset = {k: sections[k] for k in keys_to_keep if k in sections}
@@ -63,7 +62,7 @@ def read_input_folder(logger: Logger, file_list: Union[list[str], str], max_degr
             if filepath.endswith(".snx"):
                 data = read_sinex_data(logger=logger, path=filepath, sections=sections_subset)
                 cnm, snm = _build_CS_matrices(df=data['estimate'], n_max=data['max_degree'])
-                sh_objects.append(SHObject(date=data['date'], cnm=cnm, snm=snm))
+                sh_objects.append(SHObject(logger=logger, date=data['date'], cnm=cnm, snm=snm))
                 dict_date_filename[data['date']] = filepath
     else:
         message = 'Neither .gfc nor .snx files found the be read.'
@@ -128,19 +127,20 @@ def read_folder_gfc(logger: Logger, file_list: Union[list[str], str], max_degree
     for filepath in file_list:
         if filepath.endswith(".gfc"):
             try:
-                sh_objects.append(read_gfc(file_name=filepath, max_degree=min_max_degree))
+                sh_objects.append(read_gfc(logger=logger, file_name=filepath, max_degree=min_max_degree))
             except (IndexError, ValueError) as e:  # pragma: no cover
                 logger.error(f"Error reading file {filepath}: {e}")  # pragma: no cover
 
     return sh_objects
 
 
-def read_gfc(file_name: str, max_degree: int = None) -> SHObject:
+def read_gfc(logger: Logger, file_name: str, max_degree: int = None) -> SHObject:
     """
     Read single gfc file.
 
     Parameters
     ----------
+    logger: Logger, Logger object to log the error messages
     file_name: str, name of gfc file
     max_degree: int, optional Maximum degree for the spherical harmonic coefficients (default is 96).
         If None read from file
@@ -190,7 +190,7 @@ def read_gfc(file_name: str, max_degree: int = None) -> SHObject:
                 cnm[var_l, var_m] = var_c
                 snm[var_l, var_m] = var_s
         # Return an instance of SHObject
-        return SHObject(date, cnm, snm)
+        return SHObject(logger=logger, date=date, cnm=cnm, snm=snm)
 
 
 def read_lowdegree_coefficients(file_name: str) \
@@ -277,12 +277,13 @@ def read_nc(file_name: str) -> dict:
     return file_content
 
 
-def read_mask(file_name: str) -> Grid2DObject:
+def read_mask(logger: Logger, file_name: str) -> Grid2DObject:
     """
     Read a netcdf file containing a mask.
 
     Parameters
     ----------
+    logger: Logger, Logger object to log the error messages
     file_name: str, name of netcdf file
 
     Returns
@@ -299,15 +300,17 @@ def read_mask(file_name: str) -> Grid2DObject:
         (ncdata[key]["value"] for key in ncdata if key in {"lon", "longitude"}),
         None)
     if lon is None:
-        raise ValueError("No lon or longitude definition found in NetCDF file {}"
-                         .format(file_name))
+        message = "No lon or longitude definition found in NetCDF file {}".format(file_name)
+        logger.error(message)
+        raise ValueError(message)
 
     lat = next(
         (ncdata[key]["value"] for key in ncdata if key in {"lat", "latitude"}),
         None)
     if lat is None:
-        raise ValueError("No lat or latitude definition found in NetCDF file {}"
-                         .format(file_name))
+        message = "No lat or latitude definition found in NetCDF file {}".format(file_name)
+        logger.error(message)
+        raise ValueError(message)
 
     # Takes the first variable in the nc file that contains mask in the variable name.
     # If no variable name contains grid, take the first variable of the nc file but not lon, lat, or time
@@ -317,20 +320,22 @@ def read_mask(file_name: str) -> Grid2DObject:
             (ncdata[key]["value"] for key in ncdata if key not in {"lon", "lat", "time"}),
             None))
     if mask is None:
-        raise ValueError("No mask or variable that could be understood as mask found in NetCDF file {}"
-                         .format(file_name))
+        message = "No mask or variable that could be understood as mask found in NetCDF file {}".format(file_name)
+        logger.error(message)
+        raise ValueError(message)
     # Convert the dtype to bool
     bool_masked_array = mask.astype(bool)
 
-    return Grid2DObject(bool_masked_array, lon, lat)
+    return Grid2DObject(logger=logger, grid=bool_masked_array, lon=lon, lat=lat)
 
 
-def read_load_love_numbers(file_name: str) -> dict:
+def read_load_love_numbers(logger: Logger, file_name: str) -> dict:
     """
     Read the load love numbers from file.
 
     Parameters
     ----------
+    logger: Logger, Logger object to log the error messages
     file_name: str, name of load love numbers file, column 1: degrees, column 2: h, column 3: l, column 4: k
 
     Returns
@@ -349,6 +354,7 @@ def read_load_love_numbers(file_name: str) -> dict:
             if len(parts) < 4:
                 message = (f"Load love numbers file {file_name} contain less then 4 columns. "
                            f"Required columns are degree, h, l, and k")
+                logger.error(message)
                 raise ValueError(message)
             degree.append(int(parts[0]))  # (Column 1)
             h.append(np.float64(parts[1].replace("D", "E")))  # (Column 2)
@@ -437,7 +443,7 @@ def read_shnc_coeff_2_SHObject(logger: Logger, filename: str, variable_name: str
                 else:
                     snm[d, o] = coeff[i, j]
 
-        list_SHObjects.append(SHObject(date, cnm, snm))
+        list_SHObjects.append(SHObject(logger=logger, date=date, cnm=cnm, snm=snm))
 
     return list_SHObjects
 
@@ -490,7 +496,7 @@ class EQDef:
     del_lon: float
 
 
-def parse_eqfile(eqfile: str) -> EQDef:
+def parse_eqfile(logger: Logger, eqfile: str) -> EQDef:
     """
     Parse earthquake ASCII file with the same semantics as the original csh script.
 
@@ -506,7 +512,9 @@ def parse_eqfile(eqfile: str) -> EQDef:
     with open(eqfile, "r", encoding="utf-8", errors="ignore") as f:
         lines = f.read().splitlines()
     if len(lines) < 8:
-        raise ValueError("eqfile has fewer than 8 lines.")
+        message = "eqfile has fewer than 8 lines."
+        logger.error(message)
+        raise ValueError(message)
 
     l1 = grab(lines[0])
     assert len(l1) >= 3
@@ -547,12 +555,14 @@ def grab(s: str):
     return re.findall(r"[+-]?\d+(?:\.\d+)?", s)
 
 
-def read_region_geojson(file_path: str) -> list[dict[str, Any]]:
+def read_region_geojson(logger: Logger, file_path: str) -> list[dict[str, Any]]:
     """
     Read predefined regions (e.g., river basins, ocean regions) from a GeoJSON file.
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     file_path : str
         Path to the GeoJSON file containing polygonal regions.
 
@@ -572,16 +582,22 @@ def read_region_geojson(file_path: str) -> list[dict[str, Any]]:
     """
     path = Path(file_path)
     if not path.exists():
-        raise FileNotFoundError(f"GeoJSON file not found: {file_path}")
+        message = f"GeoJSON file not found: {file_path}"
+        logger.error(message)
+        raise FileNotFoundError(message)
 
     try:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
-    except json.JSONDecodeError as e:
-        raise ValueError(f"Invalid JSON structure: {file_path}") from e
+    except json.JSONDecodeError:
+        message = f"Invalid JSON structure: {file_path}"
+        logger.error(message)
+        raise ValueError(message)
 
     if "features" not in data or not isinstance(data["features"], list) or len(data["features"]) == 0:
-        raise ValueError(f"Invalid GeoJSON file (no features): {file_path}")
+        message = f"Invalid GeoJSON file (no features): {file_path}"
+        logger.error(message)
+        raise ValueError(message)
 
     regions = []
     for i, feature in enumerate(data["features"]):
@@ -593,16 +609,20 @@ def read_region_geojson(file_path: str) -> list[dict[str, Any]]:
         regions.append({"name": name, "geometry": geom})
 
     if not regions:
-        raise ValueError(f"No valid geometries found in GeoJSON: {file_path}")
+        message = f"No valid geometries found in GeoJSON: {file_path}"
+        logger.error(message)
+        raise ValueError(message)
     return regions
 
 
-def read_ice_basins_from_kernel(file_path: str) -> dict[int, dict[str, np.ndarray]]:
+def read_ice_basins_from_kernel(logger: Logger, file_path: str) -> dict[int, dict[str, np.ndarray]]:
     """
     Read basin masks and associated area information from a sensitivity kernel NetCDF file.
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     file_path : str
         Path to the NetCDF file containing 'Mask_basinnumbers' and 'area' variables.
 
@@ -621,13 +641,17 @@ def read_ice_basins_from_kernel(file_path: str) -> dict[int, dict[str, np.ndarra
     data = read_nc(file_path)
 
     if "Mask_basinnumbers" not in data or "area" not in data:
-        raise KeyError("Kernel file must contain 'Mask_basinnumbers' and 'area' fields.")
+        message = "Kernel file must contain 'Mask_basinnumbers' and 'area' fields."
+        logger.error(message)
+        raise KeyError(message)
 
     basins = data["Mask_basinnumbers"]["value"]
     area = data["area"]["value"]
 
     if basins.shape != area.shape:
-        raise ValueError("Mismatch between 'Mask_basinnumbers' and 'area' dimensions.")
+        message = "Mismatch between 'Mask_basinnumbers' and 'area' dimensions."
+        logger.error(message)
+        raise ValueError(message)
 
     unique_basins = np.unique(basins[~np.isnan(basins)])
     unique_basins = unique_basins[unique_basins > 0]
