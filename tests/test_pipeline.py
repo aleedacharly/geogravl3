@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import pytest
+
 import numpy as np
 
 from geogravl3.config.json_config import load_json_configuration
@@ -52,20 +53,26 @@ class Test_Pipeline:
         config = load_json_configuration(path=os.path.join(path_testdata, 'default_config.json'))
         with TemporaryDirectory() as td:
             config['default_settings']['output_folder'] = td
-            # config['optional_settings']['domain'] = ['land', 'greenland', 'ocean', 'all']
-            # expected_files = {'geogravl3_logfile.log',
-            #                   "tws.nc", "tws_global.nc", "obp.nc", "im_greenland.nc",
-            #                   "tws_timeseries.csv", 'barslv_timeseries.csv',
-            #                   'resobp_timeseries.csv', "greenland_timeseries.csv"}
 
-            config['optional_settings']['domain'] = ['land']
+            config['optional_settings']['domain'] = ['land', 'ocean']
             run_pipeline(config_dict=config)
             folder = Path(td)
             expected_files = {'geogravl3_logfile.log',
-                              "tws.nc", "tws_timeseries.csv"}
+                              "tws.nc", "tws_timeseries.csv",
+                              "obp.nc", 'barslv_timeseries.csv', 'resobp_timeseries.csv'}
             actual_files = {f.name for f in folder.iterdir() if f.is_file()}
             assert expected_files <= actual_files
 
+            config['optional_settings']['domain'] = ['antarctica']
+            config['optional_settings']['filter'] = None
+            run_pipeline(config_dict=config)
+            folder = Path(td)
+            expected_files = {'geogravl3_logfile.log',
+                              "im_antarctica.nc", "antarctica_timeseries.csv"}
+            actual_files = {f.name for f in folder.iterdir() if f.is_file()}
+            assert expected_files <= actual_files
+
+            config["optional_settings"]["time_mean"] = '2002/04'
             config['optional_settings']['domain'] = ['greenland']
             config['optional_settings']['filter'] = None
             run_pipeline(config_dict=config)
@@ -83,28 +90,6 @@ class Test_Pipeline:
                               "tws_global.nc", "tws_timeseries.csv"}
             actual_files = {f.name for f in folder.iterdir() if f.is_file()}
             assert expected_files <= actual_files
-
-
-class Test_ResultObjects:
-    """Tests for class `_ResultObjects`."""
-
-    @classmethod
-    def setup_class(cls):
-        """Run once for the entire class to set up any state."""
-        print("Setting up Test_ResultObjects class")
-
-    @classmethod
-    def teardown_class(cls):
-        """Run once after all tests in the class have run."""
-        print("Tearing down Test_ResultObjects class")
-
-    def setup_method(self, method):
-        """Run before each test method to set up clean state."""
-        print(f"Setting up for {method.__name__}")
-
-    def teardown_method(self, method):
-        """Run after each test method to clean up."""
-        print(f"Tearing down {method.__name__}")
 
     def test_run_pipeline_with_precomputed_masks(self, tmp_path):
         """Test pipeline using precomputed region masks."""

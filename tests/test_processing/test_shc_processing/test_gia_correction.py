@@ -57,7 +57,7 @@ class TestGiaCorrection:
         time = [g.date for g in gia_trend_ref_shc]
 
         filename_gia = os.path.join(path_resources, "gia", "ICE-6G_D-STOKES_GraceApprox.gfc_2000_01_01.gfc")
-        gia_trend_shc = get_gia_model(filename_gia, 90, time)
+        gia_trend_shc = get_gia_model(logger=self.logger, filename=filename_gia, max_degree=90, dates=time)
 
         assert [g.date for g in gia_trend_shc] == [g.date for g in gia_trend_ref_shc]
         assert np.allclose(gia_trend_shc[0].cnm, gia_trend_ref_shc[0].cnm, atol=1e-12, rtol=0)
@@ -88,7 +88,7 @@ class TestGiaCorrection:
         input_ref_shc = read_shnc_coeff_2_SHObject(logger=self.logger,
                                                    filename=filename_shc,
                                                    variable_name='SHM')
-        output = reduce_gia_model(filename_gia, input_ref_shc)
+        output = reduce_gia_model(logger=self.logger, filename_gia_model=filename_gia, shc=input_ref_shc)
 
         filename_gia_reduced_shc = os.path.join(path_testdata, 'processing_testdata', "gsm_ddk3_gia.sh.nc")
         output_ref_shc = read_shnc_coeff_2_SHObject(logger=self.logger,

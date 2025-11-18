@@ -2,9 +2,9 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 import os
+import pytest
 
 import numpy as np
-import pytest
 
 from geogravl3.utils.date_utils import datetime_from_nc_time
 from geogravl3.utils.utils import create_test_logger
@@ -29,7 +29,8 @@ class TestRemoveCoseismicSignal:
         time = datetime_from_nc_time(logger=cls.logger,
                                      time_values=input_grid["time"]["value"],
                                      time_attributes=input_grid["time"]["attributes"])
-        cls.ref_in = Grid3DObject(dates=time, grid=input_grid["GRACE_WTH"]["value"], lat=input_grid["lat"]["value"],
+        cls.ref_in = Grid3DObject(logger=cls.logger, dates=time, grid=input_grid["GRACE_WTH"]["value"],
+                                  lat=input_grid["lat"]["value"],
                                   lon=input_grid["lon"]["value"])
         # definition file:
         cls.ref_eq = os.path.join(path_testdata, 'processing_testdata', "Maule-Chile_2019.dat")
@@ -40,7 +41,8 @@ class TestRemoveCoseismicSignal:
         time = datetime_from_nc_time(logger=cls.logger,
                                      time_values=ref_output["time"]["value"],
                                      time_attributes=ref_output["time"]["attributes"])
-        cls.ref_out = Grid3DObject(dates=time, grid=ref_output["GRACE_WTH"]["value"], lat=ref_output["lat"]["value"],
+        cls.ref_out = Grid3DObject(logger=cls.logger, dates=time, grid=ref_output["GRACE_WTH"]["value"],
+                                   lat=ref_output["lat"]["value"],
                                    lon=ref_output["lon"]["value"])
 
     def teardown_method(self):
@@ -253,9 +255,9 @@ class TestRemoveCoseismicSignal:
         time = datetime_from_nc_time(logger=self.logger,
                                      time_values=input["time"]["value"],
                                      time_attributes=input["time"]["attributes"])
-        ref_in_grid = Grid3DObject(dates=time, grid=input["GRACE_WTH"]["value"],
+        ref_in_grid = Grid3DObject(logger=self.logger, dates=time, grid=input["GRACE_WTH"]["value"],
                                    lat=input["lat"]["value"], lon=input["lon"]["value"])
-        ref_out_grid = Grid3DObject(dates=time, grid=ref_out["GRACE_WTH"]["value"],
+        ref_out_grid = Grid3DObject(logger=self.logger, dates=time, grid=ref_out["GRACE_WTH"]["value"],
                                     lat=ref_out["lat"]["value"], lon=ref_out["lon"]["value"])
 
         for g in range(len(ref_in_grid.grid)):

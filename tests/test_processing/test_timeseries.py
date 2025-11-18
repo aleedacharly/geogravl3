@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-
-import numpy as np
 import pytest
 import datetime as dt
+
+import numpy as np
 
 from geogravl3.processing import timeseries as ts
 from geogravl3.datamodels.grids import Grid3DObject
@@ -311,7 +311,7 @@ class TestTimeseries:
         grid[:, 1, 1] = np.nan
 
         cfg = ts.FitConfig(include_mean=False, trend=False, annual=True, semiannual=True)
-        g3d = Grid3DObject(grid=grid, dates=dates, lon=np.arange(Nx), lat=np.arange(Ny))
+        g3d = Grid3DObject(logger=self.logger, grid=grid, dates=dates, lon=np.arange(Nx), lat=np.arange(Ny))
 
         out_remove = ts.apply_harmonic_components_grid(logger=self.logger,
                                                        grid3d=g3d,
@@ -338,7 +338,7 @@ class TestTimeseries:
         T, Ny, Nx = 5, 2, 2
         dates = np.array([dt.date(2000, 1, 1 + i) for i in range(T)])
         grid = np.ones((T, Ny, Nx))
-        g3d = Grid3DObject(grid=grid, dates=dates, lon=np.arange(Nx), lat=np.arange(Ny))
+        g3d = Grid3DObject(logger=self.logger, grid=grid, dates=dates, lon=np.arange(Nx), lat=np.arange(Ny))
 
         cfg = ts.FitConfig()
 
@@ -373,7 +373,7 @@ class TestTimeseries:
         T, Ny, Nx = 5, 1, 1
         dates = np.array([dt.date(2020, 1, 1) + dt.timedelta(days=i) for i in range(T)])
         grid = np.arange(T, dtype=float).reshape(T, Ny, Nx)
-        g3d = Grid3DObject(grid=grid, dates=dates, lon=np.array([0.0]), lat=np.array([0.0]))
+        g3d = Grid3DObject(logger=self.logger, grid=grid, dates=dates, lon=np.array([0.0]), lat=np.array([0.0]))
         cfg = ts.FitConfig()
 
         # Invalid mode that must raise
@@ -477,10 +477,10 @@ class TestTimeseries:
 
         grid = y.reshape(T, Ny, Nx)
 
-        g3d = Grid3DObject(grid=grid, dates=dates, lon=np.array([0.0]), lat=np.array([0.0]))
+        g3d = Grid3DObject(logger=self.logger, grid=grid, dates=dates, lon=np.array([0.0]), lat=np.array([0.0]))
 
         # Apply grid-based Gaussian filter
-        out_grid = ts.gaussian_filter_grid(g3d, sigma=1.0, cutdist=3.0)
+        out_grid = ts.gaussian_filter_grid(logger=self.logger, grid3d=g3d, sigma=1.0, cutdist=3.0)
 
         out = out_grid.grid[:, 0, 0]
 
@@ -543,7 +543,7 @@ class TestTimeseries:
         )
 
         # Should NOT raise anymore
-        out = ts.gaussian_filter_sh([sh_obj], sigma=1.0, cutdist=2.0)
+        out = ts.gaussian_filter_sh(logger=self.logger, sh_list=[sh_obj], sigma=1.0, cutdist=2.0)
 
         assert isinstance(out, list)
         assert len(out) == 1
@@ -746,7 +746,7 @@ class TestTimeseries:
             sh_list.append(TestTimeseries._FakeSHObject(cnm=Ck, snm=Sk, date=dates[i]))
 
         # Should run without raising
-        out = ts.gaussian_filter_sh(sh_list, sigma=1.0, cutdist=2.0)
+        out = ts.gaussian_filter_sh(logger=self.logger, sh_list=sh_list, sigma=1.0, cutdist=2.0)
 
         assert len(out) == 5
         assert out[2].cnm.shape == (3, 3)
@@ -915,10 +915,10 @@ class TestTimeseries:
             Ck[1, 1] = float(k)   # linear increase
             Sk[1, 1] = float(k)
 
-            sh_list.append(SHObject(date=dates[k], cnm=Ck, snm=Sk))
+            sh_list.append(SHObject(logger=self.logger, date=dates[k], cnm=Ck, snm=Sk))
 
         # Apply Gaussian SH filter
-        out = ts.gaussian_filter_sh(sh_list, sigma=1.0, cutdist=2.0)
+        out = ts.gaussian_filter_sh(logger=self.logger,  sh_list=sh_list, sigma=1.0, cutdist=2.0)
 
         # 1) Output list size matches input
         assert len(out) == len(sh_list)
@@ -1051,7 +1051,7 @@ class TestRemoveMeanGrid:
         times = np.arange(T, dtype=float)
         dates = np.array([np.datetime64("2000-01-01") + np.timedelta64(int(t), "D") for t in times])
         data = np.ones((T, Ny, Nx)) * 7.0
-        grid = Grid3DObject(grid=data, dates=dates, lon=np.arange(Nx), lat=np.arange(Ny))
+        grid = Grid3DObject(logger=self.logger, grid=data, dates=dates, lon=np.arange(Nx), lat=np.arange(Ny))
 
         res = ts.remove_mean_grid(logger=self.logger, times=times, grid_obj=grid)
         mean_vals = res["mean_values"]
@@ -1066,7 +1066,7 @@ class TestRemoveMeanGrid:
         times = np.arange(T, dtype=float)
         dates = np.array([np.datetime64("2000-01-01") + np.timedelta64(int(t), "D") for t in times])
         data = np.arange(T).reshape(T, Ny, Nx)
-        grid = Grid3DObject(grid=data, dates=dates, lon=np.array([0.0]), lat=np.array([0.0]))
+        grid = Grid3DObject(logger=self.logger, grid=data, dates=dates, lon=np.array([0.0]), lat=np.array([0.0]))
 
         res = ts.remove_mean_grid(logger=self.logger, times=times, grid_obj=grid)
         assert np.isclose(res["mean_values"][0, 0], np.mean(np.arange(T)))
@@ -1085,7 +1085,7 @@ class TestRemoveMeanSH:
         dates = np.array([np.datetime64("2000-01-01") + np.timedelta64(int(t), "D") for t in times])
         C = np.ones((T, lmax + 1, lmax + 1)) * 3.0
         S = np.ones((T, lmax + 1, lmax + 1)) * 3.0
-        sh_list = [SHObject(date=dates[k], cnm=C[k], snm=S[k]) for k in range(T)]
+        sh_list = [SHObject(logger=self.logger, date=dates[k], cnm=C[k], snm=S[k]) for k in range(T)]
 
         res = ts.remove_mean_sh(logger=self.logger, times=times, sh_list=sh_list)
 
@@ -1108,7 +1108,7 @@ class TestRemoveMeanSH:
         S = np.zeros((T, lmax + 1, lmax + 1))
         for k in range(T):
             C[k, 0, 0] = k + 10.0
-        sh_list = [SHObject(date=dates[k], cnm=C[k], snm=S[k]) for k in range(T)]
+        sh_list = [SHObject(logger=self.logger, date=dates[k], cnm=C[k], snm=S[k]) for k in range(T)]
 
         res = ts.remove_mean_sh(logger=self.logger, times=times, sh_list=sh_list)
         mean_vals = res["mean_values"]
@@ -1163,7 +1163,7 @@ class TestRemoveMeanSH:
         S[:, 1, 1] = np.nan
 
         sh_list = [
-            SHObject(date=dates[k], cnm=C[k], snm=S[k])
+            SHObject(logger=self.logger, date=dates[k], cnm=C[k], snm=S[k])
             for k in range(5)
         ]
 

@@ -6,6 +6,7 @@
 """Main module."""
 import os
 from typing import Dict, Union, List
+
 import numpy as np
 
 from geogravl3.io.writers import write_tws_nc, write_obp_nc, write_ice_nc, save_timeseries_to_csv, \
@@ -130,7 +131,8 @@ def run_pipeline(*, config_dict: dict):
         results = [ResultObjects('shc', 'reduced_mean', mean_field_dict['sh_demeaned'])]
 
     # filtering with all filters provided in the config file
-    logger.info(f"Filtering with all filters provided in the config file: {config_dict["optional_settings"]["filter"]}")
+    logger.info(f"Filtering with all filters provided in the config file: "
+                f"{config_dict["optional_settings"]["filter"]}")
     flag_nofilt = any(
         domain in ice
         for domain in config_dict["optional_settings"]["domain"]
@@ -179,8 +181,9 @@ def run_pipeline(*, config_dict: dict):
 
         l3_results = []
         for r in results:
-            output_shc = reduce_gia_model(config_dict["optional_settings"]["gia_model"],
-                                          r.value)
+            output_shc = reduce_gia_model(logger=logger,
+                                          filename_gia_model=config_dict["optional_settings"]["gia_model"],
+                                          shc=r.value)
             l3_results.append(ResultObjects('shc', 'gia_reduced',
                                             output_shc, filter_name=r.filter_name))
         results = l3_results
@@ -188,7 +191,8 @@ def run_pipeline(*, config_dict: dict):
     # insert coefficients of geocentre motion
     if config_dict["optional_settings"]['insert_geocenter_motion']:
         logger.info("Insert geocentre motion to degree 1 coefficients.")
-        load_love_numbers = read_load_love_numbers(file_name=config_dict["optional_settings"]["love_numbers"])
+        load_love_numbers = read_load_love_numbers(logger=logger,
+                                                   file_name=config_dict["optional_settings"]["love_numbers"])
         lo_mask = prepare_land_ocean_masks(logger=logger,
                                            file_land_ocean_mask=config_dict['optional_settings']['land_ocean_mask'])
 
@@ -231,7 +235,8 @@ def run_pipeline(*, config_dict: dict):
            for land_ocean in ["all", "land", "ocean"]):
         logger.info("SH synthesis")
         grid_info = read_grid_definition(file_name=config_dict["optional_settings"]["grid"])
-        load_love_numbers = read_load_love_numbers(file_name=config_dict["optional_settings"]["love_numbers"])
+        load_love_numbers = read_load_love_numbers(logger=logger,
+                                                   file_name=config_dict["optional_settings"]["love_numbers"])
 
         l3_results = []
         for r in results:
@@ -271,7 +276,8 @@ def run_pipeline(*, config_dict: dict):
                                                 filter_name=r.filter_name,
                                                 domain='land'))
                 logger.info('Save tws.nc')
-                write_tws_nc(filename=os.path.join(config_dict['default_settings']['output_folder'], 'tws.nc'),
+                write_tws_nc(logger=logger,
+                             filename=os.path.join(config_dict['default_settings']['output_folder'], 'tws.nc'),
                              tws=tws,
                              std_tws=tws_std)
         # Use land processing globally (no masking of ice and ocean)
@@ -291,7 +297,8 @@ def run_pipeline(*, config_dict: dict):
                                                 filter_name=r.filter_name,
                                                 domain='land'))
                 logger.info('Save tws_global.nc')
-                write_tws_nc(filename=os.path.join(config_dict['default_settings']['output_folder'], 'tws_global.nc'),
+                write_tws_nc(logger=logger,
+                             filename=os.path.join(config_dict['default_settings']['output_folder'], 'tws_global.nc'),
                              tws=tws,
                              std_tws=tws_std)
 
@@ -316,7 +323,8 @@ def run_pipeline(*, config_dict: dict):
                                             filter_name=r.filter_name,
                                             domain='ocean'))
             logger.info('Save obp.nc')
-            write_obp_nc(filename=os.path.join(config_dict['default_settings']['output_folder'], 'obp.nc'),
+            write_obp_nc(logger=logger,
+                         filename=os.path.join(config_dict['default_settings']['output_folder'], 'obp.nc'),
                          resobp=residual_obp,
                          std_resobp=residual_obp_std,
                          barslv=sle,
@@ -328,7 +336,7 @@ def run_pipeline(*, config_dict: dict):
            for ice in ["ice", "greenland", "antarctica"]):
         logger.info("IM calculation")
         result_nofilt = [r for r in results if r.filter_name == "nofilt"][0]
-        load_love = read_load_love_numbers(file_name=config_dict["optional_settings"]["love_numbers"])
+        load_love = read_load_love_numbers(logger=logger, file_name=config_dict["optional_settings"]["love_numbers"])
         if any(domain in ice
                for domain in config_dict["optional_settings"]["domain"]
                for ice in ["ice", "greenland"]):
@@ -376,7 +384,7 @@ def run_pipeline(*, config_dict: dict):
         tws_std = tws_results.value['tws_std']
 
         # Precompute masks once (to avoid recomputation)
-        regions = read_region_geojson(region_file)
+        regions = read_region_geojson(logger=logger, file_path=region_file)
         region_masks_tws = precompute_region_masks(grid=tws, regions=regions)
 
         # Compute regional mean and std time series using precomputed masks
@@ -408,7 +416,7 @@ def run_pipeline(*, config_dict: dict):
         residual_obp_std = obp_results.value['residual_obp_std']
 
         # Precompute masks once (to avoid recomputation)
-        regions = read_region_geojson(region_file)
+        regions = read_region_geojson(logger=logger,  file_path=region_file)
         region_masks_tws = precompute_region_masks(grid=sle, regions=regions)
 
         # Compute regional mean and std time series using precomputed masks
@@ -449,7 +457,8 @@ def run_pipeline(*, config_dict: dict):
            for domain in config_dict["optional_settings"]["domain"]
            for ice in ["ice", "greenland"]):
         basin_dict = (
-            read_ice_basins_from_kernel(file_path=config_dict["optional_settings"]["sensitivity_kernel_greenland"]))
+            read_ice_basins_from_kernel(logger=logger,
+                                        file_path=config_dict["optional_settings"]["sensitivity_kernel_greenland"]))
 
         gis_results = [obj for obj in l3_results if "greenland" in obj.name][0]
         im = gis_results.value['im']
@@ -467,8 +476,9 @@ def run_pipeline(*, config_dict: dict):
     if any(domain in ice
            for domain in config_dict["optional_settings"]["domain"]
            for ice in ["ice", "antarctica"]):
-        basin_dict = read_ice_basins_from_kernel(
-            file_path=config_dict["optional_settings"]["sensitivity_kernel_antarctica"])
+        basin_dict = (
+            read_ice_basins_from_kernel(logger=logger,
+                                        file_path=config_dict["optional_settings"]["sensitivity_kernel_antarctica"]))
 
         gis_results = [obj for obj in l3_results if "antarctica" in obj.name][0]
         im = gis_results.value['im']

@@ -240,7 +240,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
         """
         if not os.path.isabs(v) and v.startswith("resources"):
             v = os.path.abspath(os.path.join(path_resources, '..', v))
-
         grid_information = {}
         # check that the file exists and read key-value pairs
         try:
@@ -252,14 +251,12 @@ class OptionalSettings(BaseModel, extra="forbid"):
                         grid_information[key] = value  # Populate grid_information
         except FileNotFoundError:
             raise ValueError(f"Grid definition file '{v}' not found.") from FileNotFoundError
-
         # Ensure only supported gridtype is processed
         if "gridtype" in grid_information and grid_information["gridtype"] != "lonlat":
             raise ValueError("Only 'lonlat' grids are supported.")
 
         if "gridtype" not in grid_information:
             print("Warning: No explicit gridtype provided, assuming 'lonlat'.")
-
         # Validate that all required keys are present
         missing_keys = [key for key in cls.GRID_KEYS if key not in grid_information]
         if missing_keys:
@@ -292,24 +289,19 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Ensure the value is a string.
         if not isinstance(value, str):
             raise ValueError("love_numbers must be a string representing the file path.")
-
         # Trim any extra whitespace.
         value = value.strip()
         if not value:
             raise ValueError("love_numbers cannot be an empty string.")
-
         # Check that the file path ends with '.dat'
         if not value.endswith(".dat"):
             raise ValueError("love_numbers must point to a file with a '.dat' extension.")
-
         if not os.path.isabs(value) and value.startswith("resources"):
             value = os.path.abspath(os.path.join(path_resources, '..', value))
-
         # Optionally, check if the file exists.
         path = Path(value)
         if not path.exists():
             raise ValueError(f"love_numbers file does not exist at the provided path: {value}")
-
         return value
 
     @field_validator("lowdegree_coefficients", mode="before")
@@ -337,35 +329,27 @@ class OptionalSettings(BaseModel, extra="forbid"):
         """
         if value is None:
             return None
-
         # Ensure the value is a string.
         if not isinstance(value, str):
             raise ValueError("lowdegree_coefficients must be a string representing the file path.")
-
         # Normalize the input.
         normalized = value.strip().lower()
-
         if normalized == "none":
             # Return actual None if the input is "None"
             return None
-
         # Trim any extra whitespace.
         value = value.strip()
         if not value:
             raise ValueError("lowdegree_coefficients cannot be an empty string.")
-
         # Check that the file path ends with '.dat'
         if not value.endswith(".dat"):
             raise ValueError("lowdegree_coefficients must point to a file with a '.dat' extension.")
-
         if not os.path.isabs(value) and value.startswith("tests"):
             value = os.path.abspath(os.path.join(path_testdata, '..', '..', value))
-
         # Optionally, check if the file exists.
         path = Path(value)
         if not path.exists():
             raise ValueError(f"lowdegree_coefficients file does not exist at the provided path: {value}")
-
         return value
 
     @field_validator("filter", mode="before")
@@ -393,22 +377,17 @@ class OptionalSettings(BaseModel, extra="forbid"):
         """
         if value is None:
             return None
-
         # Ensure the value is a list.
         if not isinstance(value, list):
             raise ValueError(
                 f"filter must be provided as a list of strings, but is {type(value).__name__}."
             )
-
         # Clean and filter empty strings
         items = [str(item).strip() for item in value if isinstance(item, str) and item.strip()]
-
         if not items or (len(items) == 1 and items[0].lower() == "none"):
             return None
-
         if any(item.lower() == "none" for item in items):
             raise ValueError("'None' cannot be combined with other filter selections.")
-
         # Define regex patterns for allowed filter items.
         valid_patterns = [
             re.compile(r"^DDK[1-8]$"),
@@ -425,7 +404,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
                 f"Invalid filter value(s): {', '.join(invalid_items)}. "
                 "Expected 'DDK1-8', 'VDK1-8', 'Gauss<positive integer>', or 'None'."
             )
-
         return items
 
     @field_validator("gia_model", mode="before")
@@ -454,35 +432,27 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Allow None to pass through.
         if value is None:
             return None
-
         # Ensure the value is a string.
         if not isinstance(value, str):
             raise ValueError("gia_model must be provided as a string.")
-
         # Normalize the input.
         normalized = value.strip().lower()
-
         if normalized == "none":
             # Return actual None if the input is "None"
             return None
-
         # Trim any extra whitespace.
         value = value.strip()
         if not value:
             raise ValueError("gia_model cannot be an empty string.")
-
         # Check that the file path ends with '.gfc'
         if not value.endswith(".gfc"):
             raise ValueError("gia_model must point to a file with a '.gfc' extension.")
-
         if not os.path.isabs(value) and value.startswith("resources"):
             value = os.path.abspath(os.path.join(path_resources, '..', value))
-
         # Optionally, check if the file exists.
         path = Path(value)
         if not path.exists():
             raise ValueError(f"gia_model file does not exist at the provided path: {value}")
-
         return value
 
     @field_validator("earthquake")
@@ -511,7 +481,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # If the value is the string "None", convert it to a Python None.
         if not v:
             return None
-
         # If the value is a string, assume it is a comma-separated list of years.
         if isinstance(v, str):
             tokens = [token.strip() for token in v.split(",") if token.strip()]  # pragma: no cover
@@ -519,13 +488,11 @@ class OptionalSettings(BaseModel, extra="forbid"):
             tokens = v
         else:
             raise ValueError("earthquake must be provided as a list, a comma-separated string, or 'None'.")
-
         # Define the set of allowed earthquake years.
         allowed_years = {"2004", "2010", "2011"}
         for token in tokens:
             if token not in allowed_years:
                 raise ValueError(f"Invalid earthquake value: {token}. Allowed values are {allowed_years}.")
-
         return tokens
 
     @field_validator("time_mean", mode="before")
@@ -556,19 +523,15 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # If value is None, empty, or the default descriptive string, set it to the default valid value "2002-04".
         if value is None or value.strip() == "" or value == "2002/04-2020/03":
             return "2002/04-2020/03"
-
         value = value.strip()
-
         # Define allowed period as tuples (year, month).
         allowed_start = (2002, 4)
         today = dt.date.today()
         allowed_end = (today.year, today.month)
-
         # Pattern for a single month: "YYYY/MM"
         single_pattern = re.compile(r"^(\d{4})/(\d{2})$")
         # Pattern for a range: "YYYY/MM-YYYY/MM"
         range_pattern = re.compile(r"^(\d{4})/(\d{2})-(\d{4})/(\d{2})$")
-
         m_single = single_pattern.fullmatch(value)
         if m_single:
             year = int(m_single.group(1))
@@ -578,7 +541,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
             else:
                 # Return a normalized value.
                 return f"{year:04d}/{month:02d}"
-
         m_range = range_pattern.fullmatch(value)
         if m_range:
             year1 = int(m_range.group(1))
@@ -588,13 +550,11 @@ class OptionalSettings(BaseModel, extra="forbid"):
             if not (allowed_start <= (year1, month1) <= allowed_end and
                     allowed_start <= (year2, month2) <= allowed_end):
                 raise ValueError("The start and end of the time range must be between 2002/04 and today.")
-
             if (year1, month1) > (year2, month2):
                 raise ValueError(
                     "The start of the time range must be earlier than or equal to the end."
                 )
             return f"{year1:04d}/{month1:02d}-{year2:04d}/{month2:02d}"
-
         # If the input doesn't match either pattern.
         raise ValueError("time_mean must be in format YYYY/MM for a single month or YYYY/MM-YYYY/MM for a range.")
 
@@ -624,17 +584,14 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # return the default value of 96.
         if value is None or (isinstance(value, str) and value.strip().lower() in ("", "none")):
             return 96
-
         try:
             # Convert the value to an integer.
             int_value = int(value)
         except (TypeError, ValueError):
             raise ValueError("max_degree must be a positive integer") from ValueError
-
         # Check that the integer is positive.
         if int_value <= 0:
             raise ValueError("max_degree must be a positive integer greater than zero")
-
         return int_value
 
     @field_validator("domain", mode="before")
@@ -662,7 +619,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
             3. If the value is a string (not a list), a `ValueError` is raised.
         """
         allowed = {"land", "ocean", "ice", "greenland", "antarctica"}
-
         if isinstance(value, list):
             if not value:
                 return ["all"]
@@ -705,24 +661,19 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Ensure the value is a string.
         if not isinstance(value, str):
             raise ValueError(f"{field_name} must be a string representing the file path.")
-
         # Trim any extra whitespace.
         value = value.strip()
         if not value:
             raise ValueError(f"{field_name} cannot be an empty string.")
-
         # Check that the file path ends with '.nc'
         if not value.endswith(".nc"):
             raise ValueError(f"{field_name} must point to a file with a '.nc' extension.")
-
         # Optionally, check if the file exists.
         if not os.path.isabs(value) and value.startswith("resources"):
             value = os.path.abspath(os.path.join(path_resources, '..', value))
-
         path = Path(value)
         if not path.exists():
             raise ValueError(f"{field_name} file does not exist at the provided path: {value}")
-
         return value
 
     @field_validator("reference_surface", mode="before")
@@ -751,7 +702,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
             return "ellipsoidal"
         if not isinstance(value, str):
             raise ValueError("reference_surface must be provided as a string.")
-
         # Normalize the string (trim whitespace and convert to lowercase).
         value = value.strip().lower()
         allowed = {"ellipsoidal", "spherical"}
@@ -760,7 +710,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
                 f"Invalid reference_surface value: '{value}'. "
                 f"Allowed values are: {allowed}."
             )
-
         return value
 
     @field_validator("land_ocean_mask", mode="before")
@@ -784,24 +733,19 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Ensure the value is a string.
         if not isinstance(value, str):
             raise ValueError("land_ocean_mask must be a string representing the file path.")
-
         # Trim any extra whitespace.
         value = value.strip()
         if not value:
             raise ValueError("land_ocean_mask cannot be an empty string.")
-
         # Check that the file path ends with '.nc'
         if not value.endswith(".nc"):
             raise ValueError("land_ocean_mask must point to a file with a '.nc' extension.")
-
         if not os.path.isabs(value) and value.startswith("resources"):
             value = os.path.abspath(os.path.join(path_resources, '..', value))
-
         # Optionally, check if the file exists.
         path = Path(value)
         if not path.exists():
             raise ValueError(f"land_ocean_mask file does not exist at the provided path: {value}")
-
         return value
 
     @field_validator("land_ice_mask", mode="before")
@@ -832,34 +776,27 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # If the value is the string "None", convert it to a Python None.
         if value is None:
             return None
-
         # Normalize the input.
         normalized = value.strip().lower()
         if normalized == "none":
             # Return actual None if the input is "None"
             return None
-
         # Ensure the value is a string.
         if not isinstance(value, str):
             raise ValueError("ice_mask must be a string representing the file path or None.")
-
         # Trim any extra whitespace.
         value = value.strip()
         if not value:
             raise ValueError("ice_mask cannot be an empty string.")
-
         # Check that the file path ends with '.nc'
         if not value.endswith(".nc"):
             raise ValueError("ice_mask must point to a file with a '.nc' extension.")
-
         if not os.path.isabs(value) and value.startswith("resources"):
             value = os.path.abspath(os.path.join(path_resources, '..', value))
-
         # Optionally, check if the file exists.
         path = Path(value)
         if not path.exists():
             raise ValueError(f"ice_mask file does not exist at the provided path: {value}")
-
         return value
 
     @field_validator("logging_level")
@@ -919,7 +856,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
             return True
         if not (isinstance(value, str) or isinstance(value, bool)):
             raise ValueError("insert_geocenter_motion must be provided as a string or bool.")
-
         if isinstance(value, bool):
             return value
         else:
@@ -931,7 +867,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
                     f"Invalid insert_geocenter_motion value: '{value}'. "
                     f"Allowed values are: {allowed}."
                 )
-
             if value in {"true", "True", "y"}:
                 return True
             else:
@@ -975,7 +910,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
                     f"Invalid remove_s2_aliased_signal value: '{value}'. "
                     f"Allowed values are: {allowed}."
                 )
-
             if value in {"true", "True", "y"}:
                 return True
             else:
@@ -996,34 +930,27 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # If the value is the string "None", convert it to a Python None.
         if value is None:
             return None
-
         # Normalize the input.
         normalized = value.strip().lower()
         if normalized == "none":
             # Return actual None if the input is "None"
             return None
-
         # Ensure the value is a string.
         if not isinstance(value, str):
             raise ValueError("region_land_geojson must be a string representing the file path or None.")
-
         # Trim any extra whitespace.
         value = value.strip()
         if not value:
             raise ValueError("region_land_geojson cannot be an empty string.")
-
         # Check that the file path ends with '.nc'
         if not value.endswith(".geojson"):
             raise ValueError("region_land_geojson must point to a file with a '.geojson' extension.")
-
         if not os.path.isabs(value) and value.startswith("resources"):
             value = os.path.abspath(os.path.join(path_resources, '..', value))
-
         # Optionally, check if the file exists.
         path = Path(value)
         if not path.exists():
             raise ValueError(f"region_land_geojson file does not exist at the provided path: {value}")
-
         return value
 
     @field_validator("region_ocean_geojson", mode="before")
@@ -1041,34 +968,27 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # If the value is the string "None", convert it to a Python None.
         if value is None:
             return None
-
         # Normalize the input.
         normalized = value.strip().lower()
         if normalized == "none":
             # Return actual None if the input is "None"
             return None
-
         # Ensure the value is a string.
         if not isinstance(value, str):
             raise ValueError("region_ocean_geojson must be a string representing the file path or None.")
-
         # Trim any extra whitespace.
         value = value.strip()
         if not value:
             raise ValueError("region_ocean_geojson cannot be an empty string.")
-
         # Check that the file path ends with '.nc'
         if not value.endswith(".geojson"):
             raise ValueError("region_ocean_geojson must point to a file with a '.geojson' extension.")
-
         if not os.path.isabs(value) and value.startswith("resources"):
             value = os.path.abspath(os.path.join(path_resources, '..', value))
-
         # Optionally, check if the file exists.
         path = Path(value)
         if not path.exists():
             raise ValueError(f"region_ocean_geojson file does not exist at the provided path: {value}")
-
         return value
 
 
@@ -1076,7 +996,6 @@ class Config(BaseModel):
     """Template for the configuration file."""
 
     default_settings: DefaultSettings = Field(title="Default settings.", description="")
-
     optional_settings: OptionalSettings = Field(title="Optional settings.", description="")
 
     @model_validator(mode="after")
@@ -1103,14 +1022,12 @@ class Config(BaseModel):
         domain = v.optional_settings.domain
         sensitivity_kernel_greenland = v.optional_settings.sensitivity_kernel_greenland
         sensitivity_kernel_antarctica = v.optional_settings.sensitivity_kernel_antarctica
-
         if "greenland" in domain and sensitivity_kernel_greenland is None:
             raise ValueError("For greenland domain, sensitivity kernel greenland must be provided")
         if "antarctica" in domain and sensitivity_kernel_antarctica is None:
             raise ValueError("For antarctica domain, sensitivity kernel antarctica must be provided")
         if "ice" in domain and sensitivity_kernel_antarctica is None and sensitivity_kernel_greenland is None:
             raise ValueError("For ice domain, sensitivity kernel antarctica and greenland must be provided")
-
         return v
 
     @model_validator(mode="after")
@@ -1132,14 +1049,14 @@ class Config(BaseModel):
             ValueError: grid definition and grid of lo mask do not fit.
             ValueError: grid of ice mask and grid of lo mask do not fit.
         """
+        from geogravl3.utils.utils import create_test_logger
+        test_logger = create_test_logger()
         grid_file = v.optional_settings.grid
         grid = read_grid_definition(grid_file)
-
         lo_mask_file = v.optional_settings.land_ocean_mask
-        lo_mask = read_mask(lo_mask_file)
+        lo_mask = read_mask(logger=test_logger, file_name=lo_mask_file)
         lon_mask = lo_mask.lon
         lat_mask = lo_mask.lat
-
         if (lon_mask[0] != grid['xfirst'] or (lon_mask[1] - lon_mask[0]) != grid['xinc'] or
                 lat_mask[0] != grid['yfirst'] or (lat_mask[1] - lat_mask[0]) != grid['yinc']):
             raise ValueError(f"Grid definition between grid and land-ocean mask do not match with: "
@@ -1147,13 +1064,11 @@ class Config(BaseModel):
                              f"delta_lon={lon_mask[1] - lon_mask[0]}, delta_lat={lat_mask[1] - lat_mask[0]} "
                              f"and grid definition lon_0={grid['xfirst']}, lat_0={grid['xfirst']}, "
                              f"delta_lon={grid['xinc']}, delta_lat={grid['yinc']}")
-
         if v.optional_settings.land_ice_mask is not None:
             ice_mask_file = v.optional_settings.land_ice_mask
-            ice_mask = read_mask(ice_mask_file)
+            ice_mask = read_mask(logger=test_logger, file_name=ice_mask_file)
             if not ice_mask.same_coords(lo_mask):
                 raise ValueError("Grid definition ofLand-ocean and ice mask do not match")
-
         return v
 
     @model_validator(mode="after")
@@ -1174,16 +1089,15 @@ class Config(BaseModel):
             ValueError: If max degree of gia model is smaller than max degree of configuration.
         """
         if v.optional_settings.gia_model is not None:
+            from geogravl3.utils.utils import create_test_logger
+            test_logger = create_test_logger()
             gia_model_file = v.optional_settings.gia_model
-            gia_model_shc = read_gfc(file_name=gia_model_file, max_degree=None)
+            gia_model_shc = read_gfc(logger=test_logger, file_name=gia_model_file, max_degree=None)
             n_max_gia = gia_model_shc.get_max_degree()
-
             n_max_config = v.optional_settings.max_degree
-
             if n_max_gia < n_max_config:
                 raise ValueError(f"max degree of gia model {n_max_gia} is smaller than max degree set in config for "
                                  f"SH synthesis {n_max_config}")
-
         return v
 
     @model_validator(mode="after")
@@ -1206,13 +1120,11 @@ class Config(BaseModel):
         if v.optional_settings.lowdegree_coefficients is not None:
             low_degree_file = v.optional_settings.lowdegree_coefficients
             dates, c20, c21, s21, c30 = read_lowdegree_coefficients(low_degree_file)
-
             inputfolder = v.default_settings.input_folder
             from ..utils.utils import create_test_logger
             test_logger = create_test_logger()
             shc_input, _ = read_input_folder(logger=test_logger, file_list=inputfolder)
             dates_shc = np.array([s.date for s in shc_input])
-
             if (dates_shc[0] < (dates[0] - dt.timedelta(days=5))
                     or dates_shc[-1] > (dates[-1] + dt.timedelta(days=5))):
                 raise ValueError(f"First time step of the input data {dates_shc[0]} is before the first time step "
@@ -1220,7 +1132,6 @@ class Config(BaseModel):
                                  f"Or last time step of the input data {dates_shc[-1]} is after the last time step "
                                  f" in the low degree harmonics file with {dates[-1]}. Considering a date mismatch "
                                  f"of up to five days.")
-
         return v
 
     @model_validator(mode="after")
@@ -1241,14 +1152,11 @@ class Config(BaseModel):
             ValueError: If 'filter'=vdk is set but no sinex files provided in input folder.
         """
         if v.optional_settings.filter is not None:
-
             if any([re.compile(r"^VDK[1-8]$").fullmatch(item) for item in v.optional_settings.filter]):
-
                 snx_files = [file for file in os.listdir(v.default_settings.input_folder)
                              if file.endswith(".snx")]
                 if not snx_files:
                     raise ValueError("VDK Filter has been set but no SINEX file is provided in the input folder")
-
         return v
 
 

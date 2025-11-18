@@ -7,9 +7,9 @@
 
 import logging
 import os
+import pytest
 
 import numpy as np
-import pytest
 
 from geogravl3.datamodels.grids import Grid2DObject
 from geogravl3.datamodels.shc import SHObject
@@ -32,9 +32,9 @@ class TestEstimateDegree1SH:
         cls.shc = read_shnc_coeff_2_SHObject(logger=cls.logger, filename=file_name, variable_name='SHM')
         file_name = os.path.join(path_resources, 'masks',
                                  'Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc')
-        cls.lomask = read_mask(file_name)
+        cls.lomask = read_mask(logger=cls.logger, file_name=file_name)
         file_name = os.path.join(path_resources, 'love', 'Load_Love2_CF.dat')
-        cls.love_numbers = read_load_love_numbers(file_name=file_name)
+        cls.love_numbers = read_load_love_numbers(logger=cls.logger, file_name=file_name)
         cls.n_it = 5
         cls.buf = 200
         cls.case = "one"
@@ -92,7 +92,7 @@ class TestEstimateDegree1SH:
         lon = np.linspace(0, 270, 4)  # 4 lon points
         data = np.zeros((3, 4))  # correct shape to create the object
 
-        grid = Grid2DObject(grid=data, lon=lon, lat=lat)
+        grid = Grid2DObject(logger=self.logger, grid=data, lon=lon, lat=lat)
 
         grid.grid = np.zeros((4, 4))  # WRONG shape: 4 x 4 instead of 3 x 4
 
@@ -103,7 +103,7 @@ class TestEstimateDegree1SH:
     def test_int_sphere_single_point_grid_triggers_equally_spaced_trivial(self):
         lat = np.array([0.0])
         lon = np.array([0.0])
-        grid = _make_grid(lat, lon, values=[[42.0]])  # arbitrary value
+        grid = _make_grid(logger=self.logger, lat=lat, lon=lon, values=[[42.0]])  # arbitrary value
 
         # This should run through without error and use the x.size < 2 -> True branch
         result = int_sphere(logger=self.logger, grid=grid, radius=1.0)
@@ -114,9 +114,8 @@ class TestEstimateDegree1SH:
         # Latitudes: -90, -30, 60  (steps: 60, 90) => not equally spaced
         lat = np.array([-90.0, -30.0, 60.0])
         lon = np.array([0.0, 120.0, 240.0])
-        grid = _make_grid(lat, lon)
-
         logger = self.logger
+        grid = _make_grid(logger=logger, lat=lat, lon=lon)
 
         with caplog.at_level(logging.ERROR, logger=logger.name):
             with pytest.raises(ValueError, match="latitude vector must be equally spaced"):
@@ -129,9 +128,8 @@ class TestEstimateDegree1SH:
         lat = np.array([-90.0, 0.0, 90.0])
         # Longitudes: 0, 10, 50 (steps: 10, 40) => not equally spaced
         lon = np.array([0.0, 10.0, 50.0])
-        grid = _make_grid(lat, lon)
-
         logger = self.logger
+        grid = _make_grid(logger=self.logger, lat=lat, lon=lon)
 
         with caplog.at_level(logging.ERROR, logger=logger.name):
             with pytest.raises(ValueError, match="longitude vector must be equally spaced"):
@@ -156,8 +154,8 @@ class TestEstimateDegree1SH:
             [5.0, 5.0, 5.0, 5.0],  # mid-lat row
             [6.0, 7.0, 8.0, 9.0],  # South pole row (non-constant)
         ]
-        grid = _make_grid(lat, lon, values=values)
         logger = self.logger
+        grid = _make_grid(logger=logger, lat=lat, lon=lon, values=values)
 
         with caplog.at_level(logging.WARNING, logger=logger.name):
             result = int_sphere(logger=logger, grid=grid, radius=1.0)
@@ -178,8 +176,8 @@ class TestEstimateDegree1SH:
             [1.0, 1.0, 1.0, 1.0],  # North pole
             [2.0, 2.0, 2.0, 2.0],  # South pole
         ]
-        grid = _make_grid(lat, lon, values=values)
         logger = self.logger
+        grid = _make_grid(logger=logger, lat=lat, lon=lon, values=values)
 
         result = int_sphere(logger=logger, grid=grid, radius=1.0)
 
@@ -191,7 +189,8 @@ class TestEstimateDegree1SH:
         """kappa shape != oc_mask.shape -> logger.error + ValueError."""
         lat = np.array([-90.0, 0.0, 90.0])  # 3 lat
         lon = np.array([0.0, 120.0, 240.0])  # 3 lon
-        ocean_grid = _make_grid(lat, lon)  # oc_mask shape (3,3)
+        logger = self.logger
+        ocean_grid = _make_grid(logger=logger, lat=lat, lon=lon)  # oc_mask shape (3,3)
 
         # wrong shape: (2,3) instead of (3,3)
         kappa = np.zeros((2, 3))
@@ -212,7 +211,8 @@ class TestEstimateDegree1SH:
         """oc_n1.size != 3 -> logger.error + ValueError."""
         lat = np.array([-90.0, 0.0, 90.0])
         lon = np.array([0.0, 120.0, 240.0])
-        ocean_grid = _make_grid(lat, lon)  # (3,3)
+        logger = self.logger
+        ocean_grid = _make_grid(logger=logger, lat=lat, lon=lon)  # (3,3)
 
         # correct shape for kappa
         kappa = np.zeros((3, 3))
@@ -232,7 +232,7 @@ class TestEstimateDegree1SH:
         assert "degree_one_sw06: oc_n1 must be length 3" in caplog.text
 
 
-def _make_grid(lat, lon, values=None):
+def _make_grid(logger, lat, lon, values=None):
     """Helper to build a Grid2DObject with correct shape."""
     lat = np.asarray(lat, dtype=float)
     lon = np.asarray(lon, dtype=float)
@@ -243,4 +243,4 @@ def _make_grid(lat, lon, values=None):
     else:
         data = np.asarray(values, dtype=float).reshape(nlat, nlon)
 
-    return Grid2DObject(grid=data, lon=lon, lat=lat)
+    return Grid2DObject(logger=logger, grid=data, lon=lon, lat=lat)

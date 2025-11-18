@@ -6,9 +6,9 @@
 import calendar
 import datetime as dt
 from logging import Logger
-
 from typing import Dict, Union
 import re
+
 import numpy as np
 
 

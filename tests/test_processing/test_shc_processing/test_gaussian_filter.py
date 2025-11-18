@@ -5,8 +5,9 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for `geogravL3` package."""
 import os
-import numpy as np
 import pytest
+
+import numpy as np
 
 from geogravl3.processing.shc_processing.gaussian_filter import filt_gaussian
 from geogravl3.io.readers import read_shnc_coeff_2_SHObject

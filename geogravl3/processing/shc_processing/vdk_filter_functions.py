@@ -5,9 +5,10 @@
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for vdk filter in `geogravL3` package."""
 
+from logging import Logger
+
 import pandas as pd
 import numpy as np
-from logging import Logger
 
 from geogravl3.datamodels.shc import SHObject
 from geogravl3.io.readers import parse_sinex_sections, read_sinex_data
@@ -181,4 +182,4 @@ def vdk(logger: Logger,
     })
 
     C, S = _build_CS_matrices(df_filt, max_deg)
-    return SHObject(cnm=C, snm=S, date=date)
+    return SHObject(logger=logger, cnm=C, snm=S, date=date)

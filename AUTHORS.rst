@@ -11,17 +11,37 @@ Credits
 Development Lead
 ----------------
 
-* "Eva Boergens" <boergens@gfz.de>
+* Eva Boergens <eva.boergens@gfz.de>
 
-Contributors
+Contributors - code development
 ------------
-
-* Daniela Rabe
+(alphabetical order)
 * Aleeda Charly
-* Robert Dill
-* Inga Bergmann-Wolf
-* Henryk Dobslaw
+* Martin Horwath
+* Daniela Rabe
+* Daniel Scheffler
 * Linus Shihora
-* Roloef Rietbroek
-* Daniel Schäfer
+* Josefine Wilms
+
+
+Contributors - heritage code
+------------
+(alphabetical order)
+* Inga Bergmann-Wolf
+* Christoph Dahle
+* Robert Dill
+* Henryk Dobslaw
+* Thorben Döhne
+* Andreas Groh
+* Roelof Rietbroek
+
+* Alexander Horvath
+* Michael Murböck
+
 * to be continued and ordered
+
+Project management and funding
+----------
+* Eva Boergens <eva.boergens@gfz.de>
+* Martin Horwath <Martin.Horwath@tu-dresden.de>
+* Henryk Dobslaw <henryk.dobslaw@gfz.de>

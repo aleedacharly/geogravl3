@@ -6,8 +6,9 @@
 """Functions for replacing the low degree harmonics (c20, c30) in the geogravL3 package."""
 from logging import Logger
 from typing import List
-import numpy as np
 import datetime as dt
+
+import numpy as np
 
 from ...datamodels.shc import SHObject
 import geogravl3.io.readers as rd
@@ -31,7 +32,7 @@ def replace_low_degrees(logger: Logger,
     -------
     List[SHObject]
     """
-    dates_replacement, c20, c21, s21, c30 = rd.read_lowdegree_coefficients(filename_replacements)
+    dates_replacement, c20, c21, s21, c30 = rd.read_lowdegree_coefficients(file_name=filename_replacements)
     dates_replacement_dt = [_to_datetime(d) for d in dates_replacement]
     dates = np.array([s.date for s in shc])
     dates_dt = [_to_datetime(d) for d in dates]

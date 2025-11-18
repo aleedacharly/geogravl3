@@ -8,6 +8,7 @@ import os
 from datetime import datetime, timedelta
 from logging import Logger
 from typing import Tuple, List
+
 import numpy as np
 from scipy.ndimage import convolve
 
@@ -47,9 +48,11 @@ def remove_coseismic_signal(
         If addzone is negative.
     """
     if addzone < 0:
-        raise ValueError("addzone must be positive.")
+        message = "addzone must be positive."
+        logger.error(message)
+        raise ValueError(message)
     # --- Resolve earthquake definition
-    eqdef = parse_eqfile(eqfile=eqfile)
+    eqdef = parse_eqfile(logger=logger, eqfile=eqfile)
 
     # --- Extract arrays
     grid_data = grid.grid
@@ -97,7 +100,7 @@ def remove_coseismic_signal(
         pm_y, pm_m = (eqdef.eve_year, eqdef.eve_month - 1) if eqdef.eve_month > 1 else (eqdef.eve_year - 1, 12)
         y2, m2, d2 = last_of_month(y=pm_y, m=pm_m)
         pre_dt = datetime(year=y2, month=m2, day=d2).date()
-        y3, m3, d3 = first_of_next_month(eqdef.eve_year, eqdef.eve_month)
+        y3, m3, d3 = first_of_next_month(y=eqdef.eve_year, m=eqdef.eve_month)
         aft_dt = datetime(year=y3, month=m3, day=d3).date()
 
     # --- Pre/Post spatial means (anomalies) in wide windows like the script
@@ -146,6 +149,7 @@ def remove_coseismic_signal(
 
     # --- Return a new Grid3DObject with the adjusted grid
     adjusted = Grid3DObject(
+        logger=logger,
         grid=out,
         dates=np.array(grid.dates, copy=True),
         lon=np.array(grid.lon, copy=True),

@@ -651,6 +651,7 @@ def apply_harmonic_components_grid(
 
     if isinstance(grid3d, Grid3DIceObject):
         out_obj = Grid3DIceObject(
+            logger=logger,
             grid=out,
             dates=grid3d.dates,
             lon=grid3d.lon,
@@ -661,6 +662,7 @@ def apply_harmonic_components_grid(
         )
     else:
         out_obj = Grid3DObject(
+            logger=logger,
             grid=out,
             dates=grid3d.dates,
             lon=grid3d.lon,
@@ -817,6 +819,7 @@ def remove_mean_grid(
 
     if isinstance(grid_obj, Grid3DIceObject):
         grid_demeaned = Grid3DIceObject(
+            logger=logger,
             grid=demeaned,
             dates=grid_obj.dates,
             lon=grid_obj.lon,
@@ -827,6 +830,7 @@ def remove_mean_grid(
         )
     else:
         grid_demeaned = Grid3DObject(
+            logger=logger,
             grid=demeaned,
             dates=grid_obj.dates,
             lon=grid_obj.lon,
@@ -881,10 +885,10 @@ def remove_mean_sh(
             demeaned_S[:, ell, m] = res_S["data_demeaned"]
 
     sh_demeaned = [
-        SHObject(date=sh_list[k].date, cnm=demeaned_C[k], snm=demeaned_S[k])
+        SHObject(logger=logger, date=sh_list[k].date, cnm=demeaned_C[k], snm=demeaned_S[k])
         for k in range(T)
     ]
-    sh_mean_values = SHObject(date=sh_list[0].date, cnm=mean_values[:, :, 0], snm=mean_values[:, :, 1])
+    sh_mean_values = SHObject(logger=logger, date=sh_list[0].date, cnm=mean_values[:, :, 0], snm=mean_values[:, :, 1])
 
     return {
         "mean_values": sh_mean_values,
@@ -920,12 +924,14 @@ def gaussian_filter_series(t: np.ndarray, y: np.ndarray, sigma: float, cutdist: 
     return out
 
 
-def gaussian_filter_grid(grid3d: Union[Grid3DObject, Grid3DIceObject],
+def gaussian_filter_grid(logger: Logger, grid3d: Union[Grid3DObject, Grid3DIceObject],
                          sigma: float, cutdist: float) -> Union[Grid3DObject, Grid3DIceObject]:
     """Apply a Gaussian temporal filter to each cell in a 3-D gridded time series.
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     grid3d : Union[Grid3DObject, Grid3DIceObject]
         Input gridded time series with shape (T, Ny, Nx).
     sigma : float
@@ -948,6 +954,7 @@ def gaussian_filter_grid(grid3d: Union[Grid3DObject, Grid3DIceObject],
 
     if isinstance(grid3d, Grid3DIceObject):
         out_grid = Grid3DIceObject(
+            logger=logger,
             grid=out,
             dates=grid3d.dates,
             lon=grid3d.lon,
@@ -958,6 +965,7 @@ def gaussian_filter_grid(grid3d: Union[Grid3DObject, Grid3DIceObject],
         )
     else:
         out_grid = Grid3DObject(
+            logger=logger,
             grid=out,
             dates=grid3d.dates,
             lon=grid3d.lon,
@@ -967,11 +975,13 @@ def gaussian_filter_grid(grid3d: Union[Grid3DObject, Grid3DIceObject],
     return out_grid
 
 
-def gaussian_filter_sh(sh_list: list[SHObject], sigma: float, cutdist: float) -> list[SHObject]:
+def gaussian_filter_sh(logger: Logger, sh_list: list[SHObject], sigma: float, cutdist: float) -> list[SHObject]:
     """Apply a Gaussian temporal filter to a list of spherical harmonic objects.
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     sh_list : list[SHObject]
         Sequence of SHObjects, each with .cnm, .snm arrays of shape (L+1, L+1).
     sigma : float
@@ -1003,11 +1013,7 @@ def gaussian_filter_sh(sh_list: list[SHObject], sigma: float, cutdist: float) ->
         for m in range(Lp1):
             C_out[:, ell, m] = gaussian_filter_series(t, C[:, ell, m], sigma, cutdist)
             S_out[:, ell, m] = gaussian_filter_series(t, S[:, ell, m], sigma, cutdist)
-
-    return [
-        SHObject(date=sh_list[k].date, cnm=C_out[k], snm=S_out[k])
-        for k in range(T)
-    ]
+    return [SHObject(logger=logger, date=sh_list[k].date, cnm=C_out[k], snm=S_out[k]) for k in range(T)]
 
 
 def fit_161d_with_phaseoffset_sh(logger: Logger,
@@ -1063,9 +1069,12 @@ def fit_161d_with_phaseoffset_sh(logger: Logger,
                                                                            start_idx=start_idx,
                                                                            end_idx=end_idx)
 
-    sh_list_fit = [SHObject(date=sh_list[k].date, cnm=C_fit161[k], snm=S_fit161[k]) for k in range(T)]
+    sh_list_fit = [SHObject(logger=logger, date=sh_list[k].date, cnm=C_fit161[k], snm=S_fit161[k]) for k in range(T)]
     # date is arbitrary no longer needed
-    sh_parameter = [SHObject(date=dt.date(2000, 1, 1 + k), cnm=para_c[k], snm=para_s[k]) for k in range(2)]
+    sh_parameter = [SHObject(logger=logger,
+                             date=dt.date(2000, 1, 1 + k),
+                             cnm=para_c[k],
+                             snm=para_s[k]) for k in range(2)]
 
     return sh_list_fit, sh_parameter
 

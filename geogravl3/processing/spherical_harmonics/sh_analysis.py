@@ -115,7 +115,7 @@ def sh_analysis(
     mat_sinm = np.sin(m * lon_rad)  # (n_max+1, nlon)
 
     # Legendre polynomials
-    polynomials = legendre(lmax=n_max, lat_rows=grid.nlat, sin_lat=sinj)
+    polynomials = legendre(logger=logger, lmax=n_max, lat_rows=grid.nlat, sin_lat=sinj)
 
     # --- degree-dependent normalization (inverse of synthesis' (2l+1)/(1+k_l))
     k_arr = np.asarray(love_numbers["k"], dtype=np.float64)
@@ -164,6 +164,6 @@ def sh_analysis(
         cnm = np.tril(cnm)
         snm = np.tril(snm)
 
-        results.append(SHObject(date=grid.dates[t_idx], cnm=cnm, snm=snm))
+        results.append(SHObject(logger=logger, date=grid.dates[t_idx], cnm=cnm, snm=snm))
 
     return results

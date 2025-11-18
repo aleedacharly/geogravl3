@@ -2,11 +2,13 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
-import numpy as np
 import csv
 from datetime import date
-from geogravl3.io.writers import save_timeseries_to_csv
+
+import numpy as np
 from shapely.geometry import Polygon
+
+from geogravl3.io.writers import save_timeseries_to_csv
 from geogravl3.processing.l4_processing.l4_timeseries import (
     compute_regional_timeseries,
     compute_regional_timeseries_std,
@@ -47,7 +49,7 @@ def test_compute_latitudinal_mean_timeseries_square_region():
         }
     ]
 
-    result = compute_regional_timeseries(grid, regions)
+    result = compute_regional_timeseries(grid=grid, regions=regions)
     assert "square" in result
     ts = result["square"]
     assert np.allclose(ts, [2.5, 3.5], atol=1e-4)
@@ -63,7 +65,7 @@ def test_compute_latitudinal_mean_timeseries_empty_region():
             ]),
         }
     ]
-    result = compute_regional_timeseries(grid, regions)
+    result = compute_regional_timeseries(grid=grid, regions=regions)
     assert np.isnan(result["outside"]).all()
 
 
@@ -96,7 +98,7 @@ def test_compute_tws_obp_std_basic():
             ]),
         }
     ]
-    result = compute_regional_timeseries_std(grid, regions)
+    result = compute_regional_timeseries_std(grid=grid, regions=regions)
     assert "square" in result
     ts = result["square"]
     assert ts.shape == (2,)
@@ -113,7 +115,7 @@ def test_compute_tws_obp_std_empty_region():
             ]),
         }
     ]
-    result = compute_regional_timeseries_std(grid, regions)
+    result = compute_regional_timeseries_std(grid=grid, regions=regions)
     assert np.isnan(result["outside"]).all()
 
 
@@ -123,7 +125,7 @@ def test_save_timeseries_to_csv(tmp_path):
     dates = [date(2000, 1, 1), date(2000, 2, 1)]
 
     out_path = tmp_path / "timeseries.csv"
-    save_timeseries_to_csv(means, stds, dates, out_path)
+    save_timeseries_to_csv(means_dict=means, stds_dict=stds, dates=dates, file_path=out_path)
 
     with open(out_path, "r", encoding="utf-8") as f:
         reader = csv.reader(f)
@@ -159,7 +161,7 @@ def test_compute_area_weighted_mean_ice_timeseries_basic():
         2: {"mask": np.array([[0, 0], [1, 1]], dtype=bool), "area": area},
     }
 
-    result = compute_regional_ice_timeseries(grid, basin_dict)
+    result = compute_regional_ice_timeseries(grid=grid, basin_dict=basin_dict)
     assert 1 in result and 2 in result
     np.testing.assert_allclose(result[1], [1.5, 2.5])
     np.testing.assert_allclose(result[2], [3.5, 4.5])
@@ -185,8 +187,8 @@ def test_compute_time_dependent_std_ice(monkeypatch):
     def mock_apply(grid, components=None, *args, **kwargs):
         return {"output": grid}  # return unchanged
 
-    def mock_gaussian(grid, sigma, cutdist, *args, **kwargs):
-        return grid  # return unchanged
+    def mock_gaussian(grid3d, sigma, cutdist, *args, **kwargs):
+        return grid3d  # return unchanged
     monkey_target = "geogravl3.processing.timeseries.apply_harmonic_components_grid"
     monkeypatch.setattr(monkey_target, mock_apply)
     monkey_target = "geogravl3.processing.l4_processing.l4_timeseries.gaussian_filter_grid"

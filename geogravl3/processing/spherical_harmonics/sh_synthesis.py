@@ -2,9 +2,10 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Module to do Spherical Harmonic (SH) synthesis."""
+from logging import Logger
 
 import numpy as np
-from logging import Logger
+
 from ...datamodels.grids import Grid3DObject
 from ...datamodels.shc import SHObject
 from ...utils.utils import get_constant, ellipsoid_radius
@@ -79,7 +80,7 @@ def sh_synthesis(
     mat_sinm = np.sin(m * lon_rad)  # (n_max+1, nlon)
 
     # Legendre polynomials
-    polynomials = legendre(lmax=n_max, lat_rows=num_latitudes, sin_lat=sinj)
+    polynomials = legendre(logger=logger, lmax=n_max, lat_rows=num_latitudes, sin_lat=sinj)
 
     # ellips_radius: ellipsoid radius at reference latitude (45°)
     reflat = 45 * rad
@@ -132,5 +133,9 @@ def sh_synthesis(
             b = mat_term1 + mat_term2
 
             grid[t, j, :] = a @ b
-    output_grid = Grid3DObject(grid=grid, dates=np.array([shc_t.date for shc_t in shc]), lon=lon, lat=lat)
+    output_grid = Grid3DObject(logger=logger,
+                               grid=grid,
+                               dates=np.array([shc_t.date for shc_t in shc]),
+                               lon=lon,
+                               lat=lat)
     return output_grid

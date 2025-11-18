@@ -8,9 +8,11 @@ import os
 import shutil
 import math
 import datetime as dt
-import numpy as np
 import pytest
 import logging
+
+import numpy as np
+
 from geogravl3.config.json_config import load_json_configuration
 from geogravl3.io.readers import read_mask
 from geogravl3.utils.utils import (get_constant,
@@ -245,7 +247,7 @@ class TestUtils:
         lats = np.array([90, 0, -90])
         grid = np.arange(12).reshape(3, 4)
 
-        g2d = Grid2DObject(grid, lons, lats)
+        g2d = Grid2DObject(logger=self.logger, grid=grid, lon=lons, lat=lats)
         g2d_fixed = standardize_lat_lon_grid(
             logger=self.logger,
             longitudes=g2d.lon,
@@ -272,7 +274,7 @@ class TestUtils:
         dates = np.array(["2000-01-01", "2000-01-02"], dtype="datetime64[D]")
         grid = np.arange(24).reshape(2, 3, 4)
 
-        g3d = Grid3DObject(grid, dates, lons, lats)
+        g3d = Grid3DObject(logger=self.logger, grid=grid, dates=dates, lon=lons, lat=lats)
         g3d_fixed = standardize_lat_lon_grid(
             logger=self.logger,
             longitudes=g3d.lon,
@@ -349,7 +351,7 @@ class TestUtils:
         """
         lo_mask_file = os.path.join(path_resources, "masks",
                                     "Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc")
-        lo_mask = read_mask(lo_mask_file)
+        lo_mask = read_mask(logger=self.logger, file_name=lo_mask_file)
 
         with pytest.raises(ValueError):
             land_ocean_mask_buffer(logger=create_test_logger(), lo_mask=lo_mask.copy(), buffer=-100)
@@ -365,7 +367,8 @@ class TestUtils:
         assert ~np.all(lo_mask.grid[40:51, 27:42])
 
     def test_global_weighted_sum(self):
-        grid2D = Grid2DObject(grid=np.ones((180, 360)),
+        grid2D = Grid2DObject(logger=self.logger,
+                              grid=np.ones((180, 360)),
                               lon=np.arange(0.5, 360, 1),
                               lat=np.arange(89.5, -90, -1))
         global_sum = global_weighted_sum(grid2D)

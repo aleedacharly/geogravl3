@@ -4,8 +4,8 @@
 """Grid utils module."""
 
 from logging import Logger
-
 from typing import Union
+
 import numpy as np
 from scipy.spatial import cKDTree
 
@@ -109,9 +109,9 @@ def standardize_lat_lon_grid(logger=Logger,
     if grid is None:
         return longitudes_fixed, latitudes_fixed
     if isinstance(grid, Grid2DObject):
-        return Grid2DObject(grid_fixed, longitudes_fixed, latitudes_fixed)
+        return Grid2DObject(logger, grid_fixed, longitudes_fixed, latitudes_fixed)
     if isinstance(grid, Grid3DObject):
-        return Grid3DObject(grid_fixed, dates, longitudes_fixed, latitudes_fixed)
+        return Grid3DObject(logger, grid_fixed, dates, longitudes_fixed, latitudes_fixed)
     message = "grid must be Grid2DObject, Grid3DObject, or None"
     logger.error(message)
     raise TypeError(message)

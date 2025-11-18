@@ -7,6 +7,7 @@
 from logging import Logger
 from typing import List, Optional, Union
 import datetime as dt
+
 import numpy as np
 
 from ..timeseries import fit_161d_with_phaseoffset_sh
@@ -40,7 +41,8 @@ def remove_s2_aliased_signal(logger: Logger,
                                                           start_idx=start_idx,
                                                           end_idx=end_idx)
 
-    shc_s2_removed = [SHObject(date=shc[k].date,
+    shc_s2_removed = [SHObject(logger=logger,
+                               date=shc[k].date,
                                cnm=(shc[k].cnm-shc_fit[k].cnm),
                                snm=(shc[k].snm-shc_fit[k].snm))
                       for k in range(len(shc))]
