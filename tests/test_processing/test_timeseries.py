@@ -2,7 +2,6 @@
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
-from __future__ import annotations
 
 import math
 from dataclasses import dataclass

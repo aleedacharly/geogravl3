@@ -1,0 +1,316 @@
+# SPDX-License-Identifier: EUPL-1.2
+# FileType: SOURCE
+# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+import math
+import numpy as np
+from pathlib import Path
+from scipy.sparse import csr_matrix
+import geogravl3.processing.grid_processing.grid_gaussfilter as gg
+from geogravl3.utils.utils import spherical_distance
+from geogravl3.datamodels.grids import Grid2DObject, Grid3DObject
+
+
+def test_kernel_halfwidth_property():
+    """
+    By construction (Fortran logic), the kernel weight should be ~0.5
+    at distance = gaussr_m (allowing small interpolation error).
+    """
+    gaussr_m = 300_000.0  # meters
+    # access kernel table indirectly by building a tinlat grid and checking
+    xt_m, fx, dxtab_m = gg._kernel_table(gaussr_m)
+
+    # Evaluate with the table-based interpolator at exactly gaussr_m
+    w_at_r = gg._kernel_weight(gaussr_m, xt_m, fx, dxtab_m)
+    assert 0.49 < w_at_r < 0.51  # loose bound for linear interpolation
+
+
+def test_ellipsoid_radius_bounds():
+    """Radius should be between radius_polar and a for all latitudes (meters)."""
+    radius_equator = gg.radius_equator
+    radius_polar = gg.radius_polar
+    for deg in range(-90, 91, 5):
+        r = gg.ellipsoid_radius(deg * gg.deg_2_rad)
+        assert radius_polar <= r <= radius_equator
+
+
+def test_ellipsoidal_distance_method_row_sums_close_to_one():
+    """
+    On a small grid, filtering a constant field of ones should produce ones,
+    since rows are normalized.
+    """
+    lon = np.linspace(0.0, 30.0, 7)      # nlon = 7
+    lat = np.linspace(-15.0, 15.0, 5)    # nlat = 5
+    W = gg.ellipsoidal_distance_method(lon, lat, gaussr_m=500_000.0)
+    assert isinstance(W, csr_matrix)
+    nlat, nlon = lat.size, lon.size
+
+    field = np.ones((nlat, nlon), dtype=float)
+    filtered = gg.apply_filter(W, field)
+
+    # exact equality is unrealistic; check tight tolerance
+    assert np.allclose(filtered, 1.0, atol=1e-10)
+
+
+def test_anisotropy_monotonic_effect():
+    """
+    The anisotropy scaling reduces distance along the azimuth direction
+    dependent on flattening; ensure the scaled distance is <= spherical.
+    """
+    flattening = gg.flattening()
+    radius = gg.ellipsoid_radius(0.0)  # near equator
+    d_sph_m, _ = spherical_distance(0.0, 0.0, 0.0, 1.0, radius_m=radius)
+    d_ani_m = gg._anisotropy_scaled_distance_m(
+        0.0, 0.0, 0.0, 1.0, radius_m=radius, flattening=flattening
+    )
+    assert d_ani_m <= d_sph_m + 1e-12  # numerical noise only
+
+
+def test_apply_filter_shape_guard():
+    """apply_filter should guard mismatched shapes."""
+    lon = np.linspace(0.0, 10.0, 6)
+    lat = np.linspace(-5.0, 5.0, 4)
+    W = gg.ellipsoidal_distance_method(lon, lat, gaussr_m=200_000.0)
+    bad_field = np.ones((3, 3))
+    try:
+        gg.apply_filter(W, bad_field)
+        assert False, "Expected ValueError for mismatched shapes."
+    except ValueError:
+        pass
+
+
+def test_kernel_knots_match_analytical():
+    """
+    At each internal table knot i (0..ntab-1), the kernel equals
+    exp(-0.5*(6*rx)^2) with rx = i/(2*ntab). At the upper edge
+    (rx=0.5 → dist=maxvaliddist) the interpolator returns 0 by design.
+    """
+    gaussr_m = 300_000.0  # meters
+    ntab = 100
+    gauss_halfwidth = math.sqrt((-2.0) * math.log(0.5)) / 6.0
+    maxvaliddist_m = gaussr_m * 0.5 / gauss_halfwidth  # meters
+
+    # Internal knots: i = 0..ntab-1
+    for i in range(ntab):
+        rx = i / (2.0 * ntab)                 # in [0, 0.5)
+        dist_m = rx * (2.0 * maxvaliddist_m)  # matches how xt_m is built
+        expected = math.exp(-0.5 * (6.0 * rx) ** 2)
+        got = gg.kernel_at_distance(dist_m, gaussr_m)
+        assert math.isfinite(got)
+        assert abs(got - expected) < 5e-12
+
+    # Edge: i = ntab (rx = 0.5) → cutoff to zero
+    dist_edge_m = maxvaliddist_m
+    got_edge = gg.kernel_at_distance(dist_edge_m, gaussr_m)
+    assert got_edge == 0.0
+
+
+def test_kernel_cutoff_zero():
+    """
+    Interpolator must return zero at and beyond maxvaliddist,
+    and be positive just below it.
+    """
+    gaussr_m = 500_000.0
+    gauss_halfwidth = math.sqrt((-2.0) * math.log(0.5)) / 6.0
+    maxvaliddist_m = gaussr_m * 0.5 / gauss_halfwidth
+    eps = maxvaliddist_m * 1e-9
+
+    just_below = gg.kernel_at_distance(maxvaliddist_m - eps, gaussr_m)
+    at_edge = gg.kernel_at_distance(maxvaliddist_m, gaussr_m)
+    beyond = gg.kernel_at_distance(maxvaliddist_m + eps, gaussr_m)
+
+    assert just_below > 0.0
+    assert at_edge == 0.0
+    assert beyond == 0.0
+
+
+def test_vincenty_basic_properties():
+    """Vincenty distance: zero at identical points; symmetric; plausible scale (meters)."""
+    d0_m = gg._vincenty_distance(0.0, 0.0, 0.0, 0.0)
+    assert d0_m == 0.0
+
+    d1_m = gg._vincenty_distance(0.0, 0.0, 0.0, 1.0)
+    d2_m = gg._vincenty_distance(0.0, 1.0, 0.0, 0.0)
+    assert np.isclose(d1_m, d2_m, rtol=0, atol=1e-12)
+
+    # Around the equator, 1° lon ≈ 111_319 m (WGS84); allow small tolerance.
+    assert abs(d1_m - 111_319.0) < 10.0
+
+
+def test_ellipsoidal_distance_method_vincenty_normalization():
+    """Row normalization still holds when using Vincenty geodesics."""
+    lon = np.linspace(0.0, 30.0, 7)
+    lat = np.linspace(-15.0, 15.0, 5)
+    W = gg.ellipsoidal_distance_method(lon, lat, gaussr_m=400_000.0, distance="vincenty")
+    nlat, nlon = lat.size, lon.size
+    field = np.ones((nlat, nlon), dtype=float)
+    filtered = gg.apply_filter(W, field)
+    assert np.allclose(filtered, 1.0, atol=1e-10)
+
+
+def test_mask_excludes_sources_and_targets_nan_fill():
+    """Masked cells are excluded as sources and set to NaN as targets."""
+    lon = np.linspace(0.0, 30.0, 7)    # nlon = 7
+    lat = np.linspace(-15.0, 15.0, 5)  # nlat = 5
+    nlat, nlon = lat.size, lon.size
+
+    # Mask: right half valid, left half invalid
+    mask = np.zeros((nlat, nlon), dtype=bool)
+    mask[:, nlon // 2:] = True  # columns 4..6 valid
+
+    W = gg.ellipsoidal_distance_method(lon, lat, gaussr_m=400_000.0, distance="fortran", mask=mask)
+
+    field = np.ones((nlat, nlon), dtype=float)
+    filtered = gg.apply_filter(W, field, mask=mask, fill_value=np.nan)
+
+    # Valid targets should be ~1; invalid targets should be NaN
+    assert np.allclose(filtered[mask], 1.0, atol=1e-10)
+    assert np.isnan(filtered[~mask]).all()
+
+
+def test_mask_preserves_constant_on_valid_region_vincenty():
+    """With Vincenty distances, constants remain constant on valid region."""
+    lon = np.linspace(0.0, 30.0, 7)
+    lat = np.linspace(-15.0, 15.0, 5)
+    nlat, nlon = lat.size, lon.size
+
+    # Cross mask: only central 3x3 block valid
+    mask = np.zeros((nlat, nlon), dtype=bool)
+    mask[1:4, 2:5] = True
+
+    W = gg.ellipsoidal_distance_method(lon, lat, gaussr_m=300_000.0, distance="vincenty", mask=mask)
+
+    field = np.ones((nlat, nlon), dtype=float)
+    filtered = gg.apply_filter(W, field, mask=mask, fill_value=np.nan)
+
+    assert np.allclose(filtered[mask], 1.0, atol=1e-10)
+    assert np.isnan(filtered[~mask]).all()
+
+
+def test_cached_weights_reuse(tmp_path: Path):
+    """Second call should hit cache and produce identical CSR."""
+    lon = np.linspace(0.0, 30.0, 7)
+    lat = np.linspace(-15.0, 15.0, 5)
+
+    W1, from_cache_1 = gg.ellipsoidal_distance_method_cached(
+        lon, lat, gaussr_m=350_000.0, distance="fortran", mask=None, cache_dir=tmp_path
+    )
+    W2, from_cache_2 = gg.ellipsoidal_distance_method_cached(
+        lon, lat, gaussr_m=350_000.0, distance="fortran", mask=None, cache_dir=tmp_path
+    )
+    assert from_cache_1 is False
+    assert from_cache_2 is True
+    assert W1.shape == W2.shape
+    assert np.array_equal(W1.indptr, W2.indptr)
+    assert np.array_equal(W1.indices, W2.indices)
+    assert np.allclose(W1.data, W2.data)
+
+
+def test_apply_filter_time_matches_loop():
+    """Vectorized time apply should match per-epoch looped apply."""
+    lon = np.linspace(0.0, 30.0, 7)
+    lat = np.linspace(-15.0, 15.0, 5)
+    nlat, nlon = lat.size, lon.size
+    t = 4
+    rng = np.random.default_rng(123)
+    data = rng.normal(size=(t, nlat, nlon))
+
+    W = gg.ellipsoidal_distance_method(lon_deg=lon, lat_deg=lat, gaussr_m=300_000.0, distance="fortran")
+
+    filtered_vec = gg.apply_filter_time(W=W, data_3d=data)
+
+    filtered_loop = np.empty_like(data)
+    for i in range(t):
+        filtered_loop[i] = gg.apply_filter(W=W, data_2d=data[i])
+
+    assert np.allclose(filtered_vec, filtered_loop, equal_nan=True)
+
+
+def test_apply_gaussian_filter_grid_2d_with_Grid2DObject_constant_preserved():
+    """
+    2D Grid2DObject: filtering a constant field should preserve the constant
+    (rows are normalized). We avoid disk cache for a fast, clean test.
+    """
+    lon = np.linspace(0.0, 30.0, 7)      # nlon = 7
+    lat = np.linspace(-15.0, 15.0, 5)    # nlat = 5
+    nlat, nlon = lat.size, lon.size
+
+    grid = Grid2DObject(grid=np.ones((nlat, nlon), dtype=float), lon=lon, lat=lat)
+
+    out = gg.apply_gaussian_filter_grid(
+        grid,
+        gaussr_m=300_000.0,      # meters
+        distance="fortran",
+        cache_dir=None,          # build weights fresh, no filesystem
+        fill_value=None,
+        in_place=False,
+    )
+
+    assert isinstance(out, Grid2DObject)
+    assert np.allclose(out.grid, 1.0, atol=1e-10)
+    # Original grid unmodified (since in_place=False)
+    assert np.allclose(grid.grid, 1.0, atol=1e-10)
+
+
+def test_apply_gaussian_filter_grid_3d_with_Grid3DObject_in_place_changes_data():
+    """
+    3D Grid3DObject: in_place=True should mutate the grid data.
+    Filtering a random field should change values (not identical everywhere).
+    """
+    lon = np.linspace(0.0, 30.0, 7)
+    lat = np.linspace(-15.0, 15.0, 5)
+    nlat, nlon = lat.size, lon.size
+    t = 3
+
+    rng = np.random.default_rng(42)
+    data = rng.normal(size=(t, nlat, nlon)).astype(float)
+    dates = np.array([np.datetime64(f"2000-01-0{d}") for d in range(1, t + 1)])
+
+    grid = Grid3DObject(grid=data.copy(), dates=dates, lon=lon, lat=lat)
+
+    ret = gg.apply_gaussian_filter_grid(
+        grid,
+        gaussr_m=350_000.0,
+        distance="fortran",
+        cache_dir=None,
+        fill_value=None,
+        in_place=True,
+    )
+
+    # same object returned and mutated
+    assert ret is grid
+    assert grid.grid.shape == (t, nlat, nlon)
+    # Sanity: not identical to the original random field
+    assert not np.allclose(grid.grid, data)
+
+
+def test_apply_gaussian_filter_grid_2d_mask_and_fill_value():
+    """
+    With a mask, masked target cells should be set to fill_value,
+    while valid targets preserve constants.
+    """
+    lon = np.linspace(0.0, 30.0, 7)     # nlon = 7
+    lat = np.linspace(-15.0, 15.0, 5)   # nlat = 5
+    nlat, nlon = lat.size, lon.size
+
+    base = np.ones((nlat, nlon), dtype=float)
+    grid = Grid2DObject(grid=base, lon=lon, lat=lat)
+
+    # attach a mask attribute (Grid2DObject doesn't define one by default)
+    mask = np.zeros((nlat, nlon), dtype=bool)
+    mask[:, nlon // 2:] = True  # right half valid
+    grid.mask = mask
+
+    out = gg.apply_gaussian_filter_grid(
+        grid,
+        gaussr_m=400_000.0,
+        distance="vincenty",
+        cache_dir=None,
+        fill_value=np.nan,
+        in_place=False,
+    )
+
+    assert isinstance(out, Grid2DObject)
+    # Valid region stays ~1
+    assert np.allclose(out.grid[mask], 1.0, atol=1e-10)
+    # Invalid region becomes NaN
+    assert np.isnan(out.grid[~mask]).all()

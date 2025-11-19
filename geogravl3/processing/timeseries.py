@@ -10,7 +10,6 @@ It supports both windowed fits (populate results only inside the fit window) and
 full-apply behavior (fit on a window and evaluate over the full time axis).
 """
 
-from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
