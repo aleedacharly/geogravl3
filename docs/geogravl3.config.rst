@@ -1,11 +1,11 @@
-os\_l3\_publication.config package
-==================================
+geogravl3.config package
+========================
 
 Submodules
 ----------
 
-os\_l3\_publication.config.config module
-----------------------------------------
+geogravl3.config.config module
+------------------------------
 
 .. automodule:: geogravl3.config.config
    :members:
@@ -13,8 +13,8 @@ os\_l3\_publication.config.config module
    :show-inheritance:
    :undoc-members:
 
-os\_l3\_publication.config.json\_config module
-----------------------------------------------
+geogravl3.config.json\_config module
+------------------------------------
 
 .. automodule:: geogravl3.config.json_config
    :members:
@@ -22,8 +22,8 @@ os\_l3\_publication.config.json\_config module
    :show-inheritance:
    :undoc-members:
 
-os\_l3\_publication.config.xml\_config module
----------------------------------------------
+geogravl3.config.xml\_config module
+-----------------------------------
 
 .. automodule:: geogravl3.config.xml_config
    :members:

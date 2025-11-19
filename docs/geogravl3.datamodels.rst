@@ -1,11 +1,11 @@
-os\_l3\_publication.datamodels package
-======================================
+geogravl3.datamodels package
+============================
 
 Submodules
 ----------
 
-os\_l3\_publication.datamodels.grids module
--------------------------------------------
+geogravl3.datamodels.grids module
+---------------------------------
 
 .. automodule:: geogravl3.datamodels.grids
    :members:
@@ -13,8 +13,8 @@ os\_l3\_publication.datamodels.grids module
    :show-inheritance:
    :undoc-members:
 
-os\_l3\_publication.datamodels.shc module
------------------------------------------
+geogravl3.datamodels.shc module
+-------------------------------
 
 .. automodule:: geogravl3.datamodels.shc
    :members:

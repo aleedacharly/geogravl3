@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for `gia correction`"""
+"""Tests for `gia correction` in `geogravL3` package."""
 import os
 
 import numpy as np

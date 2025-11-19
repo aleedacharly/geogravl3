@@ -182,7 +182,7 @@ def unpack_blocks(dat: dict, unpack_type: str, unpack: bool = False) -> dict:
     """
     Unpack the pack1 data to mat1 depending on type.
 
-    Works for SYMV0___, SYMV1___, SYMV2___, BDSYMV0_, BDFULLV0, FULLSQV0.
+    Works for ``SYMV0___``, ``SYMV1___``, ``SYMV2___``, ``BDSYMV0_``, ``BDFULLV0``, ``FULLSQV0``.
     """
     t = unpack_type
 

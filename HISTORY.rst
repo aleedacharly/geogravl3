@@ -7,57 +7,63 @@
 =======
 History
 =======
+1.1.0 (upcoming)
+-----------
+* Publication of first release
+
 1.0.1 (upcoming)
 -------------------
 * Add removal of s2 aliased signal (161d signal)
 * Replacement of low degree harmonics (c20 and c30)
 * Splitting of utils.py in several subfiles
-* adding scaling factors "one", "geo", "pre" to SH Analysis and SH Synthesis
-* add Degree-1-Terms estimation
-* add VDK filter
+* Adding scaling factors "one", "geo", "pre" to SH Analysis and SH Synthesis
+* Add Degree-1-Terms estimation
+* Add VDK filter
+* Improve documentation
+* Move test files to git LSF
 
 1.0.0 (2025-10-22)
 -------------------
-* add ocean pipeline
-* add solving for the sea level equation
+* Add ocean pipeline
+* Add solving for the sea level equation
 * Revised the entire package structure and also reflected the new structure in the tests.
 * Added Remove Coseismic functionality
 
 0.2.0 (2025-09-30)
 ------------------
 * Full processing pipeline from L2 to L3 (Ice and TWS) working
-* add ice processing pipeline
-* add tws processing pipeline
+* Add ice processing pipeline
+* Add tws processing pipeline
 * Moved def folder into actual package folder and refactored it into "resources".
 * Added command line argument parser.
 
 0.1.5 (2025-09-18)
 ------------------
-* add SH Synthesis incl. Legendre polynomials
+* Add SH Synthesis incl. Legendre polynomials
 
 0.1.4 (2025-09-17)
 ------------------
-* add filtering functions
+* Add filtering functions
 
 0.1.3 (2025-09-10)
 ------------------
 * Define def with default auxillary input fields
-* adapt config to need of main function
-* add GIA correction
-* add utils functions for time
-* add additional tests to raise test coverage
+* Adapt config to need of main function
+* Add GIA correction
+* Add utils functions for time
+* Add additional tests to raise test coverage
 
 0.1.2 (2025-09-02)
 ------------------
-* added ice mask to config
-* grid Objects Grid2DObject and Grid3DObject
+* Added ice mask to config
+* Grid Objects Grid2DObject and Grid3DObject
 * Improved test files
 
 0.1.1 (2025-07-21)
 ------------------
 
-* added config file including checks
-* added logging and basic main function
+* Added config file including checks
+* Added logging and basic main function
 
 
 0.1.0 (2024-11-07)

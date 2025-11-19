@@ -40,18 +40,20 @@ def sh_synthesis(
         n_max (int): Maximum spherical harmonic degree to consider. If None, max degree is read from data.
         case : {"ewh","one","geo","pre"}
         Controls the physical scaling:
-          - "one": geoid heights, mat_fact(l) = 1
-          - "geo": mat_fact(l) = ellipsoid radius at 45°
-          - "ewh": equivalent water heights,
-                mat_fact(l) = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / (3.0 * water_density))
-          - "pre": pressure,
-                mat_fact(l) = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / 3.0 * gravity_earth)
+        - "one": geoid heights, mat_fact(l) = 1
+        - "geo": mat_fact(l) = ellipsoid radius at 45°
+        - "ewh": equivalent water heights,
+        mat_fact(l) = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / (3.0 * water_density))
+        - "pre": pressure,
+        mat_fact(l) = ((2.0 * n + 1.0) / lln) * (ellips_radius * mean_earth_density / 3.0 * gravity_earth)
+
         Default is "ewh".
         ref_surface (str): Reference surface for computations, either "spherical" or
         "ellipsoidal". Defaults to "spherical".
 
     Returns:
         grid (Grid3DObject): (global) grid containing the synthesized geographical values.
+
     """
     # max Degree, n_max
     if n_max is None:

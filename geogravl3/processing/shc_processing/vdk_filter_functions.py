@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 
-# SPDX-License-Identifier: GPL-1.2
+# SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for vdk filter in `geogravL3` package."""
+"""VDK filter module for geogravL3 package."""
 
 from logging import Logger
 

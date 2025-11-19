@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
 # FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for `l3_processing` package."""
+"""Tests for `l3_processing` module."""
 
 import os
 import datetime as dt

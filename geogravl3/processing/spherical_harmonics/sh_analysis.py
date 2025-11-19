@@ -27,19 +27,20 @@ def sh_analysis(
     logger (Logger): Logger object
     grid (Grid3DObject): Input grid of ewh to be converted to sh coefficients
     love_numbers (dict): Dictionary of Love number series, where 'k' corresponds to the
-        relevant series of Love numbers up to degree l_max.
+    relevant series of Love numbers up to degree l_max.
     n_max (int): Maximum spherical harmonic degree to consider. If None, max degree is set to 90.
-        Raises ValueError if negative or zero
+    Raises ValueError if negative or zero
     case (str): {"ewh","one","geo","pre", "pot"}
-        ewh = equivalent water heights,
-        geo = geoid heights,
-        pre = pressure
-        Interprets the physical meaning of `grid` and applies the corresponding inverse
-        of the synthesis scaling before the SH integral.
+    ewh = equivalent water heights,
+    geo = geoid heights,
+    pre = pressure
+    Interprets the physical meaning of `grid` and applies the corresponding inverse
+    of the synthesis scaling before the SH integral.
 
     Returns
     -------
     object spherical harmonic coefficients stored in a list of SHObjects
+
     """
     # # read orography file
     # orography_nc = read_nc(orography_file)
