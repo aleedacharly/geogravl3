@@ -15,8 +15,9 @@ import json
 from pathlib import Path
 
 import numpy as np
-from netCDF4 import Dataset
 import pandas as pd
+from netCDF4 import Dataset
+from geogravl3.utils.date_utils import datetime_from_nc_time
 
 from ..datamodels.grids import Grid2DObject
 from ..datamodels.shc import SHObject
@@ -416,7 +417,6 @@ def read_shnc_coeff_2_SHObject(logger: Logger, filename: str, variable_name: str
     -------
     list_SHObjects (list[SHObjects]): List of the SHObjects read from file. One object per time slice
     """
-    from ..utils.date_utils import datetime_from_nc_time
     data_nc = read_nc(filename)
     coefficients_shnc = data_nc[variable_name]['value']
     degrees = data_nc['Degree']['value']
@@ -841,3 +841,64 @@ def parse_sinex_header_section(name, lines):
         section_data['raw'] = lines
 
     return section_data
+
+
+def read_spherical_harmonic_coefficients_from_netcdf(logger, filename: str):
+    """
+    Read spherical harmonic coefficients from a non-zero-compact NetCDF file.
+
+    The file contains compact storage of:
+        degree[k], order[k], type[k] and coefficient[time, k].
+    This function reconstructs full cnm and snm matrices for each time step.
+
+    Parameters
+    ----------
+    logger : Logger
+        Logger for status reporting.
+    filename : str
+        Path to the NetCDF file.
+
+    Returns
+    -------
+    list[SHObject]
+        One SHObject per time step.
+    """
+    with Dataset(filename, "r") as nc:
+        degree_array = nc["degree"][:]           # shape: (K,)
+        order_array = nc["order"][:]             # shape: (K,)
+        type_array = nc["type"][:]               # shape: (K,)
+        coefficient_matrix = nc["coefficient"][:]  # shape: (time, K)
+
+        time_values = nc["time"][:]
+        time_attributes = nc["time"].__dict__
+        dates = datetime_from_nc_time(logger=logger,
+                                      time_values=time_values,
+                                      time_attributes=time_attributes)
+
+    number_of_time_steps = coefficient_matrix.shape[0]
+    maximum_degree = int(np.max(degree_array))
+
+    # Prepare outputs
+    output_list = []
+
+    for t in range(number_of_time_steps):
+        cnm = np.zeros((maximum_degree + 1, maximum_degree + 1))
+        snm = np.zeros((maximum_degree + 1, maximum_degree + 1))
+
+        for k in range(len(degree_array)):
+            n = degree_array[k]
+            m = order_array[k]
+            val = coefficient_matrix[t, k]
+
+            if type_array[k] == b"C":  # stored as bytes in NetCDF
+                cnm[n, m] = val
+            else:
+                snm[n, m] = val
+
+        output_list.append(SHObject(logger=logger,
+                                    date=dates[t],
+                                    cnm=cnm,
+                                    snm=snm))
+
+    logger.info(f"Read compact L2B spherical harmonic coefficients from {filename}")
+    return output_list

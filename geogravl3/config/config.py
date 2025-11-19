@@ -138,6 +138,19 @@ class OptionalSettings(BaseModel, extra="forbid"):
                                   "existing netcdf file.",
                       default=os.path.join(path_resources, "grid", "grid_parameters_360x180.dat"))
 
+    write_output: bool = Field(title="Write L2B spherical harmonic coefficients.",
+                               description="If True, spherical harmonic coefficients are written "
+                                           "to a NetCDF file before SH synthesis.",
+                               default=False)
+
+    read_output: bool = Field(
+        title="Read L2B spherical harmonic coefficients.",
+        description="If True, spherical harmonic coefficients are read "
+                    "from a NetCDF file and all preprocessing steps "
+                    "before SH synthesis are skipped.",
+        default=False,
+    )
+
     max_degree: int = Field(
         title="Max degree.",
         description="Positive Integer. If files with lower max_degree exists, the minimum will be used. If setting is"
