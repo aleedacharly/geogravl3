@@ -61,7 +61,7 @@ test_urls:
   stage: test
   script:
     - source activate ci_env
-    - mamba list selenium
+    - mamba remove selenium -n ci_env
     - make urlcheck
   when: always
 
