@@ -12,7 +12,7 @@ History
 -----------------
 * Publication of first release
 
-1.0.1 (upcoming)
+1.0.1 (2025-11-20)
 -------------------
 * Add removal of s2 aliased signal (161d signal)
 * Replacement of low degree harmonics (c20 and c30)

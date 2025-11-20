@@ -7,5 +7,5 @@
 # -*- coding: utf-8 -*-
 """Version module for geogravL3."""
 
-__version__ = "1.0.0"
-__versionalias__ = "2025-10-22_01"
+__version__ = "1.0.1"
+__versionalias__ = "2025-11-20_01"
