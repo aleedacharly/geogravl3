@@ -17,8 +17,10 @@ from netCDF4 import Dataset
 
 from geogravl3.io.writers import write_nc, write_tws_nc, write_obp_nc, write_ice_nc
 from geogravl3.datamodels.grids import Grid3DObject, Grid3DIceObject
-from geogravl3.io.writers import save_timeseries_to_csv, save_ice_timeseries_to_csv
+from geogravl3.io.writers import save_timeseries_to_csv
 from geogravl3.utils.utils import create_test_logger
+from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
+from geogravl3.datamodels.shc import SHObject
 
 
 class TestWriters:
@@ -273,22 +275,30 @@ class TestWriters:
         assert abs(float(rows[1][1]) - 1.0) < 1e-12
         assert abs(float(rows[1][4]) - 0.3) < 1e-12
 
-    def test_save_ice_timeseries_to_csv(self, tmp_path):
-        """Test that ice timeseries CSV is correctly formatted."""
-        mean_dict = {1: np.array([1.1, 2.2]), 2: np.array([3.3, 4.4])}
-        std_dict = {1: np.array([0.1, 0.2]), 2: np.array([0.3, 0.4])}
-        dates = ["2000-01-01", "2000-02-01"]
+    def test_write_l2b_compact_nc(self, tmp_path):
+        """Test writing compact L2B SH coefficients to NetCDF."""
 
-        out_path = tmp_path / "ice_timeseries.csv"
-        save_ice_timeseries_to_csv(mean_dict, std_dict, dates, out_path)
+        # Dummy SHObject
+        cnm = np.array([[1.0, 0.0], [2.0, 3.0]])
+        snm = np.array([[0.0, 0.0], [4.0, 5.0]])
+        sh_list = [
+            SHObject(logger=self.logger, date=dt.date(2020, 1, 1), cnm=cnm, snm=snm)
+        ]
 
-        with open(out_path, "r", encoding="utf-8") as f:
-            rows = [line.strip().split(",") for line in f.readlines()]
+        outfile = tmp_path / "l2b.nc"
+        write_spherical_harmonic_coefficients_to_netcdf(
+            logger=self.logger,
+            filename=str(outfile),
+            spherical_harmonic_objects=sh_list
+        )
 
-        # Header check
-        assert rows[0] == ["date", "basin_1_mean", "basin_2_mean", "basin_1_std", "basin_2_std"]
+        # Validate file
+        with Dataset(outfile, "r") as nc:
+            assert "degree" in nc.variables
+            assert "order" in nc.variables
+            assert "type" in nc.variables
+            assert "coefficient" in nc.variables     # FIXED indentation
 
-        # Data check
-        assert rows[1][0] == "2000-01-01"
-        assert abs(float(rows[1][1]) - 1.1) < 1e-8
-        assert abs(float(rows[1][4]) - 0.3) < 1e-8
+            typ = nc["type"][:]
+            assert b"C" in typ
+            assert b"S" in typ
