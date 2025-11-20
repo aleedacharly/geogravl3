@@ -12,6 +12,7 @@ import json
 
 from geogravl3.downloads.generate_resources_manifest import build_manifest
 
+
 class TestBuildManifest:
     """Tests for downloads.generate_resources_manifest module."""
 
