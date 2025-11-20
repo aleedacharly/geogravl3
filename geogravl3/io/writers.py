@@ -491,7 +491,7 @@ def write_spherical_harmonic_coefficients_to_netcdf(
 
     degree_array = np.array(degree_list, dtype=np.int32)
     order_array = np.array(order_list, dtype=np.int32)
-    type_array = np.array(type_list, dtype="S1")  # single-character strings
+    type_array = np.array(type_list, dtype="U1")  # single-character strings
 
     number_of_coeffs = len(degree_array)
 
@@ -506,7 +506,11 @@ def write_spherical_harmonic_coefficients_to_netcdf(
         k = 0
         for n in range(maximum_degree + 1):
             for m in range(n + 1):
+                # C coefficient first
                 coeff_matrix[t, k] = obj.cnm[n, m]
+                k += 1
+                # S coefficient second
+                coeff_matrix[t, k] = obj.snm[n, m]
                 k += 1
 
     time_days = dates_to_days_since_ref(np.array(time_values))

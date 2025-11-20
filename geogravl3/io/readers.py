@@ -845,60 +845,53 @@ def parse_sinex_header_section(name, lines):
 
 def read_spherical_harmonic_coefficients_from_netcdf(logger, filename: str):
     """
-    Read spherical harmonic coefficients from a non-zero-compact NetCDF file.
-
-    The file contains compact storage of:
-        degree[k], order[k], type[k] and coefficient[time, k].
-    This function reconstructs full cnm and snm matrices for each time step.
-
-    Parameters
-    ----------
-    logger : Logger
-        Logger for status reporting.
-    filename : str
-        Path to the NetCDF file.
-
-    Returns
-    -------
-    list[SHObject]
-        One SHObject per time step.
+    Read compact spherical harmonic coefficients from NetCDF and reconstruct cnm/snm.
     """
+
     with Dataset(filename, "r") as nc:
-        degree_array = nc["degree"][:]           # shape: (K,)
-        order_array = nc["order"][:]             # shape: (K,)
-        type_array = nc["type"][:]               # shape: (K,)
-        coefficient_matrix = nc["coefficient"][:]  # shape: (time, K)
+        degree = nc["degree"][:]
+        order = nc["order"][:]
+        type_arr = nc["type"][:]
+        coeff = nc["coefficient"][:]
+        times = nc["time"][:]
+        time_attrs = nc["time"].__dict__
 
-        time_values = nc["time"][:]
-        time_attributes = nc["time"].__dict__
-        dates = datetime_from_nc_time(logger=logger,
-                                      time_values=time_values,
-                                      time_attributes=time_attributes)
+    dates = datetime_from_nc_time(logger=logger,
+                                  time_values=times,
+                                  time_attributes=time_attrs)
 
-    number_of_time_steps = coefficient_matrix.shape[0]
-    maximum_degree = int(np.max(degree_array))
+    maxdeg = int(np.max(degree))
+    ncoeff = len(degree)
+    ntimes = coeff.shape[0]
 
-    # Prepare outputs
-    output_list = []
+    sh_list = []
+    for t in range(ntimes):
+        cnm = np.zeros((maxdeg + 1, maxdeg + 1))
+        snm = np.zeros((maxdeg + 1, maxdeg + 1))
 
-    for t in range(number_of_time_steps):
-        cnm = np.zeros((maximum_degree + 1, maximum_degree + 1))
-        snm = np.zeros((maximum_degree + 1, maximum_degree + 1))
+        for k in range(ncoeff):
+            n = degree[k]
+            m = order[k]
+            val = coeff[t, k]
 
-        for k in range(len(degree_array)):
-            n = degree_array[k]
-            m = order_array[k]
-            val = coefficient_matrix[t, k]
+            tt = type_arr[k]
+            # Fix NetCDF S1 encoding: convert to string
+            if isinstance(tt, np.ndarray):
+                tt = tt.tobytes().decode()
+            elif isinstance(tt, bytes):
+                tt = tt.decode()
 
-            if type_array[k] == b"C":  # stored as bytes in NetCDF
+            tt = tt.strip()  # THIS is the key line
+            if tt == "C":
                 cnm[n, m] = val
-            else:
+            elif tt == "S":
                 snm[n, m] = val
+            else:
+                raise ValueError(f"Unknown coefficient type {tt}")
 
-        output_list.append(SHObject(logger=logger,
-                                    date=dates[t],
-                                    cnm=cnm,
-                                    snm=snm))
+        sh_list.append(
+            SHObject(logger=logger, date=dates[t], cnm=cnm, snm=snm)
+        )
 
     logger.info(f"Read compact L2B spherical harmonic coefficients from {filename}")
-    return output_list
+    return sh_list
