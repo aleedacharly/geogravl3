@@ -67,7 +67,7 @@ lint: ## check for style issues
 		(cat ./tests/linting/pydocstyle.log && exit 1)
 
 urlcheck: ## check for dead URLs
-	urlchecker check . --file-types .py,.rst,.md,.json
+	urlchecker check . --file-types .py,.rst,.md,.json --serial --verbose
 
 test: ## run tests quickly with the default Python
 	pytest
