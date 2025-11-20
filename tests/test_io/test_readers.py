@@ -423,3 +423,29 @@ class TestReaders:
         np.testing.assert_array_equal(recovered.cnm, cnm)
         np.testing.assert_array_equal(recovered.snm, snm)
         assert recovered.date == dt.date(2020, 1, 1)
+
+    def test_l2b_reader_type_decoding(self, tmp_path):
+        """Ensure type decoding in reader works correctly for C and S values."""
+        from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
+        from geogravl3.io.readers import read_spherical_harmonic_coefficients_from_netcdf
+        from geogravl3.datamodels.shc import SHObject
+
+        cnm = np.array([[1, 0], [2, 3]])
+        snm = np.array([[0, 0], [4, 5]])
+
+        sh = SHObject(logger=self.logger, date=dt.date(2020, 2, 1), cnm=cnm, snm=snm)
+        outfile = tmp_path / "decode.nc"
+
+        write_spherical_harmonic_coefficients_to_netcdf(
+            logger=self.logger,
+            filename=str(outfile),
+            spherical_harmonic_objects=[sh],
+        )
+
+        read_obj = read_spherical_harmonic_coefficients_from_netcdf(
+            logger=self.logger,
+            filename=str(outfile),
+        )[0]
+
+        np.testing.assert_array_equal(read_obj.cnm, cnm)
+        np.testing.assert_array_equal(read_obj.snm, snm)
