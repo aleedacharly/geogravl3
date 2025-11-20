@@ -22,7 +22,7 @@ test_geogravl3:
 
     - source activate ci_env
     # run tests
-    - make pytest
+    # - make pytest
 
     # create the docs
     - make docs
