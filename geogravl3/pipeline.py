@@ -239,6 +239,24 @@ def run_pipeline(*, config_dict: dict):
                 l3_results.append(ResultObjects('shc', 's2_removed',
                                                 output_shc, filter_name=r.filter_name))
             results = l3_results
+    # ---------------------------------------------------------
+    # Optional writing of compact L2B SH coefficients
+    # ---------------------------------------------------------
+    if config_dict["optional_settings"].get("write_l2b_output", False):
+        from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
+
+        l2b_file = os.path.join(
+            config_dict["default_settings"]["output_folder"],
+            "l2b_spherical_harmonic_coefficients.nc"
+        )
+
+        write_spherical_harmonic_coefficients_to_netcdf(
+            logger=logger,
+            filename=l2b_file,
+            spherical_harmonic_objects=results[0].value
+        )
+
+        logger.info(f"Wrote L2B coefficients to {l2b_file}")
 
     # SH synthesis
     if any(domain in land_ocean
