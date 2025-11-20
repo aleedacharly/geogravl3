@@ -1,8 +1,9 @@
 .. SPDX-License-Identifier: GPL-3.0-or-later
 .. FileType: DOCUMENTATION
-.. FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+.. SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+.. SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
-Test configutation files
+Test configuration files
 ----
 * default_config.json: Default and test configuration in json format
 * default_config.xml: Default and test configuration in xml format

@@ -2,7 +2,8 @@
 
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Remove coseismic functions for geogravL3 package."""
 import os
 from datetime import datetime, timedelta
@@ -220,15 +221,17 @@ def smooth(field_2d: np.ndarray, passes: int = 2) -> np.ndarray:
     to a float array before smoothing.
 
     Parameters:
+    -----------
     field_2d: np.ndarray
-        The 2D array to be smoothed.
+    The 2D array to be smoothed.
     passes: int, default=2
-        The number of smoothing passes to apply. If less than one, it is
-        treated as one pass at a minimum.
+    The number of smoothing passes to apply. If less than one, it is treated as one pass at a minimum.
 
     Returns:
+    --------
     np.ndarray
-        The smoothed 2D array after applying the specified number of passes.
+    The smoothed 2D array after applying the specified number of passes.
+
     """
     g = np.asarray(field_2d, dtype=float)
     for _ in range(max(1, passes)):
@@ -246,13 +249,13 @@ def smooth9(field_2d: np.ndarray) -> np.ndarray:
 
     Parameters:
     field_2d: np.ndarray
-        A 2D NumPy array containing numerical data. Missing values should be
-        represented as NaN.
+    A 2D NumPy array containing numerical data. Missing values should be represented as NaN.
 
     Returns:
     np.ndarray
-        A 2D NumPy array of the same shape as the input, with smoothed values
-        after applying the kernel. Missing values are preserved as NaN.
+    A 2D NumPy array of the same shape as the input, with smoothed values after applying the kernel.
+    Missing values are preserved as NaN.
+
     """
     mask = np.isfinite(field_2d)
 
@@ -285,18 +288,18 @@ def last_of_month(y: int, m: int) -> Tuple[int, int, int]:
 
     Parameters:
     y: int
-        The year for which the last day of the month is to be calculated.
+    The year for which the last day of the month is to be calculated.
     m: int
-        The month (1-12) for which the last day is to be calculated.
+    The month (1-12) for which the last day is to be calculated.
 
     Returns:
     Tuple[int, int, int]
-        A tuple containing the year, month, and the last day of the provided
-        month.
+    A tuple containing the year, month, and the last day of the provided month.
 
     Raises:
     ValueError
-        If the provided month is not in the valid range of 1 to 12.
+    If the provided month is not in the valid range of 1 to 12.
+
     """
     if m not in range(1, 13):
         raise ValueError(f"Invalid month: {m}")
@@ -321,12 +324,13 @@ def first_of_next_month(y: int, m: int) -> Tuple[int, int, int]:
 
     Returns:
     Tuple[int, int, int]: A tuple containing the following:
-        - The year of the first day of the next month.
-        - The month of the first day of the next month.
-        - The day of the first day of the next month (always 1).
+    - The year of the first day of the next month.
+    - The month of the first day of the next month.
+    - The day of the first day of the next month (always 1).
 
     Raises:
     ValueError: If the input month (m) is not in the range 1 to 12.
+
     """
     if m not in range(1, 13):
         raise ValueError(f"Invalid month: {m}")

@@ -1,3 +1,11 @@
+#!/usr/bin/env python
+
+# SPDX-License-Identifier: GPL-3.0-or-later
+# FileType: SOURCE
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+"""Tests for `geogravl3.datamodels.gridobjects` package."""
+
 import pytest
 import datetime as dt
 

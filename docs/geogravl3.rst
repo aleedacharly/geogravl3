@@ -1,5 +1,5 @@
-os\_l3\_publication package
-===========================
+geogravl3 package
+=================
 
 Subpackages
 -----------
@@ -16,8 +16,8 @@ Subpackages
 Submodules
 ----------
 
-os\_l3\_publication.cli module
-------------------------------
+geogravl3.cli module
+--------------------
 
 .. automodule:: geogravl3.cli
    :members:
@@ -25,8 +25,8 @@ os\_l3\_publication.cli module
    :show-inheritance:
    :undoc-members:
 
-os\_l3\_publication.pipeline module
------------------------------------
+geogravl3.pipeline module
+-------------------------
 
 .. automodule:: geogravl3.pipeline
    :members:
@@ -34,8 +34,8 @@ os\_l3\_publication.pipeline module
    :show-inheritance:
    :undoc-members:
 
-os\_l3\_publication.version module
-----------------------------------
+geogravl3.version module
+------------------------
 
 .. automodule:: geogravl3.version
    :members:
