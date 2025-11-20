@@ -110,25 +110,35 @@ def run_pipeline(*, config_dict: dict):
                                                          logger=logger)
     # set up a dictionary to store the results
     results = [ResultObjects('shc', 'input_data', input_shc)]
-
-    # Reduce mean field
-    times = datetime_to_date_float(np.array([s.date for s in results[0].value]))
-    ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
-    logger.info("Removal of mean field")
-    if len(results[0].value) == 1:
-        logger.info("Only one time step in input data, remove mean skipped.")
-        results = [ResultObjects('shc', 'reduced_mean', results[0].value)]
+    # ============================================
+    # If reading L2B output, skip all preprocessing
+    # ============================================
+    if config_dict["optional_settings"].get("read_l2b_output", False):
+        logger.info("read_l2b_output=True -> skipping mean removal, filtering, low-degree correction, "
+                    "GIA correction, degree-1 insertion, and s2 alias removal.")
     else:
-        if len(ref_period) == 2:
-            mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=results[0].value,
-                                             start_idx=ref_period[0], end_idx=ref_period[1])
-        elif len(ref_period) == 1:
-            mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=results[0].value,
-                                             start_idx=ref_period[0], end_idx=ref_period[0])
-        else:
-            mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=results[0].value)
+        # ===============================
+        # Preprocessing begins
+        # ===============================
 
-        results = [ResultObjects('shc', 'reduced_mean', mean_field_dict['sh_demeaned'])]
+        # Reduce mean field
+        times = datetime_to_date_float(np.array([s.date for s in results[0].value]))
+        ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
+        logger.info("Removal of mean field")
+        if len(results[0].value) == 1:
+            logger.info("Only one time step in input data, remove mean skipped.")
+            results = [ResultObjects('shc', 'reduced_mean', results[0].value)]
+        else:
+            if len(ref_period) == 2:
+                mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=results[0].value,
+                                                 start_idx=ref_period[0], end_idx=ref_period[1])
+            elif len(ref_period) == 1:
+                mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=results[0].value,
+                                                 start_idx=ref_period[0], end_idx=ref_period[0])
+            else:
+                mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=results[0].value)
+
+            results = [ResultObjects('shc', 'reduced_mean', mean_field_dict['sh_demeaned'])]
 
     # filtering with all filters provided in the config file
     logger.info(f"Filtering with all filters provided in the config file: "
