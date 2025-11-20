@@ -31,8 +31,8 @@ def read_input_folder(logger: Logger, file_list: Union[list[str], str], max_degr
     ----------
     logger (Logger): logger object to log the error messages
     file_list (Union[list of str, str])
-        List of filenames or a string representing the folder name. If a folder is provided,
-        all files in the folder will be read.
+    List of filenames or a string representing the folder name. If a folder is provided,
+    all files in the folder will be read.
     max_degree: maximum degree and order to be read
 
     Returns
@@ -143,7 +143,7 @@ def read_gfc(logger: Logger, file_name: str, max_degree: int = None) -> SHObject
     logger: Logger, Logger object to log the error messages
     file_name: str, name of gfc file
     max_degree: int, optional Maximum degree for the spherical harmonic coefficients (default is 96).
-        If None read from file
+    If None read from file
 
     Returns
     -------

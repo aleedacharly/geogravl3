@@ -7,20 +7,20 @@
 =================
 geogravl3
 =================
------------------
+------------------------------------------------------
 Python Package for Processing Earth Gravity Field Data
------------------
+------------------------------------------------------
 
 This package processes Earth gravity field data—provided as spherical harmonic coefficients—into gridded,
 domain-specific datasets. It also includes uncertainty estimation and the generation of regional mean time series.
 
 Documentation
-=====
+=============
 The documentation with details on the installation, usage, and configuration can be found at
 https://grace_l3.git-pages.gfz-potsdam.de/geogravl3/doc/.
 
 Description
-=====
+===========
 
 **geogravL3** provides the processing pipeline from Level-2 data (spherical harmonic coefficients) to domain-specific
 gridded Level-3 data and the computation of regional mean time series.
@@ -37,13 +37,13 @@ gridded Level-3 data and the computation of regional mean time series.
 - **CSV files** (`*.csv`) per domain containing mean regional time series
 
 Processing Details
-----
+------------------
 
 Details of the processing steps, or their omission, are govern by the configuration file. Details on the configuration
 file is provided at https://grace_l3.git-pages.gfz-potsdam.de/geogravl3/doc/config.html.
 
 Domain-Independent Processing Steps
-^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 - Removal of the mean field
 - Filtering of spherical harmonic coefficients:
   - **DDK**
@@ -55,16 +55,16 @@ Domain-Independent Processing Steps
 - Subtraction of the **161-day aliased signal**
 
 Domain-Specific Processing Steps
-^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Land — Terrestrial Water Storage (TWS)
-"""""
+""""""""""""""""""""""""""""""""""""""
 - Spherical harmonic synthesis
 - Masking of the ocean
 - Uncertainty estimation based on open-ocean noise
 
 Ocean — Ocean Bottom Pressure (OBP)
-"""""
+"""""""""""""""""""""""""""""""""""
 
 - Spherical harmonic synthesis (land and ocean domains only)
 - Separation of the ocean signal into:
@@ -73,14 +73,14 @@ Ocean — Ocean Bottom Pressure (OBP)
 - Uncertainty estimation based on residual time-series signals
 
 Ice Sheets — Greenland and Antarctica
-"""""
+"""""""""""""""""""""""""""""""""""""
 
 - Gridded data estimated using the **sensitivity-kernel approach**
 - Uncertainty estimation based on residual time-series signals
 
 
 Status
-=====
+======
 .. image:: https://git.gfz-potsdam.de/grace_l3/geogravl3/badges/main/pipeline.svg
         :target: https://git.gfz-potsdam.de/grace_l3/geogravl3/pipelines
         :alt: Pipelines
@@ -103,7 +103,7 @@ See also the latest coverage_ report and the pytest_ HTML report.
 
 
 License and Citation
-=====
+====================
 
 **geogravL3** is distributed under the GNU General Public License v3.0 or later (GPL-3.0-or-later).
 
@@ -112,13 +112,13 @@ tbd
 
 
 History / Changelog
-=====
+===================
 
 You can find the protocol of recent changes in the **geogravL3** package
 `here <https://git.gfz-potsdam.de/grace_l3/geogravl3/-/blob/main/HISTORY.rst>`__.
 
 Credits
-=====
+=======
 This software package was developed under ESA contract **4000145266/24/NL/SC – NGGM and MAGIC End-to-End Mission
 Performance Evaluation Study**.
 

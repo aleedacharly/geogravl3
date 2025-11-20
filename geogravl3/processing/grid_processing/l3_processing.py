@@ -39,7 +39,7 @@ def prepare_land_ocean_masks(logger: Logger,
     -------
     land_ocean_mask: np.ndarray(bool), containing the land-ocean mask
     no_ice_mask: np.ndarray(bool), containing the land-ocean mask,
-        excluding the ice covered regions Greenland and Antarctica
+    excluding the ice covered regions Greenland and Antarctica
 
     """
     land_ocean_mask = read_mask(logger=logger, file_name=file_land_ocean_mask)
@@ -215,7 +215,7 @@ def obp_processing(logger: Logger,
     input_ewh_grid: Grid3DObject, filtered global ewh grid in the unit meter, [t x n x m]
     file_land_ocean_mask: str, path to file of land-mask [n x m] 1 for the land grid points, 0 everywhere else
     love_numbers: dict, Dictionary of Love number series, where 'k', 'h', and 'l' corresponds to the
-        relevant series of Love numbers up to degree l_max.
+    relevant series of Love numbers up to degree l_max.
     list_earthquakes: List[str] list of filenames for earthquake definitions
     num_iterations_sle: int, number of iterations done for solving the sea level equation
     n_max_sle: int, maximum degree and order used in solving the sea level equation
@@ -435,20 +435,15 @@ def reformat_shc(shc: list[SHObject]) -> np.ndarray:
     Reformate/vectorizes sh coefficients for matrix multiplication order wise.
 
     Example:
-    c = np.array([[1,0,0],
-              [2,3,0],
-              [4,5,6]])
+    c = np.array([[1,0,0], [2,3,0], [4,5,6]])
 
-    s = np.array([[0,0,0],
-              [0,7,0],
-              [0,8,9]])
+    s = np.array([[0,0,0], [0,7,0], [0,8,9]])
 
     coefficients_vector = [1 2 4 3 7 5 8 6 9]
 
     Parameters
     ----------
     shc (list[SHObjects]): the list of all SHObjects in which the cnm and snm are stored to be reformated
-                            t length of the list (number of timesteps), n_max max degree of cnm and snm
 
     Returns
     -------

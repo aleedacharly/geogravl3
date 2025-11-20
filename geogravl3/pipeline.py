@@ -43,7 +43,7 @@ class ResultObjects:
     type (str): either shc or grid
     name (str): describing latest processing step
     value: Value of latest processing step, either List[SHObject], Grid3DObject,
-            or Dict[str, Union[Grid3DObject (for TWS and OBP), Grid3DIceObject (for ice)]]
+    or Dict[str, Union[Grid3DObject (for TWS and OBP), Grid3DIceObject (for ice)]]
     filter_name (str): name of the applied filter for this processing line. None before filtering
     domain (str): domain name after the domain specific processing
 
@@ -64,6 +64,7 @@ class ResultObjects:
         filter_name: Name of the applied filter, None before filtering
         domain: Name of the domain, None before domain specific stuff
         value: Result to be stored, either list
+
         """
         self.type = type
         self.name = name

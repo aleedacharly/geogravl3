@@ -611,12 +611,19 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
         Validation Steps:
             1. If the value is a list:
+
                 - Each item must be a string.
-                - If any item is not `"all"` or an allowed domain (`"land"`, `"ocean"`, `"ice"`, `"greenland"`,
-                `"antarctica"`), a `ValueError` is raised.
-                - If `"all"` is present with other values, the list is replaced with `["all"]`.
-            2. If the value is empty, defaults to `["all"]`.
-            3. If the value is a string (not a list), a `ValueError` is raised.
+                - Allowed domains: "all", "land", "ocean", "ice", "greenland", "antarctica".
+                - If "all" is present with other values, the list is replaced with ["all"].
+
+            2. If the value is empty:
+
+                - Defaults to ["all"].
+
+            3. If the value is a string (not a list):
+
+                - A ValueError is raised.
+
         """
         allowed = {"land", "ocean", "ice", "greenland", "antarctica"}
         if isinstance(value, list):

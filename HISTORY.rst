@@ -8,7 +8,7 @@
 History
 =======
 1.1.0 (upcoming)
------------
+-----------------
 * Publication of first release
 
 1.0.1 (upcoming)
