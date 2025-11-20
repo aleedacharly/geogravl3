@@ -9,14 +9,10 @@
 
 import json
 from pathlib import Path
-import sys
+from geogravl3.downloads.hashing import md5_file
 
 script_dir = Path(__file__).resolve().parent
 pkg_root = script_dir.parent  # geogravl3/
-sys.path.insert(0, str(pkg_root))  # add geogravl3/ to PYTHONPATH so that we can import stuff
-
-from hashing import md5_file
-
 path_manifest_default = pkg_root / 'downloads' / 'resources_manifest.json'
 path_resources = pkg_root / 'resources'
 
@@ -33,7 +29,7 @@ def build_manifest(path_out: Path | str = path_manifest_default):
 
     manifest = {
         "_warning": "DO NOT EDIT MANUALLY, BUT RUN THE SCRIPT BELOW AFTER REPLACING RESOURCE FILES",
-        "_generated_by": "python geogravl3/downloads/generate_resources_manifest.py",
+        "_generated_by": " python -m geogravl3.downloads.generate_resources_manifest",
         "base_url": "https://git.gfz-potsdam.de/grace_l3/geogravl3/-/raw/main/geogravl3/resources/",
         "files": files,
     }
