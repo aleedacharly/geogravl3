@@ -95,8 +95,16 @@ packages = ["geogravl3"]
 
 [tool.hatch.build.targets.sdist]
 exclude = [
-    "docs*",
-    "tests*",
+    ".coveragerc",
+    ".editorconfig",
+    ".gitattributes",
+    ".gitlab-ci.yml",
+    ".gitlab/**",
+    "docs/**",
+    "tests/**",
+    "geogravl3/resources/**",
+    "__pycache__/**",
+    "*.py[co]",
 ]
 
 [tool.pydocstyle]
