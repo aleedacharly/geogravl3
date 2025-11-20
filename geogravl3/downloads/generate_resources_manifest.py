@@ -21,7 +21,7 @@ path_manifest_default = pkg_root / 'downloads' / 'resources_manifest.json'
 path_resources = pkg_root / 'resources'
 
 
-def build_manifest(path_out: Path = path_manifest_default):
+def build_manifest(path_out: Path | str = path_manifest_default):
     """Generate the resources_manifest.json file containing the file checksums for the resource files."""
     files = {}
 
