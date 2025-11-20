@@ -19,12 +19,12 @@ description = "Grace Level 3 Python package."
 authors = [
   {name = "Eva Boergens", email = "boergens@gfz.de"}
 ]
-license = {text = "GPL-3.0-or-later"}
+license = "GPL-3.0-or-later"
+license-files = ["LICEN[CS]E*", "AUTHORS.rst"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering",
-    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
     "Natural Language :: English",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
@@ -94,7 +94,6 @@ geogravL3 = "geogravl3.cli:main"
 [tool.setuptools]
 zip-safe = false
 include-package-data = true
-license-files = ["LICENSE"]
 
 [tool.setuptools.packages.find]
 exclude = [
