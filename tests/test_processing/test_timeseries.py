@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+"""Tests for `timeseries` module in `geogravL3` package."""
 
 from __future__ import annotations
 

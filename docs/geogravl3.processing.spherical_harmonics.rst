@@ -1,11 +1,11 @@
-os\_l3\_publication.processing.spherical\_harmonics package
-===========================================================
+geogravl3.processing.spherical\_harmonics package
+=================================================
 
 Submodules
 ----------
 
-os\_l3\_publication.processing.spherical\_harmonics.legendre module
--------------------------------------------------------------------
+geogravl3.processing.spherical\_harmonics.legendre module
+---------------------------------------------------------
 
 .. automodule:: geogravl3.processing.spherical_harmonics.legendre
    :members:
@@ -13,8 +13,8 @@ os\_l3\_publication.processing.spherical\_harmonics.legendre module
    :show-inheritance:
    :undoc-members:
 
-os\_l3\_publication.processing.spherical\_harmonics.sh\_analysis module
------------------------------------------------------------------------
+geogravl3.processing.spherical\_harmonics.sh\_analysis module
+-------------------------------------------------------------
 
 .. automodule:: geogravl3.processing.spherical_harmonics.sh_analysis
    :members:
@@ -22,8 +22,8 @@ os\_l3\_publication.processing.spherical\_harmonics.sh\_analysis module
    :show-inheritance:
    :undoc-members:
 
-os\_l3\_publication.processing.spherical\_harmonics.sh\_synthesis module
-------------------------------------------------------------------------
+geogravl3.processing.spherical\_harmonics.sh\_synthesis module
+--------------------------------------------------------------
 
 .. automodule:: geogravl3.processing.spherical_harmonics.sh_synthesis
    :members:

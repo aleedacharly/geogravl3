@@ -1,11 +1,11 @@
-os\_l3\_publication.io package
-==============================
+geogravl3.io package
+====================
 
 Submodules
 ----------
 
-os\_l3\_publication.io.readers module
--------------------------------------
+geogravl3.io.readers module
+---------------------------
 
 .. automodule:: geogravl3.io.readers
    :members:
@@ -13,8 +13,8 @@ os\_l3\_publication.io.readers module
    :show-inheritance:
    :undoc-members:
 
-os\_l3\_publication.io.writers module
--------------------------------------
+geogravl3.io.writers module
+---------------------------
 
 .. automodule:: geogravl3.io.writers
    :members:
