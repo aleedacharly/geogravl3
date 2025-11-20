@@ -18,7 +18,7 @@ authors = [
 license = "GPL-3.0-or-later"
 license-files = ["LICEN[CS]E*", "AUTHORS.rst"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering",
     "Natural Language :: English",
