@@ -125,6 +125,7 @@ def run_pipeline(*, config_dict: dict):
         times = datetime_to_date_float(np.array([s.date for s in results[0].value]))
         ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
         logger.info("Removal of mean field")
+
         if len(results[0].value) == 1:
             logger.info("Only one time step in input data, remove mean skipped.")
             results = [ResultObjects('shc', 'reduced_mean', results[0].value)]
@@ -140,104 +141,104 @@ def run_pipeline(*, config_dict: dict):
 
             results = [ResultObjects('shc', 'reduced_mean', mean_field_dict['sh_demeaned'])]
 
-    # filtering with all filters provided in the config file
-    logger.info(f"Filtering with all filters provided in the config file: "
-                f"{config_dict["optional_settings"]["filter"]}")
-    flag_nofilt = any(
-        domain in ice
-        for domain in config_dict["optional_settings"]["domain"]
-        for ice in ["ice", "greenland", "antarctica"]
-    )
+        # filtering with all filters provided in the config file
+        logger.info(f"Filtering with all filters provided in the config file: "
+                    f"{config_dict["optional_settings"]["filter"]}")
+        flag_nofilt = any(
+            domain in ice
+            for domain in config_dict["optional_settings"]["domain"]
+            for ice in ["ice", "greenland", "antarctica"]
+        )
 
-    filters = config_dict["optional_settings"]["filter"]
-    if filters is not None:
-        l3_results = []
-        l3_results.extend([ResultObjects('shc', 'filtered',
-                                         run_filter(filter_name=f,
-                                                    input_shc=results[0].value,
-                                                    lmax=None,
-                                                    dict_date_to_filename=dict_date_to_filename,
-                                                    logger=logger),
-                                         filter_name=f)
-                           for f in filters])
+        filters = config_dict["optional_settings"]["filter"]
+        if filters is not None:
+            l3_results = []
+            l3_results.extend([ResultObjects('shc', 'filtered',
+                                             run_filter(filter_name=f,
+                                                        input_shc=results[0].value,
+                                                        lmax=None,
+                                                        dict_date_to_filename=dict_date_to_filename,
+                                                        logger=logger),
+                                             filter_name=f)
+                               for f in filters])
 
-        if flag_nofilt:
-            l3_results.append(ResultObjects('shc', 'filtered',
-                                            results[0].value,
-                                            filter_name='nofilt'))
-        results = l3_results
-    elif flag_nofilt:
-        results = [ResultObjects('shc', 'filtered',
-                                 results[0].value,
-                                 filter_name='nofilt')]
+            if flag_nofilt:
+                l3_results.append(ResultObjects('shc', 'filtered',
+                                                results[0].value,
+                                                filter_name='nofilt'))
+            results = l3_results
+        elif flag_nofilt:
+            results = [ResultObjects('shc', 'filtered',
+                                     results[0].value,
+                                     filter_name='nofilt')]
 
-    # replacement of c20
-    if config_dict["optional_settings"]['lowdegree_coefficients'] is not None:
-        logger.info("Replace low degree harmonics")
+        # replacement of c20
+        if config_dict["optional_settings"]['lowdegree_coefficients'] is not None:
+            logger.info("Replace low degree harmonics")
 
-        l3_results = []
-        for r in results:
-            output_shc = replace_low_degrees(logger=logger,
-                                             shc=r.value,
-                                             filename_replacements=config_dict["optional_settings"][
-                                                 "lowdegree_coefficients"])
-            l3_results.append(ResultObjects('shc', 'lowdegree_replaced',
-                                            output_shc, filter_name=r.filter_name))
-        results = l3_results
+            l3_results = []
+            for r in results:
+                output_shc = replace_low_degrees(logger=logger,
+                                                 shc=r.value,
+                                                 filename_replacements=config_dict["optional_settings"][
+                                                     "lowdegree_coefficients"])
+                l3_results.append(ResultObjects('shc', 'lowdegree_replaced',
+                                                output_shc, filter_name=r.filter_name))
+            results = l3_results
 
-    # subtract GIA model
-    if config_dict["optional_settings"]["gia_model"] is not None:
-        logger.info("Subtracting GIA model")
+        # subtract GIA model
+        if config_dict["optional_settings"]["gia_model"] is not None:
+            logger.info("Subtracting GIA model")
 
-        l3_results = []
-        for r in results:
-            output_shc = reduce_gia_model(logger=logger,
-                                          filename_gia_model=config_dict["optional_settings"]["gia_model"],
-                                          shc=r.value)
-            l3_results.append(ResultObjects('shc', 'gia_reduced',
-                                            output_shc, filter_name=r.filter_name))
-        results = l3_results
+            l3_results = []
+            for r in results:
+                output_shc = reduce_gia_model(logger=logger,
+                                              filename_gia_model=config_dict["optional_settings"]["gia_model"],
+                                              shc=r.value)
+                l3_results.append(ResultObjects('shc', 'gia_reduced',
+                                                output_shc, filter_name=r.filter_name))
+            results = l3_results
 
-    # insert coefficients of geocentre motion
-    if config_dict["optional_settings"]['insert_geocenter_motion']:
-        logger.info("Insert geocentre motion to degree 1 coefficients.")
-        load_love_numbers = read_load_love_numbers(logger=logger,
-                                                   file_name=config_dict["optional_settings"]["love_numbers"])
-        lo_mask = prepare_land_ocean_masks(logger=logger,
-                                           file_land_ocean_mask=config_dict['optional_settings']['land_ocean_mask'])
+        # insert coefficients of geocentre motion
+        if config_dict["optional_settings"]['insert_geocenter_motion']:
+            logger.info("Insert geocentre motion to degree 1 coefficients.")
+            load_love_numbers = read_load_love_numbers(logger=logger,
+                                                       file_name=config_dict["optional_settings"]["love_numbers"])
+            lo_mask = prepare_land_ocean_masks(logger=logger,
+                                               file_land_ocean_mask=config_dict['optional_settings']['land_ocean_mask'])
 
-        l3_results = []
-        for r in results:
-            output_shc, cs1 = estimate_degree1_sh(logger=logger,
-                                                  sh_objects=r.value,
-                                                  lomask=lo_mask,
-                                                  lmax=45,
-                                                  love_numbers=load_love_numbers)
-            l3_results.append(ResultObjects('shc', 'deg_1_replaces',
-                                            output_shc, filter_name=r.filter_name))
-        results = l3_results
+            l3_results = []
+            for r in results:
+                output_shc, cs1 = estimate_degree1_sh(logger=logger,
+                                                      sh_objects=r.value,
+                                                      lomask=lo_mask,
+                                                      lmax=45,
+                                                      love_numbers=load_love_numbers)
+                l3_results.append(ResultObjects('shc', 'deg_1_replaces',
+                                                output_shc, filter_name=r.filter_name))
+            results = l3_results
 
-    # subtract aliasing signal 161d period
-    if config_dict["optional_settings"]["remove_s2_aliased_signal"]:
-        logger.info("Remove s2 aliased signal (161-day period)")
+        # subtract aliasing signal 161d period
+        if config_dict["optional_settings"]["remove_s2_aliased_signal"]:
+            logger.info("Remove s2 aliased signal (161-day period)")
 
-        l3_results = []
-        for r in results:
+            l3_results = []
+            for r in results:
 
-            if len(ref_period) == 2:
-                output_shc = remove_s2_aliased_signal(logger=logger,
-                                                      shc=r.value,
-                                                      start_idx=ref_period[0],
-                                                      end_idx=ref_period[0])
-            elif len(ref_period) == 1:
-                logger.warning("WARNING: s2 aliased signal cannot be estimated from a single reference month! "
-                               "Estimated from the whole time series")
-                output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
-            else:
-                output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
-            l3_results.append(ResultObjects('shc', 's2_removed',
-                                            output_shc, filter_name=r.filter_name))
-        results = l3_results
+                if len(ref_period) == 2:
+                    output_shc = remove_s2_aliased_signal(logger=logger,
+                                                          shc=r.value,
+                                                          start_idx=ref_period[0],
+                                                          end_idx=ref_period[0])
+                elif len(ref_period) == 1:
+                    logger.warning("WARNING: s2 aliased signal cannot be estimated from a single reference month! "
+                                   "Estimated from the whole time series")
+                    output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
+                else:
+                    output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
+                l3_results.append(ResultObjects('shc', 's2_removed',
+                                                output_shc, filter_name=r.filter_name))
+            results = l3_results
 
     # SH synthesis
     if any(domain in land_ocean
