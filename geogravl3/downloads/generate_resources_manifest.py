@@ -28,7 +28,7 @@ def build_manifest(path_out: Path | str = path_manifest_default):
             files[rel] = f"md5:{checksum}"
 
     manifest = {
-        "_warning": "DO NOT EDIT MANUALLY, BUT RUN THE SCRIPT BELOW AFTER REPLACING RESOURCE FILES",
+        "_warning": "DO NOT EDIT MANUALLY, BUT RUN THE SCRIPT BELOW AFTER CHANGING RESOURCE FILES",
         "_generated_by": " python -m geogravl3.downloads.generate_resources_manifest",
         "base_url": "https://git.gfz-potsdam.de/grace_l3/geogravl3/-/raw/main/geogravl3/resources/",
         "files": files,
