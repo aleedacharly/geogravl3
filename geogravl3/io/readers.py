@@ -844,10 +844,7 @@ def parse_sinex_header_section(name, lines):
 
 
 def read_spherical_harmonic_coefficients_from_netcdf(logger, filename: str):
-    """
-    Read compact spherical harmonic coefficients from NetCDF and reconstruct cnm/snm.
-    """
-
+    """Read compact spherical harmonic coefficients from NetCDF and reconstruct cnm/snm."""
     with Dataset(filename, "r") as nc:
         degree = nc["degree"][:]
         order = nc["order"][:]
