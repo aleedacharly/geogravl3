@@ -8,6 +8,7 @@ import urllib.request
 from logging import Logger
 from pathlib import Path
 import json
+import logging
 
 from .hashing import md5_file
 from ..utils.utils import get_resource_dir
@@ -28,12 +29,15 @@ def download_resources(resources_dir: Path | str = None,
     Returns:
         Path: Path to the directory containing the resources.
     """
+    if not logger:
+        logger = logging.getLogger()
+        logging.basicConfig(level=logging.INFO)
+
     resources_dir = Path(resources_dir) if resources_dir else get_resource_dir()
 
     # If we are in a local checkout → never download
     if (resources_dir / ".." / ".." / ".git").resolve().exists():
-        if logger:
-            logger.info("Using local repository resources; no download of resource files needed.")
+        logger.info("Using local repository resources; no download of resource files needed.")
         return resources_dir
 
     # Load manifest stored in the package
@@ -45,8 +49,7 @@ def download_resources(resources_dir: Path | str = None,
 
     resources_dir.mkdir(parents=True, exist_ok=True)
 
-    if logger:
-        logger.info("Downloading geogravL3 resource files.")
+    logger.info("Downloading geogravL3 resource files.")
 
     downloaded_count = 0
 
@@ -62,8 +65,7 @@ def download_resources(resources_dir: Path | str = None,
 
         if needs_download:
             url = base_url + relpath
-            if logger:
-                logger.debug(f"Downloading {relpath} from {url}")
+            logger.debug(f"Downloading {relpath} from {url}")
 
             success = False
 
@@ -82,20 +84,14 @@ def download_resources(resources_dir: Path | str = None,
                     break
 
             if not out_path.exists():
-                if logger:
-                    logger.warning(
-                        f"File {relpath} does not exist after 3 download attempts."
-                    )
+                logger.warning(f"File {relpath} does not exist after 3 download attempts.")
                 raise FileNotFoundError(
                     f"Download of {relpath} failed after 3 attempts. "
                     f"Please download manually from {url} to {resources_dir}."
                 )
 
             if not success:
-                if logger:
-                    logger.warning(
-                        f"Checksum mismatch for {relpath} after 3 download attempts."
-                    )
+                logger.warning(f"Checksum mismatch for {relpath} after 3 download attempts.")
                 raise ValueError(
                     f"Downloaded file {relpath} is corrupted after 3 attempts. "
                     f"Please download manually from {url} to {resources_dir}. "
@@ -103,13 +99,11 @@ def download_resources(resources_dir: Path | str = None,
                 )
 
         else:
-            if logger:
-                logger.debug(f"{relpath} already present and valid.")
+            logger.debug(f"{relpath} already present and valid.")
 
-    if logger:
-        if downloaded_count == 0:
-            logger.info("All files were already present and valid.")
-        else:
-            logger.info(f"Downloaded {downloaded_count} file(s).")
+    if downloaded_count == 0:
+        logger.info("All files were already present and valid.")
+    else:
+        logger.info(f"Downloaded {downloaded_count} file(s).")
 
     return resources_dir
