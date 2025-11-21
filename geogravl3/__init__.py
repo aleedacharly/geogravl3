@@ -9,8 +9,10 @@ __email__ = "boergens@gfz.de"
 
 from .version import __version__
 from .pipeline import run_pipeline
+from .downloads.downloads import download_resources
 
 __all__ = [
     "__version__",
-    "run_pipeline"
+    "run_pipeline",
+    "download_resources"
 ]

@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from logging import getLogger, INFO
 from glob import glob
 
-from geogravl3.downloads.downloads import download_resources
+from geogravl3 import download_resources
 
 
 class TestDownloads:
