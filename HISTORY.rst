@@ -10,6 +10,8 @@ History
 =======
 1.1.0 (upcoming)
 ----------------
+* Revised package build procedure.
+* Implemented automatic download of resource files on the user's local machine.
 * Publication of first release
 
 1.0.1 (2025-11-20)
@@ -22,7 +24,6 @@ History
 * Add VDK filter
 * Improve documentation
 * Move test files to git LSF
-* Revised package build procedure.
 
 1.0.0 (2025-10-22)
 ------------------
