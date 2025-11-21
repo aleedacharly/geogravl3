@@ -33,6 +33,7 @@ from geogravl3.config import Config
 from geogravl3.processing.l4_processing.l4_timeseries import (
     precompute_region_masks, compute_regional_timeseries,
     compute_regional_timeseries_std, compute_regional_ice_timeseries, compute_regional_ice_timeseries_std)
+from geogravl3.downloads.downloads import download_resources
 
 
 class ResultObjects:
@@ -104,6 +105,9 @@ def run_pipeline(*, config_dict: dict):
         if logger is not None:
             logger.error(message)
         raise Exception(message) from e
+
+    # download resource files if not already downloaded or running within a local repository
+    download_resources(logger=logger)
 
     # read input files into a list of SH coefficient Objects
     logger.info("Reading input data")
