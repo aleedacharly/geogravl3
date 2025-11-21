@@ -7,7 +7,6 @@
 import logging
 import os
 import sys
-from typing import Dict
 from pathlib import Path
 
 import numpy as np
