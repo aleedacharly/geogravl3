@@ -129,7 +129,7 @@ contributors—covering both software development and the heritage code that was
 this project—is available `here <https://git.gfz-potsdam.de/grace_l3/geogravl3/-/blob/main/AUTHORS.rst>`__.
 
 
-The FERN.Lab (fernlab@gfz-potsdam.de) contributed to the development, documentation, continuous integration,
+The FERN.Lab (fernlab@gfz.de) contributed to the development, documentation, continuous integration,
 and testing of the package.
 This package was created using Cookiecutter_ and the `fernlab/cookiecutter-py-package`_ project template.
 

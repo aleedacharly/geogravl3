@@ -15,7 +15,7 @@ dependencies:
   # test requirements
   - pytest
   - pytest-cov
-  - urlchecker
+  - lychee
   # lint requirements
   - flake8
   - pycodestyle
