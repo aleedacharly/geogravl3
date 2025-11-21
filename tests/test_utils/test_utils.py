@@ -98,8 +98,7 @@ class TestUtils:
 
     def test_logger_has_correct_level(self):
         """Test that the logger has the correct level set."""
-        self.configuration["optional_settings"]["logging_level"] = "DEBUG"
-        logger = create_logger(self.output_data_path, self.loglevel)
+        logger = create_logger(self.output_data_path, "DEBUG")
         assert logger.level == logging.DEBUG
 
     def test_logger_handlers(self):
