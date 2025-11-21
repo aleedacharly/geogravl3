@@ -33,7 +33,7 @@ from geogravl3.config import Config
 from geogravl3.processing.l4_processing.l4_timeseries import (
     precompute_region_masks, compute_regional_timeseries,
     compute_regional_timeseries_std, compute_regional_ice_timeseries, compute_regional_ice_timeseries_std)
-from geogravl3 import download_resources
+from geogravl3.downloads.downloads import download_resources
 
 
 class ResultObjects:
