@@ -114,7 +114,7 @@ def get_resource_dir() -> Path:
 
     If running inside a source checkout (detected via `.git`), use the
     repository's resource directory. Otherwise, use the cache directory
-    ($HOME/.cache/geogravl3).
+    ($HOME/.cache/geogravl3/resources).
     """
     # geogravl3/utils/__file__
     package_root = Path(__file__).resolve().parents[2]
@@ -124,4 +124,4 @@ def get_resource_dir() -> Path:
         return package_root / "geogravl3" / "resources"
 
     # Running from an installed package
-    return Path.home() / ".cache" / "geogravl3"
+    return Path.home() / ".cache" / "geogravl3" / "resources"
