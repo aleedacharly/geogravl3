@@ -9,11 +9,11 @@
 History
 =======
 1.1.0 (upcoming)
------------------
+----------------
 * Publication of first release
 
 1.0.1 (2025-11-20)
--------------------
+------------------
 * Add removal of s2 aliased signal (161d signal)
 * Replacement of low degree harmonics (c20 and c30)
 * Splitting of utils.py in several subfiles
@@ -22,9 +22,10 @@ History
 * Add VDK filter
 * Improve documentation
 * Move test files to git LSF
+* Revised package build procedure.
 
 1.0.0 (2025-10-22)
--------------------
+------------------
 * Add ocean pipeline
 * Add solving for the sea level equation
 * Revised the entire package structure and also reflected the new structure in the tests.
