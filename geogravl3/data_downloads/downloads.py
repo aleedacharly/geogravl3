@@ -11,7 +11,7 @@ import json
 import logging
 
 from .hashing import md5_file
-from ..utils.utils import get_resource_dir
+from ..utils.utils import get_resource_dir, create_test_logger
 
 
 def download_resources(resources_dir: Path | str = None,
@@ -30,8 +30,8 @@ def download_resources(resources_dir: Path | str = None,
         Path: Path to the directory containing the resources.
     """
     if not logger:
-        logger = logging.getLogger()
-        logging.basicConfig(level=logging.INFO)
+        logger = create_test_logger()
+        logger.setLevel(logging.INFO)
 
     resources_dir = Path(resources_dir) if resources_dir else get_resource_dir()
 
