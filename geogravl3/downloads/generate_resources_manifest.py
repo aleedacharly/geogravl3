@@ -18,7 +18,12 @@ path_resources = pkg_root / 'resources'
 
 
 def build_manifest(path_out: Path | str = path_manifest_default):
-    """Generate the resources_manifest.json file containing the file checksums for the resource files."""
+    """
+    Generate the resources_manifest.json file containing the file checksums for the resource files.
+
+    Args:
+        path_out (Path | str): output file path
+    """
     files = {}
 
     for file_path in sorted(path_resources.rglob("*")):

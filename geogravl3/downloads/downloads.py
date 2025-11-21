@@ -17,11 +17,14 @@ cache_dir = Path.home() / ".cache" / "geogravl3"
 def download_resources(dir_output: Path | str = cache_dir,
                        logger: Logger | None = None
                        ) -> Path:
-    """
-    Download resource files from remote geogravl3 repository for running geogravl3.
+    """Download resource files required for running geogravl3.
 
-    :param dir_output:  directory where to store the downloaded files
-    :param logger:      logger to use
+    Args:
+        dir_output (Path | str): directory where to store the downloaded files
+        logger (Logger | None): logger to use for status messages
+
+    Returns:
+        Path: Path to the local cache directory containing the resources.
     """
     dir_output = Path(dir_output)
 
