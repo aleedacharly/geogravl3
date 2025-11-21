@@ -15,6 +15,7 @@ import os
 from geogravl3 import __version__
 from geogravl3.config import load_configuration, path_testdata
 from geogravl3.pipeline import run_pipeline
+from geogravl3.data_downloads.downloads import download_resources
 
 default_config_file = os.path.join(path_testdata, "default_config.json")
 
@@ -56,6 +57,9 @@ def get_config_and_run_pipeline(path_config: str):
     """
     # check the current directory
     print(f"Current Directory: {os.getcwd()}")
+
+    # download resource files if not already downloaded or running within a local repository
+    download_resources()
 
     config = load_configuration(path_config)
 
