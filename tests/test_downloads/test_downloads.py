@@ -20,11 +20,11 @@ class TestDownloads:
     def test_download_resources(self):
         with (TemporaryDirectory() as td):
             # download files
-            download_resources(td, getLogger('test_downloads'))
+            download_resources(td)
             assert glob(os.path.join(td, "**/*"))
 
             # cover the case of already downloaded files
-            download_resources(td, getLogger('test_downloads'))
+            download_resources(td)
 
     def test_download_skipped_in_repo(self, caplog):
         logger = getLogger('test_downloads')
