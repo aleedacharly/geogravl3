@@ -61,7 +61,8 @@ test_urls:
   stage: test
   script:
     - source activate ci_env
-    - mamba remove selenium -n ci_env
+    - mamba remove -y selenium selenium-manager || true
+    - pip install "urlchecker==0.0.35"
     - make urlcheck
   when: always
 
