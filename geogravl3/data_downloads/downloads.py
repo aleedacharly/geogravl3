@@ -49,8 +49,6 @@ def download_resources(resources_dir: Path | str = None,
 
     resources_dir.mkdir(parents=True, exist_ok=True)
 
-    logger.info("Downloading geogravL3 resource files.")
-
     downloaded_count = 0
 
     for relpath, checksum in files.items():
@@ -64,6 +62,9 @@ def download_resources(resources_dir: Path | str = None,
         )
 
         if needs_download:
+            if not downloaded_count:
+                logger.info("Downloading geogravL3 resource files.")
+
             url = base_url + relpath
             logger.debug(f"Downloading {relpath} from {url}")
 
@@ -101,9 +102,7 @@ def download_resources(resources_dir: Path | str = None,
         else:
             logger.debug(f"{relpath} already present and valid.")
 
-    if downloaded_count == 0:
-        logger.info("All files were already present and valid.")
-    else:
+    if downloaded_count:
         logger.info(f"Downloaded {downloaded_count} file(s).")
 
     return resources_dir
