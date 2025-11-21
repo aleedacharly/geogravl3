@@ -31,19 +31,18 @@ def get_constant(name: str):
         raise AttributeError(f"Constant '{name}' not found.")
 
 
-def create_logger(config_dict: Dict) -> logging.Logger:
+def create_logger(logging_dir: str, logging_level: str = 'INFO') -> logging.Logger:
     """
     Create and configure a logger based on the provided configuration.
 
     Parameters:
-        config_dict (dict): Dictionary containing pipeline configurations.
+        logging_dir (str): Directory where to create the log file.
+        logging_level (str): logging level to use
 
     Returns:
         logging.Logger: Configured logger instance.
     """
-    logging_dir = config_dict["default_settings"]["output_folder"]
-    logging_level = logging.getLevelName(config_dict["optional_settings"]["logging_level"])
-
+    logging_level = logging.getLevelName(logging_level)
     log_formatter = logging.Formatter("[%(levelname)-5.5s]  %(message)s")
     logger = logging.getLogger(__name__)
     logger.handlers.clear()  # Avoid duplicate logs if this is called multiple times

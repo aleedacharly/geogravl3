@@ -45,6 +45,7 @@ class TestUtils:
 
         cls.configuration['default_settings']['output_folder'] = path_temp_results
         cls.output_data_path = cls.configuration['default_settings']['output_folder']
+        cls.loglevel = cls.configuration['optional_settings']['logging_level']
         cls.logger = create_test_logger()
 
         try:
@@ -90,7 +91,7 @@ class TestUtils:
 
     def test_returns_logger_instance(self):
         """Test that the create_logger function returns a logger instance."""
-        logger = create_logger(self.configuration)
+        logger = create_logger(self.output_data_path, self.loglevel)
         assert isinstance(logger, logging.Logger)
         test_logger = create_test_logger()
         assert isinstance(test_logger, logging.Logger)
@@ -98,12 +99,12 @@ class TestUtils:
     def test_logger_has_correct_level(self):
         """Test that the logger has the correct level set."""
         self.configuration["optional_settings"]["logging_level"] = "DEBUG"
-        logger = create_logger(self.configuration)
+        logger = create_logger(self.output_data_path, self.loglevel)
         assert logger.level == logging.DEBUG
 
     def test_logger_handlers(self):
         """Test that the logger has 2 handlers: file and console."""
-        logger = create_logger(self.configuration)
+        logger = create_logger(self.output_data_path, self.loglevel)
         # should have 2 handlers: file + console
         handler_types = {type(h) for h in logger.handlers}
         assert logging.FileHandler in handler_types
@@ -111,14 +112,14 @@ class TestUtils:
 
     def test_duplicate_call_does_not_duplicate_handlers(self):
         """Test that calling create_logger twice does not duplicate handlers."""
-        logger1 = create_logger(self.configuration)  # noqa: F841
-        logger2 = create_logger(self.configuration)  # call twice
+        logger1 = create_logger(self.output_data_path, self.loglevel)  # noqa: F841
+        logger2 = create_logger(self.output_data_path, self.loglevel)  # call twice
         # should still have only 2 handlers, not duplicated
         assert len(logger2.handlers) == 2
 
     def test_logger_writes_to_file(self):
         """Test that the logger writes to the correct file."""
-        logger = create_logger(self.configuration)
+        logger = create_logger(self.output_data_path, self.loglevel)
         test_message = "Hello test log!"
         logger.info(test_message)
 
