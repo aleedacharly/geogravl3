@@ -61,7 +61,8 @@ test_urls:
   stage: test
   script:
     - source activate ci_env
-    - mamba install lychee
+    - export MAMBA_NO_LOW_SPEED_LIMIT=1
+    - mamba install lychee -c conda-forge
     - make urlcheck
   when: always
 
