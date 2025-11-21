@@ -92,7 +92,7 @@ geogravL3 = "geogravl3.cli:main"
 path = "geogravl3/version.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["geogravl3"]
+packages = ["geogravl3", "geogravl3.downloads"]
 
 [tool.hatch.build.targets.sdist]
 exclude = [

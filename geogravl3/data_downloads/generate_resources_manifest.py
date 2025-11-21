@@ -9,7 +9,7 @@
 
 import json
 from pathlib import Path
-from geogravl3.downloads.hashing import md5_file
+from geogravl3.data_downloads.hashing import md5_file
 
 script_dir = Path(__file__).resolve().parent
 pkg_root = script_dir.parent  # geogravl3/

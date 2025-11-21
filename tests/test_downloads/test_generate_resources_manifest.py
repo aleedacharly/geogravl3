@@ -10,7 +10,7 @@ import os
 from tempfile import TemporaryDirectory
 import json
 
-from geogravl3.downloads.generate_resources_manifest import build_manifest
+from geogravl3.data_downloads.generate_resources_manifest import build_manifest
 
 
 class TestBuildManifest:
