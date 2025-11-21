@@ -35,7 +35,7 @@ def download_resources(dir_output: Path | str = cache_dir,
     dir_output.mkdir(parents=True, exist_ok=True)
 
     if logger:
-        logger.info(f"Downloading geogravL3 resource files.")
+        logger.info("Downloading geogravL3 resource files.")
 
     downloaded_count = 0
 

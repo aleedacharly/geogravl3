@@ -13,6 +13,7 @@ from glob import glob
 
 from geogravl3.downloads.downloads import download_resources
 
+
 class TestDownloads:
     """Tests for utils.downloads module."""
 
