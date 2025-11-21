@@ -12,6 +12,10 @@ History
 ----------------
 * Publication of first release
 
+1.0.2 (2025-11-21)
+------------------
+* switch from urlchecker to lychee
+
 1.0.1 (2025-11-20)
 ------------------
 * Add removal of s2 aliased signal (161d signal)
