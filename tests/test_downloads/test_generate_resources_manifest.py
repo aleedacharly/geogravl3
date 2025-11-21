@@ -9,8 +9,10 @@
 import os
 from tempfile import TemporaryDirectory
 import json
+from pathlib import Path
 
 from geogravl3.data_downloads.generate_resources_manifest import build_manifest
+from .. import repo_path
 
 
 class TestBuildManifest:
@@ -27,3 +29,18 @@ class TestBuildManifest:
 
             assert isinstance(manifest, dict)
             assert manifest
+
+    def test_resources_manifest_up_to_date(self):
+        repo_manifest_path = Path(repo_path[0]) / "data_downloads" / "resources_manifest.json"
+
+        with TemporaryDirectory() as td:
+            temp_manifest_path = Path(td) / "resources_manifest_temp.json"
+            build_manifest(path_out=temp_manifest_path)
+            repo_manifest = json.loads(repo_manifest_path.read_text())
+            temp_manifest = json.loads(temp_manifest_path.read_text())
+
+        # Compare the freshly generated manifest with the one in the repo
+        assert repo_manifest == temp_manifest, (
+            "resources_manifest.json in the repository is out of date. "
+            "Run 'make resources_manifest' to update it."
+        )
