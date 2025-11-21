@@ -22,7 +22,7 @@ test_geogravl3:
 
     - source activate ci_env
     # run tests
-    # - make pytest
+    - make pytest
 
     # create the docs
     - make docs
@@ -61,8 +61,8 @@ test_urls:
   stage: test
   script:
     - source activate ci_env
-    - export MAMBA_NO_LOW_SPEED_LIMIT=1
-    - mamba install lychee -c conda-forge
+    - export MAMBA_NO_LOW_SPEED_LIMIT=1   # TODO can be removed after re-building the runner
+    - mamba install lychee -c conda-forge  # TODO can be removed after re-building the runner
     - make urlcheck
   when: always
 
