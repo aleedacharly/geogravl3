@@ -10,23 +10,31 @@ from pathlib import Path
 import json
 
 from .hashing import md5_file
+from ..utils.utils import get_resource_dir
 
-cache_dir = Path.home() / ".cache" / "geogravl3"
 
-
-def download_resources(dir_output: Path | str = cache_dir,
+def download_resources(resources_dir: Path | str = None,
                        logger: Logger | None = None
                        ) -> Path:
     """Download resource files required for running geogravl3.
 
+    NOTE: No download is done if we are running in local repository, then the local data is used
+          (except if a custom resources_dir is provided).
+
     Args:
-        dir_output (Path | str): directory where to store the downloaded files
+        resources_dir (Path | str): custom directory where to store the downloaded resource files
         logger (Logger | None): logger to use for status messages
 
     Returns:
-        Path: Path to the local cache directory containing the resources.
+        Path: Path to the directory containing the resources.
     """
-    dir_output = Path(dir_output)
+    resources_dir = Path(resources_dir) if resources_dir else get_resource_dir()
+
+    # If we are in a local checkout → never download
+    if (resources_dir / ".." / ".." / ".git").resolve().exists():
+        if logger:
+            logger.info("Using local repository resources; no download of resource files needed.")
+        return resources_dir
 
     # Load manifest stored in the package
     manifest_path = Path(__file__).with_name("resources_manifest.json")
@@ -35,7 +43,7 @@ def download_resources(dir_output: Path | str = cache_dir,
     base_url = manifest["base_url"]
     files = manifest["files"]
 
-    dir_output.mkdir(parents=True, exist_ok=True)
+    resources_dir.mkdir(parents=True, exist_ok=True)
 
     if logger:
         logger.info("Downloading geogravL3 resource files.")
@@ -44,7 +52,7 @@ def download_resources(dir_output: Path | str = cache_dir,
 
     for relpath, checksum in files.items():
         algo, expected_md5 = checksum.split(":")
-        out_path = dir_output / relpath
+        out_path = resources_dir / relpath
         out_path.parent.mkdir(parents=True, exist_ok=True)
 
         needs_download = (
@@ -80,7 +88,7 @@ def download_resources(dir_output: Path | str = cache_dir,
                     )
                 raise FileNotFoundError(
                     f"Download of {relpath} failed after 3 attempts. "
-                    f"Please download manually from {url} to {dir_output}."
+                    f"Please download manually from {url} to {resources_dir}."
                 )
 
             if not success:
@@ -90,7 +98,7 @@ def download_resources(dir_output: Path | str = cache_dir,
                     )
                 raise ValueError(
                     f"Downloaded file {relpath} is corrupted after 3 attempts. "
-                    f"Please download manually from {url} to {dir_output}. "
+                    f"Please download manually from {url} to {resources_dir}. "
                     f"Otherwise, geogravL3 will fail at runtime."
                 )
 
@@ -104,4 +112,4 @@ def download_resources(dir_output: Path | str = cache_dir,
         else:
             logger.info(f"Downloaded {downloaded_count} file(s).")
 
-    return dir_output
+    return resources_dir

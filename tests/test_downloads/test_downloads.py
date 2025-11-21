@@ -8,7 +8,7 @@
 
 import os
 from tempfile import TemporaryDirectory
-from logging import getLogger
+from logging import getLogger, INFO
 from glob import glob
 
 from geogravl3.downloads.downloads import download_resources
@@ -25,3 +25,14 @@ class TestDownloads:
 
             # cover the case of already downloaded files
             download_resources(td, getLogger('test_downloads'))
+
+    def test_download_skipped_in_repo(self, caplog):
+        logger = getLogger('test_downloads')
+        caplog.set_level(INFO, logger='test_downloads')
+
+        download_resources(logger=logger)
+
+        assert any(
+            "Using local repository resources;" in msg
+            for msg in [record.message for record in caplog.records]
+        )

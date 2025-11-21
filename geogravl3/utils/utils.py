@@ -8,6 +8,7 @@ import logging
 import os
 import sys
 from typing import Dict
+from pathlib import Path
 
 import numpy as np
 
@@ -106,3 +107,21 @@ def ellipsoid_radius(lat: float) -> float:
     r = np.sqrt(a ** 2 + b ** 2)
 
     return r
+
+
+def get_resource_dir() -> Path:
+    """Return the directory where resources should be loaded from.
+
+    If running inside a source checkout (detected via `.git`), use the
+    repository's resource directory. Otherwise, use the cache directory
+    ($HOME/.cache/geogravl3).
+    """
+    # geogravl3/utils/__file__
+    package_root = Path(__file__).resolve().parents[2]
+
+    if (package_root / ".git").exists() and (package_root / "geogravl3" / "resources").exists():
+        # Running from a repo clone
+        return package_root / "geogravl3" / "resources"
+
+    # Running from an installed package
+    return Path.home() / ".cache" / "geogravl3"
