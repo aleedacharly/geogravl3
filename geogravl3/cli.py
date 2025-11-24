@@ -8,7 +8,7 @@
 """Console script for geogravL3."""
 
 
-from argparse import ArgumentParser, Namespace
+from argparse import ArgumentParser, Namespace, ArgumentDefaultsHelpFormatter
 import sys
 import os
 
@@ -41,6 +41,8 @@ def get_argparser():
     # ---- run_pipeline CLI command ----
     parser_run = subparsers.add_parser(
         'run_pipeline',
+        formatter_class=ArgumentDefaultsHelpFormatter,
+        description='Run the geogravL3 processing pipeline.',
         help='Run the geogravL3 processing pipeline.'
     )
     parser_run.add_argument(
@@ -53,6 +55,8 @@ def get_argparser():
     # ---- download_resources CLI command ----
     parser_dl = subparsers.add_parser(
         'download_resources',
+        formatter_class=ArgumentDefaultsHelpFormatter,
+        description='Download required resource files.',
         help='Download required resource files.'
     )
     parser_dl.add_argument(
