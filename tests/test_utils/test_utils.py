@@ -127,6 +127,20 @@ class TestUtils:
         f = open(logfile)
         assert test_message in f.read()
 
+    def test_logger_writes_to_file_multiple_calls(self):
+        """Test that the logger writes to the correct file."""
+        logger = create_logger(self.output_data_path, self.loglevel)
+        test_logger = create_test_logger()
+        test_logger.info('Message for test logger')
+
+        test_message = "Hello test log!"
+        logger.info(test_message)
+
+        logfile = os.path.join(self.output_data_path, "geogravl3_logfile.log")
+        assert os.path.exists(logfile), "Logfile should be created"
+        f = open(logfile)
+        assert test_message in f.read()
+
     # Tests for ellipsoid radius:
 
     def test_returns_float(self):

@@ -70,7 +70,7 @@ def create_test_logger() -> logging.Logger:
     logging_level = logging.getLevelName("DEBUG")
 
     log_formatter = logging.Formatter("[%(levelname)-5.5s]  %(message)s")
-    logger = logging.getLogger(__name__)
+    logger = logging.getLogger('test_logger')
     logger.handlers.clear()  # Avoid duplicate logs if this is called multiple times
 
     console_handler = logging.StreamHandler(sys.stdout)
