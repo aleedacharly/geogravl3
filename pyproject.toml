@@ -29,7 +29,9 @@ classifiers = [
     "Programming Language :: Python :: 3.13"
 ]
 keywords = [
-    "remote sensing"
+    "remote sensing",
+    "GRACE",
+    "gravity"
 ]
 dependencies = [
     "netCDF4",
