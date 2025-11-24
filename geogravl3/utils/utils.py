@@ -114,6 +114,11 @@ def get_resource_dir() -> Path:
     repository's resource directory. Otherwise, use the cache directory
     ($HOME/.cache/geogravl3/resources).
     """
+    # check the environment variable
+    GEOGRAVL3_DATA = os.environ.get('GEOGRAVL3_DATA')
+    if GEOGRAVL3_DATA:
+        return Path(GEOGRAVL3_DATA)
+
     # geogravl3/utils/__file__
     package_root = Path(__file__).resolve().parents[2]
 

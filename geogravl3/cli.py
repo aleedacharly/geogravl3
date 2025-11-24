@@ -16,6 +16,7 @@ from geogravl3 import __version__
 from geogravl3.config import load_configuration, path_testdata
 from geogravl3.pipeline import run_pipeline
 from geogravl3.data_downloads.downloads import download_resources
+from geogravl3.utils.utils import get_resource_dir
 
 default_config_file = os.path.join(path_testdata, "default_config.json")
 
@@ -54,6 +55,13 @@ def get_argparser():
         'download_resources',
         help='Download required resource files.'
     )
+    parser_dl.add_argument(
+        '-d', '--resources_dir',
+        type=str,
+        default=get_resource_dir().as_posix(),
+        nargs='?',
+        help='Custom directory where to store the downloaded resource files.'
+    )
     parser_dl.set_defaults(func=run_download_resources)
 
     return parser
@@ -88,9 +96,9 @@ def get_config_and_run_pipeline(args: Namespace):
         run_pipeline(config_dict=config)
 
 
-def run_download_resources(_: Namespace = None):
+def run_download_resources(args: Namespace = None):
     """Entry point for the 'download_resources' CLI command."""
-    download_resources()
+    download_resources(args.resources_dir)
     print("Resource download completed.")
 
 

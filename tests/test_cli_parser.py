@@ -67,6 +67,14 @@ class Test_CLIParser(TestCase):
         # Should not raise, just run the downloader
         self.main(parsed_args)
 
+    def test_download_resources_invalid_path(self):
+        with pytest.raises(TypeError, match='expected str instance'):
+            parsed_args = self.parser.parse_args([
+                'download_resources',
+                None
+            ])
+            self.main(parsed_args)
+
 
 if __name__ == '__main__':
     pytest.main()

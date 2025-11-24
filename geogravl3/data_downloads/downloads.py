@@ -9,6 +9,7 @@ from logging import Logger
 from pathlib import Path
 import json
 import logging
+import os
 
 from .hashing import md5_file
 from ..utils.utils import get_resource_dir, create_test_logger
@@ -23,8 +24,10 @@ def download_resources(resources_dir: Path | str = None,
           (except if a custom resources_dir is provided).
 
     Args:
-        resources_dir (Path | str): custom directory where to store the downloaded resource files
-        logger (Logger | None): logger to use for status messages
+        resources_dir (Path | str):
+            custom directory where to store the downloaded resource files (default: $HOME/.cache/geogravl3/resources)
+        logger (Logger | None):
+            logger to use for status messages
 
     Returns:
         Path: Path to the directory containing the resources.
@@ -33,7 +36,12 @@ def download_resources(resources_dir: Path | str = None,
         logger = create_test_logger()
         logger.setLevel(logging.INFO)
 
-    resources_dir = Path(resources_dir) if resources_dir else get_resource_dir()
+    if resources_dir and Path(resources_dir) != get_resource_dir():
+        logger.info(f"Setting $GEOGRAVL3_DATA to the custom directory: {resources_dir}.")
+        os.environ['$GEOGRAVL3_DATA'] = str(resources_dir)
+        resources_dir = Path(resources_dir)
+    else:
+        resources_dir = get_resource_dir()
 
     # If we are in a local checkout → never download
     if (resources_dir / ".." / ".." / ".git").resolve().exists():
