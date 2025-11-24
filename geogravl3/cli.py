@@ -27,26 +27,46 @@ def get_argparser():
         description='geogravL3 command line argument parser',
         epilog="use '>>> geogravL3 -h' for detailed documentation and usage hints."
     )
-    parser.add_argument('config_file', type=str,
-                        help='Path to the configuration file (JSON or XML format).')
+
     parser.add_argument('--version', action='version', version=__version__)
-    parser.set_defaults(func=get_config_and_run_pipeline)
+
+    # --- subparsers ---
+    subparsers = parser.add_subparsers(
+        title="commands",
+        dest="command",
+        required=True
+    )
+
+    # ---- run_pipeline CLI command ----
+    parser_run = subparsers.add_parser(
+        'run_pipeline',
+        help='Run the geogravL3 processing pipeline.'
+    )
+    parser_run.add_argument(
+        'path_config',
+        type=str,
+        help='Path to the configuration file (JSON or XML format).'
+    )
+    parser_run.set_defaults(func=get_config_and_run_pipeline)
+
+    # ---- download_resources CLI command ----
+    parser_dl = subparsers.add_parser(
+        'download_resources',
+        help='Download required resource files.'
+    )
+    parser_dl.set_defaults(func=run_download_resources)
 
     return parser
 
 
-def get_config_and_run_pipeline(path_config: str):
+def get_config_and_run_pipeline(args: Namespace):
     """
-    Start the pipeline.
+    Entry point for the 'run_pipeline' CLI command.
 
     Parameters
     ----------
-    path_config : str
-        Path to the configuration file (JSON or XML format).
-
-    Returns
-    -------
-    int : Successful or not the execution.
+    args : Namespace
+        argparse.Namespace instance of already parsed arguments
 
     Raises
     ------
@@ -61,11 +81,17 @@ def get_config_and_run_pipeline(path_config: str):
     # download resource files if not already downloaded or running within a local repository
     download_resources()
 
-    config = load_configuration(path_config)
+    config = load_configuration(args.path_config)
 
     # run the pipeline (only if not running in CI test mode)
     if os.environ.get('IS_CI_TEST', 'False') != 'True':
         run_pipeline(config_dict=config)
+
+
+def run_download_resources(_: Namespace = None):
+    """Entry point for the 'download_resources' CLI command."""
+    download_resources()
+    print("Resource download completed.")
 
 
 def main(parsed_args: Namespace = None) -> int:
@@ -89,7 +115,7 @@ def main(parsed_args: Namespace = None) -> int:
     if not parsed_args:
         parsed_args: Namespace = get_argparser().parse_args()
 
-    parsed_args.func(parsed_args.config_file)
+    parsed_args.func(parsed_args)
 
     print("geogravL3 succeeded.")
     return 0
