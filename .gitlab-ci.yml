@@ -61,6 +61,8 @@ test_urls:
   stage: test
   script:
     - source activate ci_env
+    - export MAMBA_NO_LOW_SPEED_LIMIT=1   # TODO can be removed after re-building the runner
+    - mamba install lychee -c conda-forge  # TODO can be removed after re-building the runner
     - make urlcheck
   when: always
 

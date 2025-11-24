@@ -10,9 +10,13 @@ History
 =======
 1.1.0 (upcoming)
 ----------------
+* Publication of first release
+
+1.0.2 (2025-11-24)
+------------------
+* switch from urlchecker to lychee
 * Revised package build procedure.
 * Implemented automatic download of resource files on the user's local machine.
-* Publication of first release
 
 1.0.1 (2025-11-20)
 ------------------

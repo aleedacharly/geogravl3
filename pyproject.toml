@@ -64,7 +64,7 @@ test = [
     "pytest>=3",
     "pytest-cov",
     "pytest-reporter-html1",
-    "urlchecker",
+    "lychee",
 ]
 
 lint = [
