@@ -33,6 +33,7 @@ from geogravl3.config import Config
 from geogravl3.processing.l4_processing.l4_timeseries import (
     precompute_region_masks, compute_regional_timeseries,
     compute_regional_timeseries_std, compute_regional_ice_timeseries, compute_regional_ice_timeseries_std)
+from geogravl3.data_downloads.downloads import download_resources
 
 
 class ResultObjects:
@@ -92,17 +93,19 @@ def run_pipeline(*, config_dict: dict):
         or initializing the logging pipeline, an exception is raised that includes
         details of the underlying issue.
     """
-    logger = None
+    # get a logger
+    logger = create_logger(config_dict["default_settings"]["output_folder"],
+                           config_dict["optional_settings"]["logging_level"])
+
+    # download resource files if not already downloaded or running within a local repository
+    download_resources(logger=logger)
+
     try:
         config_dict = Config(**config_dict).model_dump(by_alias=True)
-
-        logger = create_logger(config_dict)
-
         logger.info(f"Starting geogravL3 with the following configuration: {config_dict}")
     except Exception as e:
         message = f"Failed to start geogravL3 pipeline => {e}"
-        if logger is not None:
-            logger.error(message)
+        logger.error(message)
         raise Exception(message) from e
 
     # read input files into a list of SH coefficient Objects
