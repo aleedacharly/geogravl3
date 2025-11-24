@@ -63,7 +63,7 @@ def download_resources(resources_dir: Path | str = None,
 
         if needs_download:
             if not downloaded_count:
-                logger.info("Downloading geogravL3 resource files.")
+                logger.info(f"Downloading geogravL3 resource files to {resources_dir}.")
 
             url = base_url + relpath
             logger.debug(f"Downloading {relpath} from {url}")
