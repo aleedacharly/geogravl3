@@ -2,4 +2,4 @@
 # FileType: SOURCE
 # SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
 # SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Unit test package for geogravl3.downloads."""
+"""Unit test package for geogravl3.data_downloads."""

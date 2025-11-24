@@ -4,7 +4,7 @@
 # FileType: SOURCE
 # SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
 # SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for downloads.generate_resources_manifest module  in `geogravL3` package."""
+"""Tests for data_downloads.generate_resources_manifest module  in `geogravL3` package."""
 
 import os
 from tempfile import TemporaryDirectory
@@ -16,7 +16,7 @@ from .. import repo_path
 
 
 class TestBuildManifest:
-    """Tests for downloads.generate_resources_manifest module."""
+    """Tests for data_downloads.generate_resources_manifest module."""
 
     def test_build_manifest(self):
         with TemporaryDirectory() as td:

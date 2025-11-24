@@ -4,7 +4,7 @@
 # FileType: SOURCE
 # SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
 # SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for utils.downloads module  in `geogravL3` package."""
+"""Tests for data_downloads.downloads module  in `geogravL3` package."""
 
 import os
 from tempfile import TemporaryDirectory
@@ -15,7 +15,7 @@ from geogravl3 import download_resources
 
 
 class TestDownloads:
-    """Tests for utils.downloads module."""
+    """Tests for data_downloads.downloads module."""
 
     def test_download_resources(self):
         with (TemporaryDirectory() as td):

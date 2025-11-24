@@ -122,4 +122,4 @@ gitlab_CI_docker:  ## Build a docker image for CI use within gitlab
 	cd ./tests/CI_docker/; bash ./build_geogravl3_testsuite_image.sh
 
 resources_manifest: ## Create/update the resources_manifest.json containing the checksums of the resource files
-	python -m geogravl3.downloads.generate_resources_manifest
+	python -m geogravl3.data_downloads.generate_resources_manifest
