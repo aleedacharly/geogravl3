@@ -17,8 +17,9 @@ from ..io.readers import read_mask, read_grid_definition, read_gfc, read_lowdegr
     read_input_folder
 from .json_config import load_json_configuration  # import here to avoid circular import
 from .xml_config import load_xml_configuration  # import here to avoid circular import
+from ..utils.utils import get_resource_dir
 
-path_resources = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "resources"))
+path_resources = get_resource_dir()
 path_testdata = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "tests", "data"))
 
 
