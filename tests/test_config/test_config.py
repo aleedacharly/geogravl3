@@ -42,8 +42,8 @@ class TestConfig(unittest.TestCase):
         cls.config_file_minimum = os.path.join(cls.test_folder, "minimum_config.json")
         cls.configuration_minimum = load_json_configuration(path=cls.config_file_minimum)
 
-        cls.configuration['default_settings']['output_folder'] = path_temp_results
-        cls.output_data_path = cls.configuration['default_settings']['output_folder']
+        cls.configuration['mandatory_settings']['output_folder'] = path_temp_results
+        cls.output_data_path = cls.configuration['mandatory_settings']['output_folder']
 
         try:
             if os.path.exists(cls.output_data_path):
@@ -70,8 +70,8 @@ class TestConfig(unittest.TestCase):
         " Test if the validation of the input folder is correct"
         config = deepcopy(self.configuration)
         input_folder = os.path.join(path_testdata, "io_testdata/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered")
-        assert config['default_settings']["input_folder"] == input_folder
-        config['default_settings']["input_folder"] = os.path.join(path_testdata, "processing_testdata")
+        assert config['mandatory_settings']["input_folder"] == input_folder
+        config['mandatory_settings']["input_folder"] = os.path.join(path_testdata, "processing_testdata")
         with pytest.raises(ValueError):
             Config(**config)
 
@@ -600,7 +600,7 @@ class TestConfig(unittest.TestCase):
             Config(**config)
 
         # Test default setting
-        assert config_minimum['optional_settings']['domain'] == "all"
+        assert config_minimum['optional_settings']['domain'] == ["all"]
 
     def test_land_ocean_mask(self):
         """
@@ -782,7 +782,7 @@ class TestConfig(unittest.TestCase):
         assert instance.optional_settings.remove_s2_aliased_signal
 
         # Test default setting
-        assert config_minimum['optional_settings']['remove_s2_aliased_signal'] is True
+        assert config_minimum['optional_settings']['remove_s2_aliased_signal'] is False
 
         # Test invalid value
         config['optional_settings']['remove_s2_aliased_signal'] = ["HI"]
@@ -811,7 +811,7 @@ class TestConfig(unittest.TestCase):
         assert instance.optional_settings.insert_geocenter_motion
 
         # Test default setting
-        assert config_minimum['optional_settings']['remove_s2_aliased_signal'] is True
+        assert config_minimum['optional_settings']['remove_s2_aliased_signal'] is False
 
         # Test invalid value
         config['optional_settings']['insert_geocenter_motion'] = ["HI"]

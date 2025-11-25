@@ -23,7 +23,7 @@ path_resources = get_resource_dir()
 path_testdata = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "tests", "data"))
 
 
-class DefaultSettings(BaseModel, extra="forbid"):
+class MandatorySettings(BaseModel, extra="forbid"):
     """Template for necessary settings in config file."""
 
     input_folder: str = Field(title="Location of the input folder.", description="The Folder of the SH coefficients.")
@@ -128,11 +128,11 @@ class OptionalSettings(BaseModel, extra="forbid"):
     insert_geocenter_motion: bool = Field(title="Flag for estimation and insertion of geocentre motion",
                                           description="Degree 1 coefficients. If 'True' signal is "
                                                       "estimated and inserted",
-                                          default=True)
+                                          default=False)
 
     remove_s2_aliased_signal: bool = Field(title="Flag for s2 aliased signal removal",
                                            description="If 'True' signal is estimated and removed",
-                                           default=True)
+                                           default=False)
 
     grid: str = Field(title="Grid definition.",
                       description="Must contain parameters: xsize, ysize, xfirst, yfirst, xinc "
@@ -162,7 +162,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         description="Can be either all, or any selection of: land, ocean, ice, greenland, antarctica. 'ice' equals to "
                     "greenland and antarctica together. In the case all, the land processing is applied globally "
                     "without any ocean and ice masking. If setting is omitted, set to default 'all'",
-        default="all",
+        default=["all"],
     )
 
     sensitivity_kernel_greenland: Optional[str] = Field(
@@ -667,6 +667,11 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
         """
         field_name = info.field_name
+
+        # Allow None to pass through.
+        if value is None:
+            return None
+
         # Ensure the value is a string.
         if not isinstance(value, str):
             raise ValueError(f"{field_name} must be a string representing the file path.")
@@ -1004,7 +1009,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
 class Config(BaseModel):
     """Template for the configuration file."""
 
-    default_settings: DefaultSettings = Field(title="Default settings.", description="")
+    mandatory_settings: MandatorySettings = Field(title="Mandatory settings.", description="")
     optional_settings: OptionalSettings = Field(title="Optional settings.", description="")
 
     @model_validator(mode="after")
@@ -1129,7 +1134,7 @@ class Config(BaseModel):
         if v.optional_settings.lowdegree_coefficients is not None:
             low_degree_file = v.optional_settings.lowdegree_coefficients
             dates, c20, c21, s21, c30 = read_lowdegree_coefficients(low_degree_file)
-            inputfolder = v.default_settings.input_folder
+            inputfolder = v.mandatory_settings.input_folder
             from ..utils.utils import create_test_logger
             test_logger = create_test_logger()
             shc_input, _ = read_input_folder(logger=test_logger, file_list=inputfolder)
@@ -1162,7 +1167,7 @@ class Config(BaseModel):
         """
         if v.optional_settings.filter is not None:
             if any([re.compile(r"^VDK[1-8]$").fullmatch(item) for item in v.optional_settings.filter]):
-                snx_files = [file for file in os.listdir(v.default_settings.input_folder)
+                snx_files = [file for file in os.listdir(v.mandatory_settings.input_folder)
                              if file.endswith(".snx")]
                 if not snx_files:
                     raise ValueError("VDK Filter has been set but no SINEX file is provided in the input folder")

@@ -50,39 +50,43 @@ class Test_Pipeline:
         print(f"Tearing down {method.__name__}")
 
     def test_run_pipeline(self):
-        """Test the entire pipeline."""
+        """Test the entire pipeline with the default configuration."""
         config = load_json_configuration(path=os.path.join(path_testdata, 'default_config.json'))
-        with TemporaryDirectory() as td:
-            config['default_settings']['output_folder'] = td
 
-            config['optional_settings']['domain'] = ['land', 'ocean']
+        with TemporaryDirectory() as td:
+            config['mandatory_settings']['output_folder'] = td
+
             run_pipeline(config_dict=config)
             folder = Path(td)
             expected_files = {'geogravl3_logfile.log',
                               "tws.nc", "tws_timeseries.csv",
-                              "obp.nc", 'barslv_timeseries.csv', 'resobp_timeseries.csv'}
-            actual_files = {f.name for f in folder.iterdir() if f.is_file()}
-            assert expected_files <= actual_files
-
-            config['optional_settings']['domain'] = ['antarctica']
-            config['optional_settings']['filter'] = None
-            run_pipeline(config_dict=config)
-            folder = Path(td)
-            expected_files = {'geogravl3_logfile.log',
-                              "im_antarctica.nc", "antarctica_timeseries.csv"}
-            actual_files = {f.name for f in folder.iterdir() if f.is_file()}
-            assert expected_files <= actual_files
-
-            config["optional_settings"]["time_mean"] = '2002/04'
-            config['optional_settings']['domain'] = ['greenland']
-            config['optional_settings']['filter'] = None
-            run_pipeline(config_dict=config)
-            folder = Path(td)
-            expected_files = {'geogravl3_logfile.log',
+                              "obp.nc", 'barslv_timeseries.csv', 'resobp_timeseries.csv',
                               "im_greenland.nc", "greenland_timeseries.csv"}
             actual_files = {f.name for f in folder.iterdir() if f.is_file()}
             assert expected_files <= actual_files
 
+    def test_run_pipeline_ice(self):
+        """Test the pipeline for ice processing."""
+        config = load_json_configuration(path=os.path.join(path_testdata, 'default_config.json'))
+        with TemporaryDirectory() as td:
+            config['mandatory_settings']['output_folder'] = td
+            config['optional_settings']['domain'] = ['antarctica', 'greenland']
+            config["optional_settings"]["time_mean"] = None
+            config['optional_settings']['filter'] = None
+            run_pipeline(config_dict=config)
+            folder = Path(td)
+            expected_files = {'geogravl3_logfile.log',
+                              "im_antarctica.nc", "antarctica_timeseries.csv",
+                              "im_greenland.nc", "greenland_timeseries.csv"}
+            actual_files = {f.name for f in folder.iterdir() if f.is_file()}
+            assert expected_files <= actual_files
+
+    def test_run_pipeline_all(self):
+        """Test the pipeline for domain all."""
+        config = load_json_configuration(path=os.path.join(path_testdata, 'default_config.json'))
+        with TemporaryDirectory() as td:
+            config['mandatory_settings']['output_folder'] = td
+            config["optional_settings"]["time_mean"] = '2002/04'
             config['optional_settings']['domain'] = ['all']
             config['optional_settings']['filter'] = ['Gauss300']
             run_pipeline(config_dict=config)
@@ -92,7 +96,19 @@ class Test_Pipeline:
             actual_files = {f.name for f in folder.iterdir() if f.is_file()}
             assert expected_files <= actual_files
 
-    def test_run_pipeline_with_precomputed_masks(self, tmp_path):
+    def test_run_pipeline_minimum_config(self):
+        """Test the pipeline with minium configuration."""
+        config_minimum = load_json_configuration(path=os.path.join(path_testdata,
+                                                                   'config_testdata', 'minimum_config.json'))
+        with TemporaryDirectory() as td:
+            config_minimum['mandatory_settings']['output_folder'] = td
+            run_pipeline(config_dict=config_minimum)
+            folder = Path(td)
+            expected_files = {'geogravl3_logfile.log', "tws_global.nc"}
+            actual_files = {f.name for f in folder.iterdir() if f.is_file()}
+            assert expected_files <= actual_files
+
+    def test_run_pipeline_with_precomputed_masks(self):
         """Test pipeline using precomputed region masks."""
         from shapely.geometry import Polygon
         from geogravl3.processing.l4_processing.l4_timeseries import (precompute_region_masks,

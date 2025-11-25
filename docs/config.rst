@@ -33,7 +33,7 @@ The package expects a configuration file in ``json`` or ``xml`` format. A valid 
 .. code-block:: json
 
     {
-        "default_settings": {
+        "mandatory_settings": {
             "input_folder":  "resources/data/GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered",
             "output_folder": "output"
         },
