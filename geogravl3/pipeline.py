@@ -94,7 +94,7 @@ def run_pipeline(*, config_dict: dict):
         details of the underlying issue.
     """
     # get a logger
-    logger = create_logger(config_dict["default_settings"]["output_folder"],
+    logger = create_logger(config_dict["mandatory_settings"]["output_folder"],
                            config_dict["optional_settings"]["logging_level"])
 
     # download resource files if not already downloaded or running within a local repository
@@ -110,7 +110,7 @@ def run_pipeline(*, config_dict: dict):
 
     # read input files into a list of SH coefficient Objects
     logger.info("Reading input data")
-    input_shc, dict_date_to_filename = read_input_folder(file_list=config_dict["default_settings"]["input_folder"],
+    input_shc, dict_date_to_filename = read_input_folder(file_list=config_dict["mandatory_settings"]["input_folder"],
                                                          max_degree=config_dict["optional_settings"]["max_degree"],
                                                          logger=logger)
     # set up a dictionary to store the results
@@ -119,11 +119,11 @@ def run_pipeline(*, config_dict: dict):
     # Reduce mean field
     times = datetime_to_date_float(np.array([s.date for s in results[0].value]))
     ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
-    logger.info("Removal of mean field")
     if len(results[0].value) == 1:
         logger.info("Only one time step in input data, remove mean skipped.")
         results = [ResultObjects('shc', 'reduced_mean', results[0].value)]
     else:
+        logger.info(f"Removal of mean field of reference period {ref_period}: ")
         if len(ref_period) == 2:
             mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=results[0].value,
                                              start_idx=ref_period[0], end_idx=ref_period[1])
@@ -136,8 +136,7 @@ def run_pipeline(*, config_dict: dict):
         results = [ResultObjects('shc', 'reduced_mean', mean_field_dict['sh_demeaned'])]
 
     # filtering with all filters provided in the config file
-    logger.info(f"Filtering with all filters provided in the config file: "
-                f"{config_dict["optional_settings"]["filter"]}")
+
     flag_nofilt = any(
         domain in ice
         for domain in config_dict["optional_settings"]["domain"]
@@ -146,6 +145,8 @@ def run_pipeline(*, config_dict: dict):
 
     filters = config_dict["optional_settings"]["filter"]
     if filters is not None:
+        logger.info(f"Filtering with all filters provided in the config file: "
+                    f"{config_dict["optional_settings"]["filter"]}")
         l3_results = []
         l3_results.extend([ResultObjects('shc', 'filtered',
                                          run_filter(filter_name=f,
@@ -162,9 +163,12 @@ def run_pipeline(*, config_dict: dict):
                                             filter_name='nofilt'))
         results = l3_results
     elif flag_nofilt:
+        logger.info("Filtering skipped")
         results = [ResultObjects('shc', 'filtered',
                                  results[0].value,
                                  filter_name='nofilt')]
+    else:
+        logger.info("Filtering skipped")
 
     # replacement of c20
     if config_dict["optional_settings"]['lowdegree_coefficients'] is not None:
@@ -282,7 +286,7 @@ def run_pipeline(*, config_dict: dict):
                                                 domain='land'))
                 logger.info('Save tws.nc')
                 write_tws_nc(logger=logger,
-                             filename=os.path.join(config_dict['default_settings']['output_folder'], 'tws.nc'),
+                             filename=os.path.join(config_dict['mandatory_settings']['output_folder'], 'tws.nc'),
                              tws=tws,
                              std_tws=tws_std)
         # Use land processing globally (no masking of ice and ocean)
@@ -303,7 +307,7 @@ def run_pipeline(*, config_dict: dict):
                                                 domain='land'))
                 logger.info('Save tws_global.nc')
                 write_tws_nc(logger=logger,
-                             filename=os.path.join(config_dict['default_settings']['output_folder'], 'tws_global.nc'),
+                             filename=os.path.join(config_dict['mandatory_settings']['output_folder'], 'tws_global.nc'),
                              tws=tws,
                              std_tws=tws_std)
 
@@ -329,7 +333,7 @@ def run_pipeline(*, config_dict: dict):
                                             domain='ocean'))
             logger.info('Save obp.nc')
             write_obp_nc(logger=logger,
-                         filename=os.path.join(config_dict['default_settings']['output_folder'], 'obp.nc'),
+                         filename=os.path.join(config_dict['mandatory_settings']['output_folder'], 'obp.nc'),
                          resobp=residual_obp,
                          std_resobp=residual_obp_std,
                          barslv=sle,
@@ -356,7 +360,7 @@ def run_pipeline(*, config_dict: dict):
                                             filter_name='nofilt',
                                             domain='greenland'))
             logger.info('Save im_greenland.nc')
-            write_ice_nc(os.path.join(config_dict['default_settings']['output_folder'], 'im_greenland.nc'),
+            write_ice_nc(os.path.join(config_dict['mandatory_settings']['output_folder'], 'im_greenland.nc'),
                          dm=im,
                          std_dm=im_std)
         if any(domain in ice
@@ -373,7 +377,7 @@ def run_pipeline(*, config_dict: dict):
                                             filter_name='nofilt',
                                             domain='antarctica'))
             logger.info('Save im_antarctica.nc')
-            write_ice_nc(os.path.join(config_dict['default_settings']['output_folder'], 'im_antarctica.nc'),
+            write_ice_nc(os.path.join(config_dict['mandatory_settings']['output_folder'], 'im_antarctica.nc'),
                          dm=im,
                          std_dm=im_std)
 
@@ -403,7 +407,7 @@ def run_pipeline(*, config_dict: dict):
             regions=regions,
             precomputed_masks=region_masks_tws,
         )
-        save_timeseries_to_csv(file_path=os.path.join(config_dict['default_settings']['output_folder'],
+        save_timeseries_to_csv(file_path=os.path.join(config_dict['mandatory_settings']['output_folder'],
                                                       'tws_timeseries.csv'),
                                means_dict=mean_ts,
                                stds_dict=std_ts,
@@ -436,7 +440,7 @@ def run_pipeline(*, config_dict: dict):
             precomputed_masks=region_masks_tws,
         )
         save_timeseries_to_csv(
-            file_path=os.path.join(config_dict['default_settings']['output_folder'], 'barslv_timeseries.csv'),
+            file_path=os.path.join(config_dict['mandatory_settings']['output_folder'], 'barslv_timeseries.csv'),
             means_dict=mean_ts_sle,
             stds_dict=std_ts_sle,
             dates=sle.dates)
@@ -452,7 +456,7 @@ def run_pipeline(*, config_dict: dict):
             precomputed_masks=region_masks_tws,
         )
         save_timeseries_to_csv(
-            file_path=os.path.join(config_dict['default_settings']['output_folder'], 'resobp_timeseries.csv'),
+            file_path=os.path.join(config_dict['mandatory_settings']['output_folder'], 'resobp_timeseries.csv'),
             means_dict=mean_ts_resobp,
             stds_dict=std_ts_resobp,
             dates=results[0].value.dates)
@@ -473,7 +477,7 @@ def run_pipeline(*, config_dict: dict):
         mean_ts_std = compute_regional_ice_timeseries_std(logger=logger, grid=im_std, basin_dict=basin_dict)
 
         save_ice_timeseries_to_csv(
-            file_path=os.path.join(config_dict['default_settings']['output_folder'], 'greenland_timeseries.csv'),
+            file_path=os.path.join(config_dict['mandatory_settings']['output_folder'], 'greenland_timeseries.csv'),
             mean_dict=mean_ts,
             std_dict=mean_ts_std,
             dates=im.dates)
@@ -493,7 +497,7 @@ def run_pipeline(*, config_dict: dict):
         mean_ts_std = compute_regional_ice_timeseries_std(logger=logger, grid=im_std, basin_dict=basin_dict)
 
         save_ice_timeseries_to_csv(
-            file_path=os.path.join(config_dict['default_settings']['output_folder'], 'antarctica_timeseries.csv'),
+            file_path=os.path.join(config_dict['mandatory_settings']['output_folder'], 'antarctica_timeseries.csv'),
             mean_dict=mean_ts,
             std_dict=mean_ts_std,
             dates=im.dates)

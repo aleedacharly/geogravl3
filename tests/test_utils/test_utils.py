@@ -43,8 +43,8 @@ class TestUtils:
         cls.config_file = os.path.join(path_testdata, "default_config.json")
         cls.configuration = load_json_configuration(path=cls.config_file)
 
-        cls.configuration['default_settings']['output_folder'] = path_temp_results
-        cls.output_data_path = cls.configuration['default_settings']['output_folder']
+        cls.configuration['mandatory_settings']['output_folder'] = path_temp_results
+        cls.output_data_path = cls.configuration['mandatory_settings']['output_folder']
         cls.loglevel = cls.configuration['optional_settings']['logging_level']
         cls.logger = create_test_logger()
 
