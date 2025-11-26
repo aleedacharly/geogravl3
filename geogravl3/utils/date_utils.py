@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Date Utils module."""
 
 import calendar
@@ -17,12 +18,12 @@ def datetime_to_date_float(date_input):
     Convert a date or datetime object (or list/array of them) to a float representing the decimal year format.
 
     Parameters:
-    ----------
+    -----------
     date_input : datetime.date, datetime.datetime, list, or numpy.ndarray
         A single datetime object or a list/array of datetime.date or datetime.datetime objects.
 
     Returns:
-    -------
+    --------
     float or numpy.ndarray
         A float or NumPy array of floats representing the date(s) in decimal year format.
         Example: 2025-07-01 → 2025.4986
@@ -45,13 +46,13 @@ def date_float_to_datetime(float_input):
     Convert a float or list/array of floats in decimal year format back to a datetime.date object.
 
     Parameters:
-    ----------
+    -----------
     float_input : float, list, or numpy.ndarray
         A single float or a list/array of floats representing the fractional year.
         Example: 2025.4986 → ~2025-07-01
 
     Returns:
-    -------
+    --------
     dat.date or numpy.ndarray
         A dt.date object (or NumPy array of them) corresponding to the float input.
         The result is rounded to the nearest calendar day.

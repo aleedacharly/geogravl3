@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 #!/usr/bin/env python  # noqa: E265
@@ -132,7 +133,7 @@ def setup(app):
 
 # Add mappings for intersphinx extension (allows to link to the API reference of other sphinx documentations)
 intersphinx_mapping = {
-    'python': ('https://docs.python.org/3', None),
+    'python': ('https://docs.python.org/3/', None),
 }
 
 

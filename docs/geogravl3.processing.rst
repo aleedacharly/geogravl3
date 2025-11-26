@@ -1,5 +1,5 @@
-os\_l3\_publication.processing package
-======================================
+geogravl3.processing package
+============================
 
 Subpackages
 -----------
@@ -8,14 +8,15 @@ Subpackages
    :maxdepth: 4
 
    geogravl3.processing.grid_processing
+   geogravl3.processing.l4_processing
    geogravl3.processing.shc_processing
    geogravl3.processing.spherical_harmonics
 
 Submodules
 ----------
 
-os\_l3\_publication.processing.global\_constants module
--------------------------------------------------------
+geogravl3.processing.global\_constants module
+---------------------------------------------
 
 .. automodule:: geogravl3.processing.global_constants
    :members:
@@ -23,8 +24,8 @@ os\_l3\_publication.processing.global\_constants module
    :show-inheritance:
    :undoc-members:
 
-os\_l3\_publication.processing.timeseries module
-------------------------------------------------
+geogravl3.processing.timeseries module
+--------------------------------------
 
 .. automodule:: geogravl3.processing.timeseries
    :members:

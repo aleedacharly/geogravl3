@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 """Timeseries utilities: regional IO and aggregation functions."""
 from logging import Logger
@@ -156,10 +157,12 @@ def compute_regional_ice_timeseries(
         Each entry must contain:
         - "mask": boolean 2D array defining the basins
         - "area": 2D array of cell areas.
+
     Returns
     -------
     dict[int, np.ndarray]
         Mapping of basin_number → mean time series (1D array of length ntime).
+
     """
     ntime = grid.grid.shape[0]
     results = {}

@@ -48,9 +48,9 @@ class TestXmlConfig:
     def test_load_xml_configuration(self):
         config = load_xml_configuration(os.path.join(path_testdata, "default_config.xml"))
         # Basic checks
-        assert (Path(config["default_settings"]["input_folder"]).resolve() ==
+        assert (Path(config["mandatory_settings"]["input_folder"]).resolve() ==
                 Path(os.path.join(path_testdata, 'io_testdata', "GFZ_GFZ-Release-06.1-GFO_96x96_unfiltered")).resolve())
-        assert (Path(config["default_settings"]["output_folder"]).resolve() ==
+        assert (Path(config["mandatory_settings"]["output_folder"]).resolve() ==
                 Path(os.path.abspath(os.path.join(path_testdata, '..', '..', "tests/output"))).resolve())
         assert config["optional_settings"]["filter"] == ["DDK3"]
         assert config["optional_settings"]["earthquake"] == ["2004", "2010", "2011"]
@@ -66,7 +66,7 @@ class TestXmlConfig:
         """Test that loading a malformed XML configuration file raises an error."""
         bad_xml_content = """
         <config>
-            <default_settings>
+            <mandatory_settings>
                 <input_folder>tests/data/input</input_folder>
                 <!-- Missing closing tags below -->
         """
@@ -81,10 +81,10 @@ class TestXmlConfig:
         # invalid: logging_level not in allowed enum
         invalid_xml = """
         <config>
-            <default_settings>
+            <mandatory_settings>
                 <input_folder>tests/data/input</input_folder>
                 <output_folder>tests/output</output_folder>
-            </default_settings>
+            </mandatory_settings>
             <optional_settings>
                 <logging_level>INVALID_LEVEL</logging_level>
             </optional_settings>

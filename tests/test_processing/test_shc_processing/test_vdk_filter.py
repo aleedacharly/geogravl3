@@ -2,7 +2,8 @@
 
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for vdk filter in `geogravL3` package."""
 import os
 import datetime as dt
@@ -127,14 +128,14 @@ class TestFiltVDK:
         """ Test the correct handling of reading the input folder for gfc and snx files """
         config_dict = self.configuration
         input_shc, dict_date_to_filename = rd.read_input_folder(
-            file_list=config_dict["default_settings"]["input_folder"],
+            file_list=config_dict["mandatory_settings"]["input_folder"],
             max_degree=config_dict["optional_settings"]["max_degree"],
             logger=self.logger)
         assert not dict_date_to_filename
         assert len(input_shc) == 70
-        config_dict["default_settings"]["input_folder"] = self.test_folder
+        config_dict["mandatory_settings"]["input_folder"] = self.test_folder
         input_shc, dict_date_to_filename = rd.read_input_folder(
-            file_list=config_dict["default_settings"]["input_folder"],
+            file_list=config_dict["mandatory_settings"]["input_folder"],
             max_degree=config_dict["optional_settings"]["max_degree"],
             logger=self.logger)
         assert len(input_shc) == 1
@@ -147,8 +148,8 @@ class TestFiltVDK:
         """ Test the pipeline for sinex file input"""
         config = self.configuration
         with TemporaryDirectory() as td:
-            config['default_settings']['output_folder'] = td
-            config['default_settings']['input_folder'] = self.test_folder
+            config['mandatory_settings']['output_folder'] = td
+            config['mandatory_settings']['input_folder'] = self.test_folder
             # pipeline needs to fail at the beginning of  the level 3 processing
             with pytest.raises(ValueError, match="Insufficient observations for fitting the harmonic signals"):
                 run_pipeline(config_dict=config)
