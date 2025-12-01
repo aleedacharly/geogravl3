@@ -3,7 +3,7 @@
 
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
-# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
 # SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Console script for geogravL3."""
 
@@ -56,8 +56,12 @@ def get_argparser():
     parser_dl = subparsers.add_parser(
         'download_resources',
         formatter_class=ArgumentDefaultsHelpFormatter,
-        description='Download required resource files.',
-        help='Download required resource files.'
+        description='Download required resource files explicitly. If resources are not '
+                    'downloaded prior to the execution of "run_pipeline", resources are '
+                    'downloaded automatically.',
+        help='Download required resource files explicitly. If resources are not '
+                    'downloaded prior to the execution of "run_pipeline", resources are '
+                    'downloaded automatically.'
     )
     parser_dl.add_argument(
         '-d', '--resources_dir',
