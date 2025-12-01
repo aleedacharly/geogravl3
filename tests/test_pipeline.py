@@ -2,7 +2,7 @@
 
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
-# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
 # SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for `geogravL3` package main function."""
 import os

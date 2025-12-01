@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: CONFIG
-# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
 # SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
@@ -103,7 +103,7 @@ docs: ## generate Sphinx HTML documentation, including API docs
 	rm -f docs/modules.rst
 	sphinx-apidoc geogravl3 -o docs/ --private --doc-project 'Python API reference'
 	$(MAKE) -C docs clean
-	$(MAKE) -C docs html
+	NO_COLOR=1 $(MAKE) -C docs html
 	$(BROWSER) docs/_build/html/index.html
 
 servedocs: docs ## compile the docs watching for changes

@@ -1,6 +1,6 @@
 .. SPDX-License-Identifier: GPL-3.0-or-later
 .. FileType: DOCUMENTATION
-.. SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+.. SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
 .. SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
@@ -14,6 +14,19 @@ Python Package for Processing Earth Gravity Field Data
 
 This package processes Earth gravity field data—provided as spherical harmonic coefficients—into gridded,
 domain-specific datasets. It also includes uncertainty estimation and the generation of regional mean time series.
+
+
+License and Citation
+====================
+
+**geogravL3** is distributed under the GNU General Public License v3.0 or later (GPL-3.0-or-later).
+
+When using the software, please cite:
+
+Boergens, E., Rabe, D., Charly, A., Wilms, J., Scheffler, D. (2025): geogravL3 - a Python Package for Processing Earth Gravity Field Data.
+GFZ Data Services.
+https://doi.org/10.5880/GFZ.DQTO.2025.002
+
 
 Documentation
 =============
@@ -91,25 +104,13 @@ Status
 .. image:: https://img.shields.io/static/v1?label=Documentation&message=GitLab%20Pages&color=orange
         :target: https://grace_l3.git-pages.gfz-potsdam.de/geogravl3/doc/
         :alt: Documentation
-
-..
-  for adding a DOI badge fill and uncomment the following:
-  image:: (link to your DOI badge svg on zenodo)
-  target: (link to your DOI on zenodo)
-  alt: DOI
+.. image:: https://img.shields.io/badge/DOI-10.5880%2FGFZ.DQTO.2025.002-blue.svg
+   :target: https://doi.org/10.5880/GFZ.DQTO.2025.002
+   :alt: DOI
 
 
 
 See also the latest coverage_ report and the pytest_ HTML report.
-
-
-License and Citation
-====================
-
-**geogravL3** is distributed under the GNU General Public License v3.0 or later (GPL-3.0-or-later).
-
-When using the software, please cite:
-tbd
 
 
 History / Changelog
