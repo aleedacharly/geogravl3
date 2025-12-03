@@ -101,6 +101,14 @@ Status
 .. image:: https://git.gfz-potsdam.de/grace_l3/geogravl3/badges/main/coverage.svg
         :target: https://grace_l3.git-pages.gfz-potsdam.de/geogravl3/coverage/
         :alt: Coverage
+.. image:: https://img.shields.io/pypi/v/geogravl3.svg
+        :target: https://pypi.python.org/pypi/geogravl3
+.. image:: https://img.shields.io/pypi/l/geogravl3.svg
+        :target: https://git.gfz-potsdam.de/grace_l3/geogravl3/-/blob/main/LICENSES/GPL-3.0-or-later.txt
+.. image:: https://img.shields.io/pypi/pyversions/geogravl3.svg
+        :target: https://img.shields.io/pypi/pyversions/geogravl3.svg
+.. image:: https://img.shields.io/pypi/dm/geogravl3.svg
+        :target: https://pypi.python.org/pypi/geogravl3
 .. image:: https://img.shields.io/static/v1?label=Documentation&message=GitLab%20Pages&color=orange
         :target: https://grace_l3.git-pages.gfz-potsdam.de/geogravl3/doc/
         :alt: Documentation
