@@ -2,7 +2,8 @@
 
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """DDK filtering functions for geogravL3 package."""
 from logging import Logger
 from typing import List, Dict, Any
@@ -182,7 +183,7 @@ def unpack_blocks(dat: dict, unpack_type: str, unpack: bool = False) -> dict:
     """
     Unpack the pack1 data to mat1 depending on type.
 
-    Works for SYMV0___, SYMV1___, SYMV2___, BDSYMV0_, BDFULLV0, FULLSQV0.
+    Works for ``SYMV0___``, ``SYMV1___``, ``SYMV2___``, ``BDSYMV0_``, ``BDFULLV0``, ``FULLSQV0``.
     """
     t = unpack_type
 

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 """Provide all-in-one time-series deseasoning utilities.
 
@@ -585,19 +586,19 @@ def apply_harmonic_components_grid(
     Arguments:
         logger (Logger): Logger instance for logging information and debugging messages.
         grid3d (Union[Grid3DObject, Grid3DIceObject]): A 3D grid object containing time-series
-            data, as well as associated metadata such as dates, longitude, latitude,
-            and projection parameters.
+        data, as well as associated metadata such as dates, longitude, latitude,
+        and projection parameters.
         components (Optional[FitConfig]): Configuration for harmonic components fitting,
-            or None to use a default configuration.
+        or None to use a default configuration.
         start_idx (Optional[Union[int, dt.date]]): Optional index or date specifying
-            the start of the analysis period.
+        the start of the analysis period.
         end_idx (Optional[Union[int, dt.date]]): Optional index or date specifying
-            the end of the analysis period.
+        the end of the analysis period.
         mode (str): A string specifying the mode of operation. Valid options include
-            'remove', 'update', or other compatible operation modes. Default is 'remove'.
+        'remove', 'update', or other compatible operation modes. Default is 'remove'.
         weights (Optional[Union[np.ndarray, float]]): Weights to apply to the grid points
-            during harmonic component fitting. It can be either a 1D array (over time), a
-            3D array (matching grid shape), or a scalar value.
+        during harmonic component fitting. It can be either a 1D array (over time), a
+        3D array (matching grid shape), or a scalar value.
 
     Returns:
         Dict[str, Union[Grid3DObject, Grid3DIceObject]]: A dictionary containing the
@@ -606,6 +607,7 @@ def apply_harmonic_components_grid(
     Raises:
         ValueError: If the shape of the weights does not match the required dimensions,
         or other incompatible configurations are provided.
+
     """
     t_days = datetime_to_date_float(grid3d.dates)
 
@@ -746,22 +748,22 @@ def remove_mean(
     ----------
     logger (Logger): Logger instance for logging information and debugging messages.
     times : np.ndarray
-        Time axis (decimal years or days).
+    Time axis (decimal years or days).
     data : np.ndarray
-        Data array (1D, length N).
+    Data array (1D, length N).
     start_idx : int, optional
-        Start index for mean computation.
+    Start index for mean computation.
     end_idx : int, optional
-        End index for mean computation (exclusive).
+    End index for mean computation (exclusive).
 
     Returns
     -------
     dict
-        {
-            "mean_value": float,
-            "data_demeaned": np.ndarray,
-            "fit_window": (s, e)
-        }
+        Dictionary containing:
+        - "mean_value": float
+        - "data_demeaned": np.ndarray
+        - "fit_window": (s, e)
+
     """
     y = np.asarray(data, dtype=float)
     n = y.size

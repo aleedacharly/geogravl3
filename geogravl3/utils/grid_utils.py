@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Grid utils module."""
 
 from logging import Logger
@@ -23,28 +24,24 @@ def standardize_lat_lon_grid(logger=Logger,
     """
     Check and reformat longitude, latitude, and optionally associated grids.
 
-    This function supports Grid2DObject (lat, lon) and Grid3DObject
-    (time, lat, lon) and ensures their longitude and latitude definitions
-    follow the desired conventions.
+    This function supports Grid2DObject (lat, lon) and Grid3DObject (time, lat, lon) and ensures their
+    longitude and latitude definitions follow the desired conventions.
 
     Parameters
     ----------
     logger: Logger, logger object to log the error messages
     longitudes : array-like
-        1D array of longitude values (can be in 0–360 or -180–180 format).
+    1D array of longitude values (can be in 0–360 or -180–180 format)
     latitudes : array-like
-        1D array of latitude values (can be in 90 to -90 or -90 to 90 format).
+    1D array of latitude values (can be in 90 to -90 or -90 to 90 format)
     grid : Grid2DObject or Grid3DObject, optional
-        The grid of values aligned with lat/lon. If None, only coordinates
-        are standardized.
+    The grid of values aligned with lat/lon. If None, only coordinates are standardized.
     target_lon_format : str, optional
-        Desired longitude format:
-        - "[-180, 180]" (default)
-        - "[0, 360]"
+    Desired longitude format: "[-180, 180]" (default) or "[0, 360]"
     target_lat_order : str, optional
-        Desired latitude order:
-        - "ascending"  → from -90 to 90 (default)
-        - "descending" → from 90 to -90
+    Desired latitude order:
+    - "ascending" → from -90 to 90 (default)
+    - "descending" → from 90 to -90
 
     Returns
     -------
@@ -61,6 +58,7 @@ def standardize_lat_lon_grid(logger=Logger,
     - Longitude values are wrapped if needed to match the target format.
     - Grid is rearranged accordingly along longitude and/or latitude axes.
     - Latitude arrays are flipped if their order does not match the target.
+
     """
     longitudes = np.array(longitudes)
     latitudes = np.array(latitudes)

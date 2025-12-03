@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: CONFIG
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 
@@ -60,6 +61,8 @@ test_urls:
   stage: test
   script:
     - source activate ci_env
+    - export MAMBA_NO_LOW_SPEED_LIMIT=1   # TODO can be removed after re-building the runner
+    - mamba install lychee -c conda-forge  # TODO can be removed after re-building the runner
     - make urlcheck
   when: always
 
@@ -131,20 +134,20 @@ pages:  # this job must be called 'pages' to advise GitLab to upload content to 
 # can be used for uploading tagged versions to PyPi, credits need to be set in the GitLab settings as environment
 # variables before!
 
-#deploy_pypi:
-#  stage: deploy
-#  dependencies:
-#    - test_geogravl3
-#  script:
-#    - source activate ci_env
-#    - pip install -U twine build
-#    - python -m build --sdist
-#    - twine check dist/*
-#    - twine upload dist/*  # requires creds as environment variables
-#  only:
-#    - /^v\d+\.\d+\.\d+([abc]\d*)?$/  # PEP-440 compliant version (tags)
-#  except:
-#    - dev
+deploy_pypi:
+  stage: deploy
+  dependencies:
+    - test_geogravl3
+  script:
+    - source activate ci_env
+    - pip install -U twine build
+    - python -m build --sdist
+    - twine check dist/*
+    - twine upload dist/*  # requires creds as environment variables
+  only:
+    - /^v\d+\.\d+\.\d+([abc]\d*)?$/  # PEP-440 compliant version (tags)
+  except:
+    - dev
 
 # This creates a new release on an associated GitHub repo when tagged.
 # The sync of the code needs to happen over the settings in the GitLab!
@@ -159,3 +162,13 @@ pages:  # this job must be called 'pages' to advise GitLab to upload content to 
 #        - /^v\d+\.\d+\.\d+([abc]\d*)?$/  # PEP-440 compliant version (tags)
 #    except:
 #        - dev
+
+
+gitleaks: # Gitleaks security scanner
+  image:
+    name: zricethezav/gitleaks:latest
+    entrypoint: [""]
+  stage: test
+  before_script: []  # prevents git lfs pull
+  script:
+    - gitleaks git --platform gitlab --max-decode-depth 5 --verbose --redact $CI_PROJECT_DIR
