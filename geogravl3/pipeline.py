@@ -146,7 +146,7 @@ def run_pipeline(*, config_dict: dict):
     filters = config_dict["optional_settings"]["filter"]
     if filters is not None:
         logger.info(f"Filtering with all filters provided in the config file: "
-                    f"{config_dict["optional_settings"]["filter"]}")
+                    f"{config_dict['optional_settings']['filter']}")
         l3_results = []
         l3_results.extend([ResultObjects('shc', 'filtered',
                                          run_filter(filter_name=f,
@@ -198,7 +198,7 @@ def run_pipeline(*, config_dict: dict):
         results = l3_results
 
     # insert coefficients of geocentre motion
-    if config_dict["optional_settings"]['insert_geocenter_motion']:
+    if config_dict["optional_settings"]["insert_geocenter_motion"]:
         logger.info("Insert geocentre motion to degree 1 coefficients.")
         load_love_numbers = read_load_love_numbers(logger=logger,
                                                    file_name=config_dict["optional_settings"]["love_numbers"])
