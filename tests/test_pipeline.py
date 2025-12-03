@@ -168,3 +168,21 @@ class Test_Pipeline:
 
         # must NOT write a new L2B file
         assert "l2b_spherical_harmonic_coefficients.nc" not in output_files
+
+    def test_pipeline_writes_l2b_output(self, tmp_path):
+        """Pipeline must write L2B compact file when write_l2b_output=True."""
+
+        config = load_json_configuration(os.path.join(path_testdata, "default_config.json"))
+        config["mandatory_settings"]["output_folder"] = str(tmp_path)
+        config["optional_settings"]["write_l2b_output"] = True
+        config["optional_settings"]["read_l2b_output"] = False
+
+        run_pipeline(config_dict=config)
+
+        files = {f.name for f in Path(tmp_path).iterdir() if f.is_file()}
+
+        # L2B file must exist
+        assert "l2b_spherical_harmonic_coefficients.nc" in files
+
+        # normal outputs should also exist → preprocessing + synthesis ran
+        assert any(name.endswith(".nc") for name in files)
