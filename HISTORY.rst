@@ -8,8 +8,12 @@
 =======
 History
 =======
+1.1.1 (2025-12-03)
+------------------
+* Fixed Python 3.10/3.11 incompatibility related to nested string literals.
+
 1.1.0 (2025-12-01)
-----------------
+------------------
 * Publication of first release
 * DOI and citation added
 
