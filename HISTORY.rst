@@ -11,6 +11,8 @@ History
 1.1.1 (2025-12-03)
 ------------------
 * Fixed Python 3.10/3.11 incompatibility related to nested string literals.
+* Added PyPI badges to README.
+* Added Python 3.14 compatibility.
 
 1.1.0 (2025-12-01)
 ------------------
