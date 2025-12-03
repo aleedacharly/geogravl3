@@ -186,3 +186,28 @@ class Test_Pipeline:
 
         # normal outputs should also exist → preprocessing + synthesis ran
         assert any(name.endswith(".nc") for name in files)
+
+    def test_pipeline_l2b_round_trip(self, tmp_path):
+        """Ensure L2B write then read round-trip works through the pipeline."""
+
+        config = load_json_configuration(os.path.join(path_testdata, "default_config.json"))
+        config["mandatory_settings"]["output_folder"] = str(tmp_path)
+        config["optional_settings"]["write_l2b_output"] = True
+        config["optional_settings"]["read_l2b_output"] = False
+
+        # First run: write L2B
+        run_pipeline(config_dict=config)
+
+        l2b_path = Path(tmp_path) / "l2b_spherical_harmonic_coefficients.nc"
+        assert l2b_path.exists()
+
+        # Second run: read the written file
+        config["optional_settings"]["read_l2b_output"] = True
+        config["optional_settings"]["l2b_input_file"] = str(l2b_path)
+
+        run_pipeline(config_dict=config)
+
+        files = {f.name for f in Path(tmp_path).iterdir() if f.is_file()}
+
+        # synthesis outputs should exist for both runs
+        assert any(name.endswith(".nc") for name in files)
