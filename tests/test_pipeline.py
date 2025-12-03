@@ -16,8 +16,8 @@ from geogravl3.config.json_config import load_json_configuration
 from geogravl3.pipeline import run_pipeline
 from geogravl3.utils.utils import create_test_logger
 from . import path_testdata
-from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
-from geogravl3.datamodels.shc import SHObject
+import datetime as dt
+
 
 
 @pytest.fixture
@@ -133,81 +133,92 @@ class Test_Pipeline:
         assert isinstance(result["test"], np.ndarray)
 
     def test_pipeline_skips_preprocessing_with_l2b_flag(self, tmp_path):
-        """Pipeline must skip all preprocessing steps when read_l2b_output=True."""
-
-        # Create a tiny compact L2B file
+        """Pipeline must skip preprocessing when read_l2b_output=True."""
+    
+        from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
+        from geogravl3.datamodels.shc import SHObject
+        from geogravl3.config.config import Config
+    
+        # Prepare a compact L2B file
         cnm = np.array([[1.0, 0.0], [2.0, 3.0]])
         snm = np.array([[0.0, 0.0], [4.0, 5.0]])
         sh_list = [
-            SHObject(logger=self.logger, date=np.datetime64("2020-01-01"), cnm=cnm, snm=snm)
+            SHObject(logger=self.logger, date=dt.date(2020, 1, 1), cnm=cnm, snm=snm)
         ]
-
+    
         l2b_file = tmp_path / "l2b_input.nc"
         write_spherical_harmonic_coefficients_to_netcdf(
             logger=self.logger,
             filename=str(l2b_file),
             spherical_harmonic_objects=sh_list,
         )
-
+    
+        # Load config as dict
         config = load_json_configuration(os.path.join(path_testdata, "default_config.json"))
-
-        # configure pipeline for L2B read mode
         config["mandatory_settings"]["output_folder"] = str(tmp_path)
         config["optional_settings"]["read_l2b_output"] = True
         config["optional_settings"]["write_l2b_output"] = False
         config["optional_settings"]["l2b_input_file"] = str(l2b_file)
-
-        # run
-        run_pipeline(config_dict=config)
-
+    
+        # Convert to validated Config object, then back to dict
+        cfg = Config(**config)
+        cfg = cfg.model_dump()
+    
+        run_pipeline(config_dict=cfg)
+    
         output_files = {f.name for f in Path(tmp_path).iterdir() if f.is_file()}
-
-        # must produce normal outputs (tws.nc, logs, etc.)
+    
+        assert "l2b_spherical_harmonic_coefficients.nc" not in output_files
         assert any(name.endswith(".nc") for name in output_files)
         assert "geogravl3_logfile.log" in output_files
 
-        # must NOT write a new L2B file
-        assert "l2b_spherical_harmonic_coefficients.nc" not in output_files
 
     def test_pipeline_writes_l2b_output(self, tmp_path):
         """Pipeline must write L2B compact file when write_l2b_output=True."""
-
+    
+        from geogravl3.config.config import Config
+    
         config = load_json_configuration(os.path.join(path_testdata, "default_config.json"))
         config["mandatory_settings"]["output_folder"] = str(tmp_path)
         config["optional_settings"]["write_l2b_output"] = True
         config["optional_settings"]["read_l2b_output"] = False
-
-        run_pipeline(config_dict=config)
-
+    
+        cfg = Config(**config)
+        cfg = cfg.model_dump()
+    
+        run_pipeline(config_dict=cfg)
+    
         files = {f.name for f in Path(tmp_path).iterdir() if f.is_file()}
-
-        # L2B file must exist
+    
         assert "l2b_spherical_harmonic_coefficients.nc" in files
-
-        # normal outputs should also exist → preprocessing + synthesis ran
         assert any(name.endswith(".nc") for name in files)
 
     def test_pipeline_l2b_round_trip(self, tmp_path):
-        """Ensure L2B write then read round-trip works through the pipeline."""
-
+        """Ensure L2B write then read round-trip works."""
+    
+        from geogravl3.config.config import Config
+    
+        # First run: write L2B
         config = load_json_configuration(os.path.join(path_testdata, "default_config.json"))
         config["mandatory_settings"]["output_folder"] = str(tmp_path)
         config["optional_settings"]["write_l2b_output"] = True
         config["optional_settings"]["read_l2b_output"] = False
-
-        # First run: write L2B
-        run_pipeline(config_dict=config)
-
-        l2b_path = Path(tmp_path) / "l2b_spherical_harmonic_coefficients.nc"
+    
+        cfg = Config(**config)
+        cfg = cfg.model_dump()
+        run_pipeline(config_dict=cfg)
+    
+        l2b_path = tmp_path / "l2b_spherical_harmonic_coefficients.nc"
         assert l2b_path.exists()
-
-        # Second run: read the written file
+    
+        # Second run: read L2B
         config["optional_settings"]["read_l2b_output"] = True
         config["optional_settings"]["l2b_input_file"] = str(l2b_path)
-
-        run_pipeline(config_dict=config)
-
+    
+        cfg = Config(**config)
+        cfg = cfg.model_dump()
+        run_pipeline(config_dict=cfg)
+    
         files = {f.name for f in Path(tmp_path).iterdir() if f.is_file()}
-
-        # synthesis outputs should exist for both runs
+    
         assert any(name.endswith(".nc") for name in files)
