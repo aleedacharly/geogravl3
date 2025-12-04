@@ -345,7 +345,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError(f"love_numbers file does not exist at the provided path: {value}")
         return value
 
-
     @field_validator("lowdegree_coefficients", mode="before")
     def validate_lowdegree_coefficients(cls, value: Any, info: FieldValidationInfo) -> Optional[str]:
         """
@@ -795,7 +794,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError(f"land_ocean_mask file does not exist at the provided path: {value}")
         return value
 
-
     @field_validator("land_ice_mask", mode="before")
     def validate_ice_mask(cls, value: Any, info: FieldValidationInfo) -> str:
         """
@@ -996,7 +994,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
         if not path.exists():
             raise ValueError(f"region_land_geojson file does not exist at the provided path: {value}")
         return value
-
 
     @field_validator("region_ocean_geojson", mode="before")
     def validate_region_ocean_geojson(cls, value: Any, info: FieldValidationInfo) -> str:
