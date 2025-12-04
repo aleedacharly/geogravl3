@@ -31,7 +31,7 @@ def load_xml_configuration(path: str) -> dict:
     """
     from .config import Config  # import here to avoid circular import
 
-    xml_path = Path(path)
+    xml_path = Path(path).resolve()
     if not xml_path.exists():
         raise OSError(f"XML configuration file '{path}' does not exist.")
 
@@ -66,5 +66,8 @@ def load_xml_configuration(path: str) -> dict:
     config_dict["optional_settings"] = optional_settings
 
     # Validate using Pydantic
-    validated_config = Config(**config_dict).model_dump(by_alias=True)
+    validated_config = Config.model_validate(
+        config_dict,
+        context={"base_dir": xml_path.parent},
+    ).model_dump(by_alias=True)
     return validated_config
