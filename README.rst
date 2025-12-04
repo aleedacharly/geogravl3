@@ -103,6 +103,8 @@ Status
         :alt: Coverage
 .. image:: https://img.shields.io/pypi/v/geogravl3.svg
         :target: https://pypi.python.org/pypi/geogravl3
+.. image:: https://img.shields.io/conda/vn/conda-forge/geogravl3.svg
+        :target: https://anaconda.org/channels/conda-forge/packages/geogravl3/overview
 .. image:: https://img.shields.io/pypi/l/geogravl3.svg
         :target: https://git.gfz-potsdam.de/grace_l3/geogravl3/-/blob/main/LICENSES/GPL-3.0-or-later.txt
 .. image:: https://img.shields.io/pypi/pyversions/geogravl3.svg
