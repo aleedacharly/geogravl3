@@ -646,3 +646,40 @@ def test_apply_filter_mask_without_fill_value():
     # Masked cell must retain filtered value, not be overwritten
     # Ensure output is not equal to original for that cell (filter changed it)
     assert np.isfinite(out[1, 2])
+
+
+def test_apply_filter_time_mask_without_fill_value():
+    lon = np.linspace(0.0, 10.0, 4)
+    lat = np.linspace(-5.0, 5.0, 3)
+    nlat, nlon = len(lat), len(lon)
+
+    # Weight matrix (mask=None)
+    W = gg.ellipsoidal_distance_method(
+        lon,
+        lat,
+        gaussr_m=200_000.0,
+        distance="fortran",
+        mask=None,
+    )
+
+    # Time series: 2 frames of simple data
+    data = np.stack([
+        np.arange(nlat * nlon, dtype=float).reshape(nlat, nlon),
+        np.arange(nlat * nlon, dtype=float).reshape(nlat, nlon) + 10.0,
+    ])
+
+    # Mask out one cell
+    mask = np.ones((nlat, nlon), dtype=bool)
+    mask[0, 1] = False  # masked cell
+
+    # Apply filter without fill_value
+    out = gg.apply_filter_time(
+        W,
+        data_3d=data,
+        mask=mask,
+        fill_value=None
+    )
+
+    # Ensure masked cell remains a filtered finite value in both frames
+    assert np.isfinite(out[0, 0, 1])
+    assert np.isfinite(out[1, 0, 1])
