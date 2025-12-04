@@ -496,3 +496,20 @@ def test_kernel_table_tiny_gaussian_radius():
     maxdist = xt_m[-1]
     assert maxdist < 1e-3
     assert maxdist > 0
+
+
+def test_ellipsoidal_distance_method_invalid_distance():
+    lon = np.linspace(0.0, 10.0, 5)
+    lat = np.linspace(-5.0, 5.0, 5)
+
+    # Invalid distance keyword
+    try:
+        gg.ellipsoidal_distance_method(
+            lon,
+            lat,
+            gaussr_m=100_000.0,
+            distance="nonsense",
+        )
+        assert False, "Expected ValueError for invalid distance model."
+    except ValueError:
+        pass
