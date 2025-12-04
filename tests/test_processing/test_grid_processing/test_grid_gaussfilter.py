@@ -855,3 +855,150 @@ def test_apply_gaussian_filter_grid_3d_fallback_constructor():
     assert hasattr(out, "lat")
 
     assert out.grid.shape == data.shape
+
+
+def test_propagate_uncorrelated_variance_2d():
+    rows = np.array([0, 0, 1, 2, 2, 3])
+    cols = np.array([0, 1, 2, 1, 3, 3])
+    data = np.array([0.5, 0.5, 1.0, 0.4, 0.6, 1.0])
+    W = csr_matrix((data, (rows, cols)), shape=(4, 4))
+
+    sigma = np.array([[1.0, 2.0],
+                      [3.0, 4.0]])
+
+    expected = np.array([
+        [np.sqrt(2.5), 3.0],
+        [np.sqrt(12.307692307692308), 4.0],
+    ])
+
+    out = gg.propagate_uncorrelated_variance(W, sigma)
+    assert np.allclose(out, expected, atol=1e-12)
+
+
+def test_propagate_uncorrelated_variance_3d():
+    # 4 grid cells = 2x2
+    rows = np.array([0, 0, 1, 2, 2, 3])
+    cols = np.array([0, 1, 2, 1, 3, 3])
+    data = np.array([0.5, 0.5, 1.0, 0.4, 0.6, 1.0])
+    W = csr_matrix((data, (rows, cols)), shape=(4, 4))
+
+    # 2 time slices of sigma
+    sigma3d = np.stack([
+        np.array([[1.0, 2.0],
+                  [3.0, 4.0]]),
+        np.array([[2.0, 1.0],
+                  [1.0, 2.0]]),
+    ])
+
+    out = gg.propagate_uncorrelated_variance(W, sigma3d)
+
+    # Check shape only
+    assert out.shape == sigma3d.shape
+
+    # All results must be finite values
+    assert np.all(np.isfinite(out))
+
+
+def test_propagate_full_covariance_basic():
+    # Tiny system with 3 grid cells
+    # W is row-normalized for easy analytic checking
+    W = csr_matrix(np.array([
+        [0.5, 0.5, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.2, 0.0, 0.8],
+    ], dtype=float))
+
+    # Full covariance matrix Σₓₓ
+    Sigma_xx = np.array([
+        [4.0, 1.0, 0.0],
+        [1.0, 9.0, 0.0],
+        [0.0, 0.0, 16.0],
+    ])
+
+    # Expected computation:
+    # Sigma_y = W Σₓₓ Wᵀ
+
+    out = gg.propagate_full_covariance(W, Sigma_xx)
+
+    # Direct manual computation
+    expected = W @ Sigma_xx @ W.T
+    expected = expected.toarray() if hasattr(expected, "toarray") else expected
+
+    assert out.shape == (3, 3)
+    assert np.allclose(out, expected, atol=1e-12)
+
+
+def test_propagate_full_covariance_symmetry_and_psd():
+    # A 3x3 normalized filter matrix
+    W = csr_matrix(np.array([
+        [0.6, 0.4, 0.0],
+        [0.0, 1.0, 0.0],
+        [0.3, 0.0, 0.7],
+    ], dtype=float))
+
+    # Symmetric positive semidefinite input covariance
+    # Example: A * Aᵀ for random A guarantees PSD
+    A = np.array([
+        [2.0, 1.0, 0.0],
+        [0.0, 3.0, 1.0],
+        [1.0, 0.0, 4.0],
+    ])
+    Sigma_xx = A @ A.T  # guaranteed PSD
+
+    Sigma_out = gg.propagate_full_covariance(W, Sigma_xx)
+
+    # 1. Symmetry check
+    assert np.allclose(Sigma_out, Sigma_out.T, atol=1e-12)
+
+    # 2. Positive semidefinite check (eigenvalues >= 0)
+    eigenvals = np.linalg.eigvalsh(Sigma_out)
+    assert np.all(eigenvals > -1e-10)  # small negative allowed due to FP rounding
+
+
+def test_apply_gaussian_filter_grid_full_covariance():
+    lon = np.array([0.0, 1.0])
+    lat = np.array([0.0, 1.0])
+
+    data = np.array([[1.0, 2.0],
+                     [3.0, 4.0]])
+
+    grid = Grid2DObject(
+        logger=None,
+        grid=data,
+        lon=lon,
+        lat=lat
+    )
+
+    W = gg.ellipsoidal_distance_method(
+        lon,
+        lat,
+        gaussr_m=300_000.0,
+        distance="fortran",
+    )
+
+    A = np.array([
+        [2.0, 1.0, 0.0, 0.0],
+        [0.0, 3.0, 1.0, 0.0],
+        [1.0, 0.0, 4.0, 1.0],
+        [0.0, 0.0, 0.0, 2.0],
+    ])
+    Sigma_xx = A @ A.T
+
+    out = gg.apply_gaussian_filter_grid(
+        grid,
+        gaussr_km=300.0,
+        distance="fortran",
+        full_covariance=Sigma_xx,
+        in_place=False,
+        cache_dir=None,
+    )
+
+    assert hasattr(out, "covariance")
+
+    # Expected result as ndarray
+    Sigma_expected = W @ Sigma_xx @ W.T
+    if hasattr(Sigma_expected, "toarray"):
+        Sigma_expected = Sigma_expected.toarray()
+
+    assert out.covariance.shape == (4, 4)
+    assert np.allclose(out.covariance, Sigma_expected, atol=1e-12)

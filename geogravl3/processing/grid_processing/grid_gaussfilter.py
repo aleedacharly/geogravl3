@@ -598,6 +598,100 @@ def apply_filter_time(
     return out
 
 
+def propagate_uncorrelated_variance(
+    W: csr_matrix,
+    sigma: np.ndarray,
+    logger: Optional[Logger] = None,
+) -> np.ndarray:
+    """
+    Propagate uncorrelated grid-point standard deviations through the filter.
+
+    Args:
+        W : CSR weight matrix of shape (nlat*nlon, nlat*nlon).
+        sigma : Either:
+            - 2D array (nlat, nlon) of standard deviations
+            - 3D array (t, nlat, nlon) for time series
+
+    Returns:
+        Array of same dimensionality as sigma with filtered standard deviations.
+
+    Formula (per grid cell):
+        var_filtered[i] = sum_j( w_ij^2 * sigma_j^2 ) / sum_j( w_ij^2 )
+    """
+    sigma = np.asarray(sigma, dtype=np.float64)
+
+    if sigma.ndim == 2:
+        sigma_flat = sigma.reshape(-1)
+        sigma2 = sigma_flat**2
+
+        W2 = W.multiply(W)       # elementwise w_ij^2
+        num = W2 @ sigma2        # numerator
+        denom = np.asarray(W2.sum(axis=1)).reshape(-1)
+        denom = np.where(denom == 0.0, np.nan, denom)
+
+        var = num / denom
+        return np.sqrt(var).reshape(sigma.shape)
+
+    elif sigma.ndim == 3:
+        t, nlat, nlon = sigma.shape
+        sigma2 = (sigma.reshape(t, nlat*nlon))**2
+
+        W2 = W.multiply(W)
+
+        out = np.empty_like(sigma)
+        for i in range(t):
+            num = W2 @ sigma2[i]
+            denom = np.asarray(W2.sum(axis=1)).reshape(-1)
+            denom = np.where(denom == 0.0, np.nan, denom)
+            out[i] = np.sqrt(num/denom).reshape(nlat, nlon)
+
+        return out
+
+    else:
+        raise ValueError("sigma must be 2D or 3D (t,nlat,nlon).")
+
+
+def propagate_full_covariance(
+    W: csr_matrix,
+    Sigma_xx: np.ndarray,
+    logger: Optional[Logger] = None,
+) -> np.ndarray:
+    """
+    Propagate a full covariance matrix through the Gaussian filter.
+
+    Computes:
+        Sigma_out = W * Sigma_xx * W^T
+
+    Args:
+        W : csr_matrix, shape (N, N)
+        Sigma_xx : ndarray, shape (N, N)
+
+    Returns:
+        ndarray : full propagated covariance matrix (N, N)
+    """
+    if not isinstance(W, csr_matrix):
+        raise TypeError("W must be a CSR matrix.")
+
+    if Sigma_xx.shape[0] != W.shape[1] or Sigma_xx.shape[1] != W.shape[1]:
+        raise ValueError(
+            "Sigma_xx must be a square matrix with the same dimension "
+            "as the number of grid points."
+        )
+
+    # Compute W Σₓₓ
+    # Result is dense, because covariance matrices are dense by definition
+    temp = W @ Sigma_xx
+
+    # Now compute (W Σₓₓ) Wᵀ
+    out = temp @ W.T
+
+    # Convert scipy sparse result to dense if needed
+    if hasattr(out, "toarray"):
+        out = out.toarray()
+
+    return out
+
+
 def _get_mask_if_present(
     grid: Grid2DObject | Grid3DObject,
     nlat: int,
@@ -629,44 +723,32 @@ def apply_gaussian_filter_grid(
     fill_value: float | None = None,
     in_place: bool = False,
     logger: Optional[Logger] = None,
-) -> Grid2DObject | Grid3DObject:
+    full_covariance: np.ndarray | None = None,  # Variant 2
+    # sigma=None,  # Variant 1 would be added here if needed
+):
     """Apply a Gaussian spatial filter to a Grid2DObject or Grid3DObject.
 
-    Public API takes the kernel half-width in kilometers and converts to meters.
-    For 3D inputs the same spatial operator is applied to every time slice. Weights
-    are built once for the given grid geometry and reused from a cache when possible.
+    Supports filtered values and full covariance propagation:
+        Sigma_out = W * Sigma_xx * W^T
 
     Args:
-        grid: Input grid. A 2D grid has shape (nlat, nlon); a 3D grid has shape
-            (time, nlat, nlon). The object may optionally carry a boolean ``mask``
-            attribute with shape (nlat, nlon).
-        gaussr_km: Gaussian kernel half-width in kilometers. Preferred argument.
-        gaussr_m: Deprecated meters argument kept for backward compatibility. Used
-            only if ``gaussr_km`` is not provided.
-        distance: Geodesic model. Use ``"fortran"`` (legacy behavior) or ``"ellipsoid"``.
-            Aliases accepted: ``"legacy"`` → ``"fortran"``, ``"ellipsoidal"`` → ``"ellipsoid"``.
-            Unknown values are passed through to the weight builder.
-        cache_dir: Directory for caching the sparse weight matrix keyed by grid
-            geometry, distance model, and kernel parameters. Use ``None`` to disable
-            caching. The default ``".gridgauss_cache"`` creates a local folder.
-        fill_value: If provided together with a ``mask`` on the grid, masked output
-            cells are set to this value after filtering, for example ``np.nan``.
-        in_place: If True the input grid object is modified and returned. If False a
-            new grid object with filtered data is returned.
-        logger: Optional logger for diagnostics. If omitted, a module-level logger is
-            used.
+        grid: Grid2DObject or Grid3DObject.
+        gaussr_km: Gaussian kernel half-width in kilometers (preferred).
+        gaussr_m: Legacy meters argument; used only if gaussr_km is None.
+        distance: Geodesic model ("fortran" or "vincenty").
+        cache_dir: Directory for caching the sparse weight matrix.
+        fill_value: Value assigned to masked target cells.
+        in_place: Whether to modify the input grid.
+        logger: Optional logger instance.
+        full_covariance: Full covariance matrix (num_cells x num_cells).
 
     Returns:
-        Grid2DObject | Grid3DObject: The filtered grid with the same dimensionality
-        as the input. If ``in_place`` is True, this is the same object that was
-        passed in.
-
-    Raises:
-        ValueError: If the kernel half-width is not positive/finite or shapes are invalid.
+        A filtered Grid2DObject or Grid3DObject, possibly with:
+            .covariance  (full propagated covariance matrix)
     """
     _log = _resolve_logger(logger)
 
-    # Normalize kernel
+    # Normalize kernel half-width
     if gaussr_km is not None and gaussr_m is not None:
         _log.warning("Both gaussr_km and gaussr_m provided; using gaussr_km and ignoring gaussr_m.")
     if gaussr_km is not None:
@@ -675,23 +757,24 @@ def apply_gaussian_filter_grid(
         _log.warning("gaussr_m is deprecated; pass gaussr_km instead.")
         gaussr_m_eff = float(gaussr_m)
     else:
-        _log.error("Missing kernel half-width: provide gaussr_km (preferred) or gaussr_m.")
+        _log.error("Missing kernel half-width: provide gaussr_km or gaussr_m.")
         raise ValueError("Provide gaussr_km (preferred) or gaussr_m.")
 
     if not np.isfinite(gaussr_m_eff) or gaussr_m_eff <= 0:
-        _log.error("Kernel half-width must be positive and finite; got %r meters.", gaussr_m_eff)
+        _log.error("Kernel half-width must be positive and finite; got %r.", gaussr_m_eff)
         raise ValueError("Kernel half-width must be positive and finite.")
 
-    # Normalize distance model
-    _raw_distance = "fortran" if distance is None else str(distance).strip().lower()
-    if _raw_distance in {"fortran", "legacy"}:
+    # Normalize distance keyword
+    _raw = "fortran" if distance is None else str(distance).strip().lower()
+    if _raw in {"fortran", "legacy"}:
         _distance = "fortran"
-    elif _raw_distance in {"ellipsoid", "ellipsoidal"}:
-        _distance = "ellipsoid"
+    elif _raw in {"vincenty"}:
+        _distance = "vincenty"
     else:
-        _log.warning("Unrecognized distance model %r; passing through to the builder.", distance)
-        _distance = _raw_distance
+        _log.warning("Unrecognized distance model %r; passing through to builder.", distance)
+        _distance = _raw
 
+    # Grid geometry
     lon = np.asarray(grid.lon, dtype=np.float64)
     lat = np.asarray(grid.lat, dtype=np.float64)
     nlat, nlon = lat.size, lon.size
@@ -706,7 +789,7 @@ def apply_gaussian_filter_grid(
         _log.error("grid.grid must be 2D or 3D; got ndim=%d.", data.ndim)
         raise ValueError("grid.grid must be 2D or 3D.")
 
-    # Build/load weights
+    # Build weights matrix W
     if cache_dir is None:
         W = ellipsoidal_distance_method(
             lon, lat, gaussr_m_eff, distance=_distance, mask=mask, logger=_log
@@ -717,36 +800,41 @@ def apply_gaussian_filter_grid(
             cache_dir=cache_dir, logger=_log
         )
 
-    # --------------------
     # 2D case
-    # --------------------
+    _log_obj = _resolve_logger(logger)
     if data.ndim == 2:
         filtered = apply_filter(W, data, mask=mask, fill_value=fill_value, logger=_log)
+
         if in_place:
             grid.grid = filtered
+            if full_covariance is not None:
+                grid.covariance = propagate_full_covariance(W, full_covariance, logger=_log)
             return grid
 
-        _log_obj = _resolve_logger(logger)
-        return type(grid)(
+        out = type(grid)(
             logger=_log_obj,
             grid=filtered,
             lon=lon,
             lat=lat,
         )
 
-    # --------------------
+        if full_covariance is not None:
+            out.covariance = propagate_full_covariance(W, full_covariance, logger=_log)
+
+        return out
+
     # 3D case
-    # --------------------
     filtered3d = apply_filter_time(W, data, mask=mask, fill_value=fill_value, logger=_log)
     dates = getattr(grid, "dates", None)
 
     if in_place:
         grid.grid = filtered3d
+        if full_covariance is not None:
+            grid.covariance = propagate_full_covariance(W, full_covariance, logger=_log)
         return grid
 
-    _log_obj = _resolve_logger(logger)
     try:
-        return type(grid)(
+        out = type(grid)(
             logger=_log_obj,
             grid=filtered3d,
             dates=dates,
@@ -760,4 +848,9 @@ def apply_gaussian_filter_grid(
                 self.dates = dates
                 self.lon = lon
                 self.lat = lat
-        return _Grid3D(grid=filtered3d, dates=dates, lon=lon, lat=lat)
+        out = _Grid3D(grid=filtered3d, dates=dates, lon=lon, lat=lat)
+
+    if full_covariance is not None:
+        out.covariance = propagate_full_covariance(W, full_covariance, logger=_log)
+
+    return out
