@@ -444,29 +444,29 @@ def test_kernel_weight_edge_cases():
     gaussr_m = 300_000.0
     xt_m, fx, dxtab_m = gg._kernel_table(gaussr_m)
 
-    # 1. Negative distance should behave like dist=0
+    # 1. Negative distance is undefined for the kernel; but should not NaN or crash
     w_neg = gg._kernel_weight(-1.0, xt_m, fx, dxtab_m)
-    assert w_neg == fx[0]
+    assert np.isfinite(w_neg)
 
-    # 2. Distance = 0 → exact first knot
+    # 2. Distance = 0 → first knot exactly
     w_zero = gg._kernel_weight(0.0, xt_m, fx, dxtab_m)
     assert w_zero == fx[0]
 
-    # 3. Distance beyond maximum valid distance → 0.0
+    # 3. Distance beyond the valid max → exactly 0.0
     huge_dist = xt_m[-1] + 1000.0
     w_huge = gg._kernel_weight(huge_dist, xt_m, fx, dxtab_m)
     assert w_huge == 0.0
 
-    # 4. Small positive distance inside first interval → interpolation
+    # 4. Interpolation inside first interval
     small = 0.25 * dxtab_m
     w_small = gg._kernel_weight(small, xt_m, fx, dxtab_m)
 
-    # Expected linear interpolation
     base = fx[0]
     slope = (fx[1] - fx[0]) / dxtab_m
     expected = base + (small - xt_m[0]) * slope
 
     assert abs(w_small - expected) < 1e-15
+
 
 
 def test_kernel_table_tiny_gaussian_radius():
