@@ -736,3 +736,37 @@ def test_mask_crc_behavior():
 
     # Case 4: CRC must be a Python int
     assert isinstance(crc1, int)
+
+
+def test_cache_key_uniqueness_and_stability():
+    lon = np.linspace(0.0, 30.0, 7)
+    lat = np.linspace(-15.0, 15.0, 5)
+
+    # Base parameters
+    key1 = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
+
+    # Changing lon should change key
+    lon2 = lon + 1.0
+    key2 = gg._cache_key(lon2, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
+    assert key1 != key2
+
+    # Changing lat should change key
+    lat2 = lat * 1.1
+    key3 = gg._cache_key(lon, lat2, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
+    assert key1 != key3
+
+    # Changing gaussr_m must change the key
+    key4 = gg._cache_key(lon, lat, gaussr_m=350_000.0, distance="fortran", mask_crc=0)
+    assert key1 != key4
+
+    # Changing distance model must change the key
+    key5 = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="vincenty", mask_crc=0)
+    assert key1 != key5
+
+    # Changing mask CRC must change key
+    key6 = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=12345)
+    assert key1 != key6
+
+    # Same inputs must always generate the same key (stability)
+    key1_repeat = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
+    assert key1 == key1_repeat
