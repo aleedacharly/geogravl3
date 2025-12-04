@@ -513,3 +513,23 @@ def test_ellipsoidal_distance_method_invalid_distance():
         assert False, "Expected ValueError for invalid distance model."
     except ValueError:
         pass
+
+
+def test_ellipsoidal_distance_method_mask_shape_mismatch():
+    lon = np.linspace(0.0, 20.0, 6)   # nlon = 6
+    lat = np.linspace(-10.0, 10.0, 5) # nlat = 5
+
+    # Wrong mask shape: should be (5,6)
+    wrong_mask = np.zeros((4, 6), dtype=bool)
+
+    try:
+        gg.ellipsoidal_distance_method(
+            lon,
+            lat,
+            gaussr_m=200_000.0,
+            distance="fortran",
+            mask=wrong_mask,
+        )
+        assert False, "Expected ValueError for mask shape mismatch."
+    except ValueError:
+        pass
