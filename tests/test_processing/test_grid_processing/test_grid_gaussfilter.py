@@ -414,3 +414,16 @@ def test__lon_neighborhood_indices_non_global_no_wrap():
     # Expected longitudes within [center-halfspan, center+halfspan] = [-10, 20]
     # Only 0°, 10°, 20° fall in that window
     assert out == [0, 1, 2]
+
+
+def test__lat_bounds_indices_descending_latitudes():
+    # Descending latitude grid
+    lat = np.array([30.0, 20.0, 10.0, 0.0, -10.0])
+    center = 15.0
+    halfspan = 7.0  # window = [8, 22]
+
+    # Expected:
+    # Within [8,22] -> points at 20° (index 1) and 10° (index 2)
+    j0, j1 = gg._lat_bounds_indices(lat, center, halfspan)
+
+    assert (j0, j1) == (1, 2)
