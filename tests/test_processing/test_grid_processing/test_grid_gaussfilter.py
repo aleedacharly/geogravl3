@@ -314,3 +314,66 @@ def test_apply_gaussian_filter_grid_2d_mask_and_fill_value():
     assert np.allclose(out.grid[mask], 1.0, atol=1e-10)
     # Invalid region becomes NaN
     assert np.isnan(out.grid[~mask]).all()
+
+
+def test_apply_filter_invalid_W_type():
+    """apply_filter should raise TypeError when W is not a CSR matrix."""
+    data = np.ones((4, 4))
+    W_wrong = np.eye(16)  # numpy array, not csr_matrix
+    try:
+        gg.apply_filter(W_wrong, data)
+        assert False, "Expected TypeError for non-CSR W."
+    except TypeError:
+        pass
+
+
+def test_get_mask_if_present_wrong_shape():
+    """_get_mask_if_present should reject masks with wrong shape."""
+    grid = Grid2DObject(grid=np.ones((4, 4)), lon=np.arange(4), lat=np.arange(4))
+    grid.mask = np.zeros((3, 3), dtype=bool)  # wrong shape
+    try:
+        gg._get_mask_if_present(grid, 4, 4)
+        assert False, "Expected ValueError for wrong mask shape."
+    except ValueError:
+        pass
+
+
+def test_ellipsoidal_distance_method_too_few_points():
+    """ellipsoidal_distance_method should reject grids with fewer than 2 points."""
+    lon = np.array([0.0])
+    lat = np.array([0.0])
+    try:
+        gg.ellipsoidal_distance_method(lon, lat, gaussr_m=100000.0)
+        assert False, "Expected ValueError for insufficient lon/lat points."
+    except ValueError:
+        pass
+
+
+def test_load_csr_missing_file(tmp_path):
+    """_load_csr should fail with FileNotFoundError if file missing."""
+    missing = tmp_path / "no_such_file.npz"
+    try:
+        gg._load_csr(missing)
+        assert False, "Expected FileNotFoundError."
+    except FileNotFoundError:
+        pass
+
+
+def test_apply_gaussian_filter_grid_invalid_dimension():
+    """apply_gaussian_filter_grid should reject grids whose data is not 2D or 3D."""
+    class FakeGrid:
+        # minimal attributes needed
+        lon = np.arange(4)
+        lat = np.arange(4)
+        mask = None
+
+        def __init__(self, grid):
+            self.grid = grid
+
+    fake = FakeGrid(grid=np.ones((4, 4, 4, 4)))  # 4D → invalid
+
+    try:
+        gg.apply_gaussian_filter_grid(fake, gaussr_m=100000.0)
+        assert False, "Expected ValueError for ndim != 2 or 3."
+    except ValueError:
+        pass
