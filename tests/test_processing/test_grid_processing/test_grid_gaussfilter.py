@@ -559,3 +559,26 @@ def test_ellipsoidal_distance_method_skips_masked_source_rows():
     # That source row should contribute no outgoing weights (all zeros)
     for src in masked_source_indices:
         assert W[:, src].nnz == 0, "Masked source row should produce no weights."
+
+
+def test_ellipsoidal_distance_method_zero_neighbor_rows():
+    # Grid geometry (values don't matter because mask excludes everything)
+    lon = np.linspace(0.0, 30.0, 4)
+    lat = np.linspace(-10.0, 10.0, 3)
+    nlat, nlon = len(lat), len(lon)
+
+    # Mask excludes ALL cells -> no sources, no targets
+    mask = np.zeros((nlat, nlon), dtype=bool)
+
+    W = gg.ellipsoidal_distance_method(
+        lon,
+        lat,
+        gaussr_m=100_000.0,   # radius irrelevant because mask eliminates all cells
+        distance="fortran",
+        mask=mask,
+    )
+
+    dense_W = W.toarray()
+
+    # Entire matrix must be zero because all cells are masked out
+    assert np.all(dense_W == 0.0), "Fully masked grid must yield all-zero weight matrix."
