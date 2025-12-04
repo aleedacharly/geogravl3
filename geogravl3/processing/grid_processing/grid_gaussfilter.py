@@ -666,7 +666,7 @@ def apply_gaussian_filter_grid(
     """
     _log = _resolve_logger(logger)
 
-    # Normalize kernel: prefer km; fall back to deprecated meters
+    # Normalize kernel
     if gaussr_km is not None and gaussr_m is not None:
         _log.warning("Both gaussr_km and gaussr_m provided; using gaussr_km and ignoring gaussr_m.")
     if gaussr_km is not None:
@@ -682,7 +682,7 @@ def apply_gaussian_filter_grid(
         _log.error("Kernel half-width must be positive and finite; got %r meters.", gaussr_m_eff)
         raise ValueError("Kernel half-width must be positive and finite.")
 
-    # Normalize distance model, allow common aliases
+    # Normalize distance model
     _raw_distance = "fortran" if distance is None else str(distance).strip().lower()
     if _raw_distance in {"fortran", "legacy"}:
         _distance = "fortran"
@@ -692,46 +692,51 @@ def apply_gaussian_filter_grid(
         _log.warning("Unrecognized distance model %r; passing through to the builder.", distance)
         _distance = _raw_distance
 
-    # Coordinates (Grid classes are expected to ensure 1D lon/lat)
     lon = np.asarray(grid.lon, dtype=np.float64)
     lat = np.asarray(grid.lat, dtype=np.float64)
-    assert lon.ndim == 1 and lat.ndim == 1, "Grid invariants violated: lon/lat must be 1D."
     nlat, nlon = lat.size, lon.size
 
-    # Data and optional mask
+    # Data + mask
     data = np.asarray(grid.grid)
     if data.ndim == 2:
-        assert data.shape == (nlat, nlon), "Grid2DObject shape invariant violated."
         mask = _get_mask_if_present(grid, nlat, nlon, logger=_log)
     elif data.ndim == 3:
-        t, nnlat, nnlon = data.shape
-        assert (nnlat, nnlon) == (nlat, nlon), "Grid3DObject shape invariant violated."
         mask = _get_mask_if_present(grid, nlat, nlon, logger=_log)
     else:
         _log.error("grid.grid must be 2D or 3D; got ndim=%d.", data.ndim)
-        raise ValueError("grid.grid must be 2D (nlat,nlon) or 3D (time,nlat,nlon).")
+        raise ValueError("grid.grid must be 2D or 3D.")
 
-    # Build or load weights using meters internally
+    # Build/load weights
     if cache_dir is None:
-        _log.debug("apply_gaussian_filter_grid: building W (no cache)")
         W = ellipsoidal_distance_method(
             lon, lat, gaussr_m_eff, distance=_distance, mask=mask, logger=_log
         )
     else:
-        _log.debug("apply_gaussian_filter_grid: cache=%s", cache_dir)
         W, _ = ellipsoidal_distance_method_cached(
-            lon, lat, gaussr_m_eff, distance=_distance, mask=mask, cache_dir=cache_dir, logger=_log
+            lon, lat, gaussr_m_eff, distance=_distance, mask=mask,
+            cache_dir=cache_dir, logger=_log
         )
 
-    # Apply filter
+    # --------------------
+    # 2D case
+    # --------------------
     if data.ndim == 2:
         filtered = apply_filter(W, data, mask=mask, fill_value=fill_value, logger=_log)
         if in_place:
             grid.grid = filtered
             return grid
-        return type(grid)(grid=filtered, lon=lon, lat=lat)
 
+        _log_obj = _resolve_logger(logger)
+        return type(grid)(
+            logger=_log_obj,
+            grid=filtered,
+            lon=lon,
+            lat=lat,
+        )
+
+    # --------------------
     # 3D case
+    # --------------------
     filtered3d = apply_filter_time(W, data, mask=mask, fill_value=fill_value, logger=_log)
     dates = getattr(grid, "dates", None)
 
@@ -739,8 +744,15 @@ def apply_gaussian_filter_grid(
         grid.grid = filtered3d
         return grid
 
+    _log_obj = _resolve_logger(logger)
     try:
-        return type(grid)(grid=filtered3d, dates=dates, lon=lon, lat=lat)
+        return type(grid)(
+            logger=_log_obj,
+            grid=filtered3d,
+            dates=dates,
+            lon=lon,
+            lat=lat,
+        )
     except Exception:
         class _Grid3D:
             def __init__(self, grid, dates, lon, lat):

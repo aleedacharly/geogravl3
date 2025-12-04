@@ -16,7 +16,6 @@ This module defines:
 import copy
 from abc import ABC
 from logging import Logger
-
 import numpy as np
 
 
@@ -177,8 +176,7 @@ class GridBase(ABC):
 
 
 class Grid2DObject(GridBase):
-    """
-    Represents 2D grids and associated coordinates.
+    """Represents 2D grids and associated coordinates.
 
     Attributes
     ----------
@@ -190,82 +188,100 @@ class Grid2DObject(GridBase):
         A 1D array containing the latitude coordinates [n].
     """
 
-    def __init__(self, logger: Logger, grid: np.ndarray, lon: np.ndarray, lat: np.ndarray) -> None:
+    def __init__(
+        self,
+        grid: np.ndarray,
+        lon: np.ndarray,
+        lat: np.ndarray,
+        logger: Logger | None = None,
+    ) -> None:
+        """Initialize a Grid2DObject.
+
+        Parameters
+        ----------
+        grid : np.ndarray
+            2D array of shape (nlat, nlon).
+        lon : np.ndarray
+            1D longitude array.
+        lat : np.ndarray
+            1D latitude array.
+        logger : Logger or None
+            Optional logger instance. If None, a default logger is used.
         """
-        Initialize an Grid2DObject instance with grids and coordinates.
+        import logging
 
-        Args:
-            logger (Logger): Logger instance for logging information and debugging messages.
-            grid (np.ndarray): A 2D array containing the grid [n x m].
-            lon (np.ndarray): A 1D array containing the longitude coordinates [m].
-            lat (np.ndarray): A 1D array containing the latitude coordinates [n].
+        logger = logger if isinstance(logger, Logger) else logging.getLogger(__name__)
 
-        Attributes:
-            grid (np.ndarray): The grid.
-            lon (np.ndarray): The longitude coordiantes of the grid
-            lat (np.ndarray): the latitude coordinates of the grid
-
-        Raises:
-            ValueError: If the dimensions are not fitting together
-        """
         if grid.ndim != 2:
             message = f"Grid2DObject expects 2D grid, got {grid.ndim}D"
             logger.error(message)
             raise ValueError(message)
+
         super().__init__(logger=logger, grid=grid, lon=lon, lat=lat)
 
     def to_Grid3DObject(self, logger, date):
         """Convert a Grid2DObject to a 3D Object with the provided time."""
-        return Grid3DObject(logger=logger,
-                            grid=np.expand_dims(self.grid, axis=0),
-                            dates=np.array([date]),
-                            lon=self.lon,
-                            lat=self.lat)
+        return Grid3DObject(
+            grid=np.expand_dims(self.grid, axis=0),
+            dates=np.array([date]),
+            lon=self.lon,
+            lat=self.lat,
+            logger=logger,
+        )
 
 
 class Grid3DObject(GridBase):
-    """
-    Represents 3D grids and associated coordinates.
+    """Represents 3D grids and associated coordinates.
 
     Attributes
     ----------
     grid : np.ndarray
         A 3D array containing the grid [t x n x m].
     dates : np.ndarray
-        A 1D array containing the dates, as datetime.date objects, corresponding to the data [t].
+        A 1D array containing the dates corresponding to the data [t].
     lon : np.ndarray
         A 1D array containing the longitude coordinates [m].
     lat : np.ndarray
         A 1D array containing the latitude coordinates [n].
     """
 
-    def __init__(self, logger: Logger, grid: np.ndarray, dates: np.ndarray, lon: np.ndarray, lat: np.ndarray) -> None:
+    def __init__(
+        self,
+        grid: np.ndarray,
+        dates: np.ndarray,
+        lon: np.ndarray,
+        lat: np.ndarray,
+        logger: Logger | None = None,
+    ) -> None:
+        """Initialize a Grid3DObject.
+
+        Parameters
+        ----------
+        grid : np.ndarray
+            3D array of shape (time, nlat, nlon).
+        dates : np.ndarray
+            1D array of timestamps of length equal to `time`.
+        lon : np.ndarray
+            1D longitude array.
+        lat : np.ndarray
+            1D latitude array.
+        logger : Logger or None
+            Optional logger instance. If None, a default logger is used.
         """
-        Initialize an Grid3DObject instance with grid, coordinates, and dates.
+        import logging
 
-        Args:
-            logger (Logger): Logger instance for logging information and debugging messages.
-            grid (dt.date): A 3D array containing the grid [t x n x m].
-            dates (np.ndarray): A 1D array containing the dates of the grid [t].
-            lon (np.ndarray): A 1D array containing the longitude coordinates [m].
-            lat (np.ndarray): A 1D array containing the latitude coordinates [n].
+        logger = logger if isinstance(logger, Logger) else logging.getLogger(__name__)
 
-        Attributes:
-            grid (np.ndarray): The grid.
-            dates (np.ndarray): the dates in datetime.date format
-            lon (np.ndarray): The longitude coordinates of the grid
-            lat (np.ndarray): the latitude coordinates of the grid
-
-        Raises:
-            ValueError: If the dimensions are not fitting together
-        """
         if grid.ndim != 3:
             message = f"Grid3DObject expects 3D grid, got {grid.ndim}D"
             logger.error(message)
             raise ValueError(message)
 
         if grid.shape[0] != dates.shape[0]:
-            message = f"Time dimension mismatch: grid time={grid.shape[0]}, dates={dates.shape[0]}"
+            message = (
+                f"Time dimension mismatch: grid time={grid.shape[0]}, "
+                f"dates={dates.shape[0]}"
+            )
             logger.error(message)
             raise ValueError(message)
 
@@ -274,27 +290,19 @@ class Grid3DObject(GridBase):
 
     def to_Grid2DObject(self, logger: Logger, index: int) -> Grid2DObject:
         """Reduce Grid3DObject to Grid2DObject for one given timestep (index)."""
-        return Grid2DObject(logger=logger, grid=np.squeeze(self.grid[index]), lon=self.lon, lat=self.lat)
+        return Grid2DObject(
+            grid=np.squeeze(self.grid[index]),
+            lon=self.lon,
+            lat=self.lat,
+            logger=logger,
+        )
 
-    # Extra comparison for time dimension
     def same_time(self, other: "Grid3DObject") -> bool:
-        """
-        Compare if two 3D grids have the same time coordinates.
-
-        Returns
-        -------
-        Bool: True if same time array, False else
-        """
+        """Check if two 3D grids have the same time coordinates."""
         return np.array_equal(self.dates, other.dates)
 
     def same_grid(self, other: "Grid3DObject") -> bool:
-        """
-        Compare if two 3D grids have the same coordinates in all dimensions(lat, lon, time).
-
-        Returns
-        -------
-        Bool: True if same dimension, False else
-        """
+        """Check if two 3D grids have the same spatial and temporal coordinates."""
         return (
             np.array_equal(self.lat, other.lat)
             and np.array_equal(self.lon, other.lon)
@@ -303,13 +311,7 @@ class Grid3DObject(GridBase):
 
     @property
     def ntime(self) -> int:
-        """
-        Length of time array.
-
-        Returns
-        -------
-        int: lengths of time array
-        """
+        """Return the number of time steps."""
         return self.dates.shape[0]
 
 
