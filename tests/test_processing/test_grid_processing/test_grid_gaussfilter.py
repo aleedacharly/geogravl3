@@ -599,3 +599,21 @@ def test__lon_neighborhood_indices_large_halfspan_includes_all():
 
     # All indices must be included
     assert out == list(range(len(lon)))
+
+
+def test__lon_neighborhood_indices_raises_for_single_longitude():
+    lon = np.array([10.0])  # only one longitude, invalid
+    center = 10.0
+    halfspan = 5.0
+
+    try:
+        gg._lon_neighborhood_indices(
+            lon=lon,
+            center_deg=center,
+            halfspan_deg=halfspan,
+            is_global=False,
+            logger=None,
+        )
+        assert False, "Expected ValueError for nlon < 2."
+    except ValueError:
+        pass
