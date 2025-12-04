@@ -713,3 +713,26 @@ def test_apply_filter_time_invalid_ndim():
         assert False, "Expected ValueError for 4D input to apply_filter_time."
     except ValueError:
         pass
+
+
+def test_mask_crc_behavior():
+    # Case 1: None mask -> CRC = 0
+    crc_none = gg._mask_crc(None)
+    assert crc_none == 0
+
+    # Construct two different masks
+    m1 = np.array([[True, False], [False, True]], dtype=bool)
+    m2 = np.array([[False, False], [True, True]], dtype=bool)
+
+    # Case 2: Different masks must produce different CRCs
+    crc1 = gg._mask_crc(m1)
+    crc2 = gg._mask_crc(m2)
+    assert crc1 != crc2
+
+    # Case 3: Identical masks must share the same CRC
+    m1_copy = m1.copy()
+    crc1_copy = gg._mask_crc(m1_copy)
+    assert crc1 == crc1_copy
+
+    # Case 4: CRC must be a Python int
+    assert isinstance(crc1, int)
