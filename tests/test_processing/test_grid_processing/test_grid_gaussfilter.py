@@ -815,3 +815,43 @@ def test_apply_gaussian_filter_grid_prefers_gaussr_km_over_gaussr_m():
     assert isinstance(out, Grid2DObject)
     assert out.grid.shape == (nlat, nlon)
     assert np.allclose(out.grid, 1.0, atol=1e-10)
+
+
+def test_apply_gaussian_filter_grid_3d_fallback_constructor():
+    # A fake grid class that intentionally *does not* accept logger= or keyword args
+    class BadGrid3D:
+        def __init__(self, grid, dates, lon, lat):
+            self.grid = grid
+            self.dates = dates
+            self.lon = lon
+            self.lat = lat
+
+    # Create a simple 3D field
+    lon = np.linspace(0.0, 20.0, 4)
+    lat = np.linspace(-10.0, 10.0, 3)
+    t = 2
+    data = np.ones((t, len(lat), len(lon)))
+    dates = np.array([np.datetime64("2000-01-01"), np.datetime64("2000-01-02")])
+
+    grid = BadGrid3D(grid=data.copy(), dates=dates, lon=lon, lat=lat)
+
+    # Apply filter: constructor of BadGrid3D will not match expected signature
+    out = gg.apply_gaussian_filter_grid(
+        grid,
+        gaussr_m=300_000.0,
+        distance="fortran",
+        cache_dir=None,
+        fill_value=None,
+        in_place=False,
+    )
+
+    # Expect fallback class instance, not BadGrid3D
+    assert type(out) is not BadGrid3D
+
+    # Fallback class must carry correct attributes
+    assert hasattr(out, "grid")
+    assert hasattr(out, "dates")
+    assert hasattr(out, "lon")
+    assert hasattr(out, "lat")
+
+    assert out.grid.shape == data.shape
