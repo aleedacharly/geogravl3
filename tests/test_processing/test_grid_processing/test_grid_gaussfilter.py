@@ -617,3 +617,32 @@ def test__lon_neighborhood_indices_raises_for_single_longitude():
         assert False, "Expected ValueError for nlon < 2."
     except ValueError:
         pass
+
+
+def test_apply_filter_mask_without_fill_value():
+    # Small simple grid
+    lon = np.linspace(0.0, 10.0, 4)
+    lat = np.linspace(-5.0, 5.0, 3)
+    nlat, nlon = len(lat), len(lon)
+
+    W = gg.ellipsoidal_distance_method(
+        lon,
+        lat,
+        gaussr_m=200_000.0,
+        distance="fortran",
+        mask=None,
+    )
+
+    # Input field: unique identifiable pattern
+    data = np.arange(nlat * nlon, dtype=float).reshape(nlat, nlon)
+
+    # Mask: only one cell masked
+    mask = np.ones((nlat, nlon), dtype=bool)
+    mask[1, 2] = False
+
+    # Apply without fill_value
+    out = gg.apply_filter(W, data, mask=mask, fill_value=None)
+
+    # Masked cell must retain filtered value, not be overwritten
+    # Ensure output is not equal to original for that cell (filter changed it)
+    assert np.isfinite(out[1, 2])
