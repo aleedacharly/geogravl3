@@ -723,8 +723,8 @@ def apply_gaussian_filter_grid(
     fill_value: float | None = None,
     in_place: bool = False,
     logger: Optional[Logger] = None,
-    full_covariance: np.ndarray | None = None,  # Variant 2
-    # sigma=None,  # Variant 1 would be added here if needed
+    full_covariance: np.ndarray | None = None,   # Variant 2
+    sigma: np.ndarray | None = None,             # Variant 1 (uncorrelated std dev)
 ):
     """Apply a Gaussian spatial filter to a Grid2DObject or Grid3DObject.
 
@@ -750,46 +750,48 @@ def apply_gaussian_filter_grid(
 
     # Normalize kernel half-width
     if gaussr_km is not None and gaussr_m is not None:
-        _log.warning("Both gaussr_km and gaussr_m provided; using gaussr_km and ignoring gaussr_m.")
+        _log.warning("Both gaussr_km and gaussr_m provided; using gaussr_km.")
     if gaussr_km is not None:
         gaussr_m_eff = float(gaussr_km) * 1_000.0
     elif gaussr_m is not None:
         _log.warning("gaussr_m is deprecated; pass gaussr_km instead.")
         gaussr_m_eff = float(gaussr_m)
     else:
-        _log.error("Missing kernel half-width: provide gaussr_km or gaussr_m.")
-        raise ValueError("Provide gaussr_km (preferred) or gaussr_m.")
+        _log.error("Missing kernel half-width.")
+        raise ValueError("Provide gaussr_km or gaussr_m.")
 
     if not np.isfinite(gaussr_m_eff) or gaussr_m_eff <= 0:
-        _log.error("Kernel half-width must be positive and finite; got %r.", gaussr_m_eff)
         raise ValueError("Kernel half-width must be positive and finite.")
 
-    # Normalize distance keyword
-    _raw = "fortran" if distance is None else str(distance).strip().lower()
-    if _raw in {"fortran", "legacy"}:
+    # Normalize distance model
+    raw_distance = "fortran" if distance is None else str(distance).strip().lower()
+    if raw_distance in {"fortran", "legacy"}:
         _distance = "fortran"
-    elif _raw in {"vincenty"}:
+    elif raw_distance == "vincenty":
         _distance = "vincenty"
     else:
-        _log.warning("Unrecognized distance model %r; passing through to builder.", distance)
-        _distance = _raw
+        _log.warning("Unrecognized distance model %r", distance)
+        _distance = raw_distance
 
-    # Grid geometry
-    lon = np.asarray(grid.lon, dtype=np.float64)
-    lat = np.asarray(grid.lat, dtype=np.float64)
+    # Geometry
+    lon = np.asarray(grid.lon, float)
+    lat = np.asarray(grid.lat, float)
     nlat, nlon = lat.size, lon.size
 
-    # Data + mask
+    # Data and mask
     data = np.asarray(grid.grid)
-    if data.ndim == 2:
-        mask = _get_mask_if_present(grid, nlat, nlon, logger=_log)
-    elif data.ndim == 3:
-        mask = _get_mask_if_present(grid, nlat, nlon, logger=_log)
-    else:
-        _log.error("grid.grid must be 2D or 3D; got ndim=%d.", data.ndim)
+    if data.ndim not in (2, 3):
         raise ValueError("grid.grid must be 2D or 3D.")
+    mask = _get_mask_if_present(grid, nlat, nlon, logger=_log)
 
-    # Build weights matrix W
+    # Validate sigma shape if provided
+    if sigma is not None:
+        if data.ndim == 2 and sigma.shape != (nlat, nlon):
+            raise ValueError("sigma must have shape (nlat, nlon) for 2D grids.")
+        if data.ndim == 3 and sigma.shape != (data.shape[0], nlat, nlon):
+            raise ValueError("sigma must have shape (ntime, nlat, nlon) for 3D grids.")
+
+    # Build weights
     if cache_dir is None:
         W = ellipsoidal_distance_method(
             lon, lat, gaussr_m_eff, distance=_distance, mask=mask, logger=_log
@@ -800,15 +802,22 @@ def apply_gaussian_filter_grid(
             cache_dir=cache_dir, logger=_log
         )
 
+    # ---------------------
     # 2D case
+    # ---------------------
     _log_obj = _resolve_logger(logger)
     if data.ndim == 2:
         filtered = apply_filter(W, data, mask=mask, fill_value=fill_value, logger=_log)
 
         if in_place:
             grid.grid = filtered
+
+            if sigma is not None:
+                grid.sigma = propagate_uncorrelated_variance(W, sigma, logger=_log)
+
             if full_covariance is not None:
                 grid.covariance = propagate_full_covariance(W, full_covariance, logger=_log)
+
             return grid
 
         out = type(grid)(
@@ -818,19 +827,29 @@ def apply_gaussian_filter_grid(
             lat=lat,
         )
 
+        if sigma is not None:
+            out.sigma = propagate_uncorrelated_variance(W, sigma, logger=_log)
+
         if full_covariance is not None:
             out.covariance = propagate_full_covariance(W, full_covariance, logger=_log)
 
         return out
 
+    # ---------------------
     # 3D case
+    # ---------------------
     filtered3d = apply_filter_time(W, data, mask=mask, fill_value=fill_value, logger=_log)
     dates = getattr(grid, "dates", None)
 
     if in_place:
         grid.grid = filtered3d
+
+        if sigma is not None:
+            grid.sigma = propagate_uncorrelated_variance(W, sigma, logger=_log)
+
         if full_covariance is not None:
             grid.covariance = propagate_full_covariance(W, full_covariance, logger=_log)
+
         return grid
 
     try:
@@ -849,6 +868,9 @@ def apply_gaussian_filter_grid(
                 self.lon = lon
                 self.lat = lat
         out = _Grid3D(grid=filtered3d, dates=dates, lon=lon, lat=lat)
+
+    if sigma is not None:
+        out.sigma = propagate_uncorrelated_variance(W, sigma, logger=_log)
 
     if full_covariance is not None:
         out.covariance = propagate_full_covariance(W, full_covariance, logger=_log)
