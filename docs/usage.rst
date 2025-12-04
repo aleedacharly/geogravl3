@@ -32,7 +32,7 @@ To run a full pipeline with definitions provided in a :doc:`configuration file <
     import geogravl3
 
     config = geogravl3.load_configuration(path=config_file)
-    geogravl3.pipeline.run_pipeline()
+    geogravl3.pipeline.run_pipeline(config_dict=config)
 
 To access all other functions of the package directly, they have to be imported explicitly.
 
