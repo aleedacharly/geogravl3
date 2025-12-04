@@ -1,15 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: CONFIG
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 [build-system]
-requires = [
-    "setuptools>=61.2",
-    "setuptools-git",
-]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
 [project]
 name = "geogravL3"
@@ -19,20 +16,23 @@ description = "Grace Level 3 Python package."
 authors = [
   {name = "Eva Boergens", email = "boergens@gfz.de"}
 ]
-license = {text = "GPL-3.0-or-later"}
+license = "GPL-3.0-or-later"
+license-files = ["LICEN[CS]E*", "AUTHORS.rst"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering",
-    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
     "Natural Language :: English",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13"
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14"
 ]
 keywords = [
-    "remote sensing"
+    "remote sensing",
+    "GRACE",
+    "gravity"
 ]
 dependencies = [
     "netCDF4",
@@ -65,7 +65,7 @@ test = [
     "pytest>=3",
     "pytest-cov",
     "pytest-reporter-html1",
-    "urlchecker",
+    "lychee",
 ]
 
 lint = [
@@ -91,20 +91,23 @@ geogravL3 = "geogravl3.cli:main"
 "Change log" = "https://git.gfz-potsdam.de/grace_l3/geogravl3/-/blob/main/HISTORY.rst"
 # "Zenodo" = "https://zenodo.org/record/doi_number"
 
-[tool.setuptools]
-zip-safe = false
-include-package-data = true
-license-files = ["LICENSE"]
+[tool.hatch.version]
+path = "geogravl3/version.py"
 
-[tool.setuptools.packages.find]
+[tool.hatch.build]
+packages = ["geogravl3", "LICENSES"]
 exclude = [
-    "docs*",
-    "tests*",
+    ".coveragerc",
+    ".editorconfig",
+    ".gitattributes",
+    ".gitlab-ci.yml",
+    ".gitlab/**",
+    "docs/**",
+    "tests/**",
+    "geogravl3/resources/**",
+    "__pycache__/**",
+    "*.py[co]",
 ]
-namespaces = false
-
-[tool.setuptools.dynamic]
-version = {attr = "geogravl3.version.__version__"}
 
 [tool.pydocstyle]
 match = ".*\\.py"   # only .py files

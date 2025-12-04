@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: CONFIG
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 
@@ -66,7 +67,8 @@ lint: ## check for style issues
 		(cat ./tests/linting/pydocstyle.log && exit 1)
 
 urlcheck: ## check for dead URLs
-	urlchecker check . --file-types .py,.rst,.md,.json
+	lychee '**/*.md' '**/*.rst' '**/*.py' '**/*.json' --no-progress --verbose \
+		--exclude '/-/raw/main/geogravl3/resources'
 
 test: ## run tests quickly with the default Python
 	pytest
@@ -101,7 +103,7 @@ docs: ## generate Sphinx HTML documentation, including API docs
 	rm -f docs/modules.rst
 	sphinx-apidoc geogravl3 -o docs/ --private --doc-project 'Python API reference'
 	$(MAKE) -C docs clean
-	$(MAKE) -C docs html
+	NO_COLOR=1 $(MAKE) -C docs html
 	$(BROWSER) docs/_build/html/index.html
 
 servedocs: docs ## compile the docs watching for changes
@@ -119,3 +121,6 @@ install: clean ## install the package to the active Python's site-packages
 
 gitlab_CI_docker:  ## Build a docker image for CI use within gitlab
 	cd ./tests/CI_docker/; bash ./build_geogravl3_testsuite_image.sh
+
+resources_manifest: ## Create/update the resources_manifest.json containing the checksums of the resource files
+	python -m geogravl3.data_downloads.generate_resources_manifest

@@ -2,8 +2,9 @@
 
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
-"""Tests for utils module."""
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+"""Tests for utils module  in `geogravL3` package."""
 import os
 import shutil
 import math
@@ -43,8 +44,9 @@ class TestUtils:
         cls.config_file = os.path.join(path_testdata, "default_config.json")
         cls.configuration = load_json_configuration(path=cls.config_file)
 
-        cls.configuration['default_settings']['output_folder'] = path_temp_results
-        cls.output_data_path = cls.configuration['default_settings']['output_folder']
+        cls.configuration['mandatory_settings']['output_folder'] = path_temp_results
+        cls.output_data_path = cls.configuration['mandatory_settings']['output_folder']
+        cls.loglevel = cls.configuration['optional_settings']['logging_level']
         cls.logger = create_test_logger()
 
         try:
@@ -90,20 +92,19 @@ class TestUtils:
 
     def test_returns_logger_instance(self):
         """Test that the create_logger function returns a logger instance."""
-        logger = create_logger(self.configuration)
+        logger = create_logger(self.output_data_path, self.loglevel)
         assert isinstance(logger, logging.Logger)
         test_logger = create_test_logger()
         assert isinstance(test_logger, logging.Logger)
 
     def test_logger_has_correct_level(self):
         """Test that the logger has the correct level set."""
-        self.configuration["optional_settings"]["logging_level"] = "DEBUG"
-        logger = create_logger(self.configuration)
+        logger = create_logger(self.output_data_path, "DEBUG")
         assert logger.level == logging.DEBUG
 
     def test_logger_handlers(self):
         """Test that the logger has 2 handlers: file and console."""
-        logger = create_logger(self.configuration)
+        logger = create_logger(self.output_data_path, self.loglevel)
         # should have 2 handlers: file + console
         handler_types = {type(h) for h in logger.handlers}
         assert logging.FileHandler in handler_types
@@ -111,14 +112,28 @@ class TestUtils:
 
     def test_duplicate_call_does_not_duplicate_handlers(self):
         """Test that calling create_logger twice does not duplicate handlers."""
-        logger1 = create_logger(self.configuration)  # noqa: F841
-        logger2 = create_logger(self.configuration)  # call twice
+        logger1 = create_logger(self.output_data_path, self.loglevel)  # noqa: F841
+        logger2 = create_logger(self.output_data_path, self.loglevel)  # call twice
         # should still have only 2 handlers, not duplicated
         assert len(logger2.handlers) == 2
 
     def test_logger_writes_to_file(self):
         """Test that the logger writes to the correct file."""
-        logger = create_logger(self.configuration)
+        logger = create_logger(self.output_data_path, self.loglevel)
+        test_message = "Hello test log!"
+        logger.info(test_message)
+
+        logfile = os.path.join(self.output_data_path, "geogravl3_logfile.log")
+        assert os.path.exists(logfile), "Logfile should be created"
+        f = open(logfile)
+        assert test_message in f.read()
+
+    def test_logger_writes_to_file_multiple_calls(self):
+        """Test that the logger writes to the correct file."""
+        logger = create_logger(self.output_data_path, self.loglevel)
+        test_logger = create_test_logger()
+        test_logger.info('Message for test logger')
+
         test_message = "Hello test log!"
         logger.info(test_message)
 

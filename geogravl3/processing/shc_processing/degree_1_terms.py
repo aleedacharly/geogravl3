@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: SOURCE
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Module to handle degree one terms."""
 
 from logging import Logger
@@ -38,19 +39,19 @@ def estimate_degree1_sh(
     Parameters:
         logger (Logger): A logging object used to record computation progress and debug information.
         sh_objects (SHObject): Input spherical harmonic coefficient matrix containing both
-            cosine (C) and sine (S) terms for expansion up to a certain degree.
+        cosine (C) and sine (S) terms for expansion up to a certain degree.
         lomask (Grid2DObject): A 2D grid object representing the land-ocean mask data, 1 for land, 0 for ocean.
         lmax (int): The maximum spherical harmonic degree included in the calculation.
         love_numbers (dict[str, float]): Dictionary containing Love numbers (e.g., 'k')
-            instrumental in scaling spherical harmonic coefficients.
+        instrumental in scaling spherical harmonic coefficients.
         n_it (int): Number of iterations for sequential refinement during computation
-            Defaults to 5.
+        Defaults to 5.
         buf (int): Buffer size used for calculating the land-ocean mask. Defaults to 200.
 
     Returns:
         np.ndarray: A NumPy array containing the refined degree-1 coefficients after
-            all iterations. The coefficients are returned in terms of equivalent
-            water height (EWH).
+        all iterations. The coefficients are returned in terms of equivalent water height (EWH).
+
     """
     # constants:
     radius = get_constant("earths_radius_iers")
@@ -167,13 +168,15 @@ def int_sphere(logger: Logger, grid: Grid2DObject, radius: float) -> float:
     logger: Logger
         Logger object
     grid : Grid2DObject
+        Object containing grid, lat, lon information
     radius : float
-        Sphere radius (same units as desired for area, e.g. meters or 1 for unit sphere).
+        Sphere radius (same units as desired for area, e.g. meters or 1 for unit sphere)
 
     Returns
     -------
     float
         Integral over the sphere of `grid`.
+
     """
     lat = grid.lat
     lon = grid.lon
@@ -265,20 +268,21 @@ def degree_one_sw06(logger: Logger, ocean_grid: Grid2DObject, kappa: np.ndarray,
     ----------
     logger : Logger
     ocean_grid : Grid2DObject
-        Must provide attributes:
-          - grid: (nlat, nlon) array-like, ocean mask (0/1 or weights)
-          - lat: latitudes in degrees, equally spaced
-          - lon: longitudes in degrees, equally spaced
+    Must provide attributes:
+    - grid: (nlat, nlon) array-like, ocean mask (0/1 or weights)
+    - lat: latitudes in degrees, equally spaced
+    - lon: longitudes in degrees, equally spaced
     kappa: (nlat, nlon) np.ndarray
-        Surface mass change field [kg/m^2]. (Degree-1 must be excluded in its synthesis.)
+    Surface mass change field [kg/m^2]. (Degree-1 must be excluded in its synthesis.)
     oc_n1: np.ndarray
-        Degree-1 surface mass coefficients of the ocean [kg/m^2], ordered
-        [g_deg1_order0_cos, g_deg1_order1_cos, g_deg1_order1_sin].
+    Degree-1 surface mass coefficients of the ocean [kg/m^2], ordered
+    [g_deg1_order0_cos, g_deg1_order1_cos, g_deg1_order1_sin].
 
     Returns
     -------
     degree1_coefficients: np.ndarray
         Estimated degree-1 surface mass coefficients [kg/m^2] (g_deg1_order0_cos, g_deg1_order1_cos, g_deg1_order1_sin).
+
     """
     oc_mask = ocean_grid.grid
     lat = ocean_grid.lat

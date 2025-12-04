@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: CONFIG
-# FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
 name: geogravl3
@@ -14,7 +15,7 @@ dependencies:
   # test requirements
   - pytest
   - pytest-cov
-  - urlchecker
+  - lychee
   # lint requirements
   - flake8
   - pycodestyle
