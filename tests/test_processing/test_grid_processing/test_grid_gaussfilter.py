@@ -683,3 +683,33 @@ def test_apply_filter_time_mask_without_fill_value():
     # Ensure masked cell remains a filtered finite value in both frames
     assert np.isfinite(out[0, 0, 1])
     assert np.isfinite(out[1, 0, 1])
+
+
+def test_apply_filter_time_invalid_ndim():
+    lon = np.linspace(0.0, 10.0, 4)
+    lat = np.linspace(-5.0, 5.0, 3)
+
+    # Build a valid weight matrix first
+    W = gg.ellipsoidal_distance_method(
+        lon,
+        lat,
+        gaussr_m=200_000.0,
+        distance="fortran",
+        mask=None,
+    )
+
+    # Case 1: 2D input (invalid)
+    data_2d = np.ones((3, 4))
+    try:
+        gg.apply_filter_time(W, data_3d=data_2d)
+        assert False, "Expected ValueError for 2D input to apply_filter_time."
+    except ValueError:
+        pass
+
+    # Case 2: 4D input (invalid)
+    data_4d = np.ones((2, 3, 4, 5))
+    try:
+        gg.apply_filter_time(W, data_3d=data_4d)
+        assert False, "Expected ValueError for 4D input to apply_filter_time."
+    except ValueError:
+        pass
