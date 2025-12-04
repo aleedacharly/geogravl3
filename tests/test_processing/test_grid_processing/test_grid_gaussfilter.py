@@ -395,3 +395,22 @@ def test__lon_neighborhood_indices_global_wrap():
     # Only 0° lies within ±30° of 350° after modular wrapping
     assert out == [0]
 
+
+def test__lon_neighborhood_indices_non_global_no_wrap():
+    # A small, non-global grid (span = 30°, so no wrap allowed)
+    lon = np.array([0.0, 10.0, 20.0, 30.0])
+    center = 5.0
+    halfspan = 15.0
+
+    # With is_global=False, longitudes <0 or >30 are invalid
+    out = gg._lon_neighborhood_indices(
+        lon=lon,
+        center_deg=center,
+        halfspan_deg=halfspan,
+        is_global=False,
+        logger=None,
+    )
+
+    # Expected longitudes within [center-halfspan, center+halfspan] = [-10, 20]
+    # Only 0°, 10°, 20° fall in that window
+    assert out == [0, 1, 2]
