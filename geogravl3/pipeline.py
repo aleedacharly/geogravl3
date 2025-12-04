@@ -1,9 +1,9 @@
-# #!/usr/bin/env python
+# !/usr/bin/env python
 
-# # SPDX-License-Identifier: GPL-3.0-or-later
-# # FileType: SOURCE
-# # SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
-# # SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+# SPDX-License-Identifier: GPL-3.0-or-later
+# FileType: SOURCE
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
+# SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 # """Main module."""
 # import os
 # from typing import Dict, Union, List
@@ -96,11 +96,11 @@
 #         details of the underlying issue.
 #     """
 #     goto_synthesis = False
-#     # get a logger
+#     get a logger
 #     logger = create_logger(config_dict["mandatory_settings"]["output_folder"],
 #                            config_dict["optional_settings"]["logging_level"])
 
-#     # download resource files if not already downloaded or running within a local repository
+#     download resource files if not already downloaded or running within a local repository
 #     download_resources(logger=logger)
 
 #     try:
@@ -111,24 +111,24 @@
 #         logger.error(message)
 #         raise Exception(message) from e
 
-#     # read input files into a list of SH coefficient Objects
+#     read input files into a list of SH coefficient Objects
 #     logger.info("Reading input data")
 #     input_shc, dict_date_to_filename = read_input_folder(file_list=config_dict["mandatory_settings"]["input_folder"],
 #                                                          max_degree=config_dict["optional_settings"]["max_degree"],
 #                                                          logger=logger)
-#     # set up a dictionary to store the results
+#     set up a dictionary to store the results
 #     results = [ResultObjects('shc', 'input_data', input_shc)]
 
-#     # ---------------------------------------------------------
-#     # L2B READ MODE: skip all preprocessing if true
-#     # ---------------------------------------------------------
+#     ---------------------------------------------------------
+#     L2B READ MODE: skip all preprocessing if true
+#     ---------------------------------------------------------
 #     read_l2b = (
 #         config_dict["optional_settings"].get("read_l2b_output", False)
 #         or config_dict["optional_settings"].get("readL2BOutput", False)
 #     )
 #     if read_l2b:
 #         logger.info("read_l2b_output=True -> skipping preprocessing and loading L2B SH file.")
-#         # Determine input file
+#         Determine input file
 #         l2b_file = config_dict["optional_settings"].get("l2b_input_file", None)
 #         if l2b_file is None:
 #             raise ValueError("read_l2b_output=True but no 'l2b_input_file' was provided in config.")
@@ -136,39 +136,39 @@
 #             logger=logger,
 #             filename=l2b_file
 #         )
-#         # Replace results and SKIP the rest of preprocessing
+#         Replace results and SKIP the rest of preprocessing
 #         results = [ResultObjects('shc', 'input_data', sh_list)]
 #         goto_synthesis = True
 #         logger.info("L2B spherical harmonic coefficients loaded successfully.")
 #         logger.info("Skipping: mean removal, filtering, low-degree correction, GIA, S2 aliasing, degree-1.")
     
-# 	    # ---------------------------------------------------------
-#         # EARLY EXIT FOR L2B MODE: DO NOT RUN TWS/OBP/ICE PROCESSING
-#         # ---------------------------------------------------------
+# 	    ---------------------------------------------------------
+#         EARLY EXIT FOR L2B MODE: DO NOT RUN TWS/OBP/ICE PROCESSING
+#         ---------------------------------------------------------
 #         logger.info("read_l2b_output=True -> Only performing SH synthesis and writing minimal outputs.")
 
-#         # 1. Load grid definition
+#         1. Load grid definition
 #         grid_def = read_grid_definition(config_dict["optional_settings"]["grid"])
-#         # Load Love numbers (required by sh_synthesis)
+#         Load Love numbers (required by sh_synthesis)
 #         love_numbers = read_load_love_numbers(
 #             logger=logger,
 #             file_name=config_dict["optional_settings"]["love_numbers"]
 #         )
-#         # 2. Perform spherical harmonic synthesis (positional args only!)
+#         2. Perform spherical harmonic synthesis (positional args only!)
 #         grid = sh_synthesis(logger, sh_list, grid_def, love_numbers)        
 
-#         # Save minimal output (so test sees at least one .nc file)
+#         Save minimal output (so test sees at least one .nc file)
 #         out_path = os.path.join(config_dict["mandatory_settings"]["output_folder"], "l2b_synthesized_grid.nc")
 #         write_tws_nc(logger, out_path, grid, grid)   # grid and std-grid dummy for test compatibility
 
 #         logger.info("L2B mode: wrote synthesized grid. Skipping all further processing.")
 #         return
 
-#     # -----------------------------------------------------
-#     # PREPROCESSING (only if NOT goto_synthesis)
-#     # -----------------------------------------------------
+#     -----------------------------------------------------
+#     PREPROCESSING (only if NOT goto_synthesis)
+#     -----------------------------------------------------
 #     if not goto_synthesis:
-#         # Reduce mean field
+#         Reduce mean field
 #         logger.info("Removing mean field")
 #         times = datetime_to_date_float(np.array([s.date for s in results[0].value]))
 #         ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
@@ -177,14 +177,14 @@
 #             logger.info("Only one time step in input data, remove mean skipped.")
 #         else:
 #             if len(ref_period) == 2:
-#                 mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=sh_list[0].value,
+#                 mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=sh_list,
 #                                                  start_idx=ref_period[0], end_idx=ref_period[1])
 #             else:
 #                 mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=sh_list)
 
 #             results = [ResultObjects('shc', 'reduced_mean', mean_field_dict['sh_demeaned'])]
 
-#         # filtering with all filters provided in the config file
+#         filtering with all filters provided in the config file
 
 #         flag_nofilt = any(
 #             domain in ice
@@ -221,7 +221,7 @@
 #         else:
 #             logger.info("Filtering skipped")
 
-#         # replacement of c20
+#         replacement of c20
 #         if config_dict["optional_settings"]['lowdegree_coefficients'] is not None:
 #             logger.info("Replace low degree harmonics")
 
@@ -235,7 +235,7 @@
 #                                                 output_shc, filter_name=r.filter_name))
 #             results = l3_results
 
-#         # subtract GIA model
+#         subtract GIA model
 #         if config_dict["optional_settings"]["gia_model"] is not None:
 #             logger.info("Subtracting GIA model")
 
@@ -248,7 +248,7 @@
 #                                                 output_shc, filter_name=r.filter_name))
 #             results = l3_results
 
-#         # insert coefficients of geocentre motion
+#         insert coefficients of geocentre motion
 #         if config_dict["optional_settings"]['insert_geocenter_motion']:
 #             logger.info("Insert geocentre motion to degree 1 coefficients.")
 #             load_love_numbers = read_load_love_numbers(logger=logger,
@@ -267,7 +267,7 @@
 #                                                 output_shc, filter_name=r.filter_name))
 #             results = l3_results
 
-#         # subtract aliasing signal 161d period
+#         subtract aliasing signal 161d period
 #         if config_dict["optional_settings"]["remove_s2_aliased_signal"]:
 #             logger.info("Remove s2 aliased signal (161-day period)")
 
@@ -289,9 +289,9 @@
 #                                                 output_shc, filter_name=r.filter_name))
 #             results = l3_results
 
-#     # ---------------------------------------------------------
-#     # L2B WRITE MODE: write SHObject list before synthesis
-#     # ---------------------------------------------------------
+#     ---------------------------------------------------------
+#     L2B WRITE MODE: write SHObject list before synthesis
+#     ---------------------------------------------------------
 
 #     logger.info("Performing SH synthesis")
     
@@ -305,11 +305,11 @@
     
 #     l3_results = []
 #     for r in results:
-#         # r.value is a list of SHObject
+#         r.value is a list of SHObject
 #         sh_list = r.value
-#         # Use SHObject max degree if L2B was read
+#         Use SHObject max degree if L2B was read
 #         maxdeg = sh_list[0].get_max_degree()
-#         # Perform synthesis
+#         Perform synthesis
 #         output_grid = sh_synthesis(
 #             logger=logger,
 #             shc=sh_list,
@@ -320,13 +320,16 @@
 #         )
     
 #         l3_results.append(
-#             ResultObjects("grid", "shs", output_grid, filter_name=r.filter_name)
+#             ResultObjects(object_type="grid",
+#             object_label="sh_synthesis",
+#             value=output_grid,
+#             filter_name=r.filter_name)
 #         )
     
 #     results = l3_results
 
 
-#     # Prepare Land domain, terrestrial water storage (TWS)
+#     Prepare Land domain, terrestrial water storage (TWS)
 #     l3_results = []
 #     if any(domain in land
 #            for domain in config_dict["optional_settings"]["domain"]
@@ -353,7 +356,7 @@
 #                              filename=os.path.join(config_dict['mandatory_settings']['output_folder'], 'tws.nc'),
 #                              tws=tws,
 #                              std_tws=tws_std)
-#         # Use land processing globally (no masking of ice and ocean)
+#         Use land processing globally (no masking of ice and ocean)
 #         if 'all' in config_dict["optional_settings"]["domain"]:
 #             logger.info("TWS global calculation")
 #             for r in results:
@@ -375,7 +378,7 @@
 #                              tws=tws,
 #                              std_tws=tws_std)
 
-#     # Prepare ocean domain, ocean bottom pressure (OBP)
+#     Prepare ocean domain, ocean bottom pressure (OBP)
 #     if 'ocean' in config_dict["optional_settings"]["domain"]:
 #         logger.info("OBP calculation")
 #         list_earthquakes_filenames = get_eq_filenames(config_dict["optional_settings"]["earthquake"])
@@ -403,7 +406,7 @@
 #                          barslv=sle,
 #                          std_barslv=sle_std)
 
-#     # Prepare ice domain, ice mass (IM)
+#     Prepare ice domain, ice mass (IM)
 #     if any(domain == ice
 #            for domain in config_dict["optional_settings"]["domain"]
 #            for ice in ["ice", "greenland", "antarctica"]):
@@ -445,22 +448,22 @@
 #                          dm=im,
 #                          std_dm=im_std)
 
-#     # --- Regional time series computation ---
+#     --- Regional time series computation ---
 #     region_file = config_dict["optional_settings"]["region_land_geojson"]
 #     if (region_file is not None and any(domain in land
 #                                         for domain in config_dict["optional_settings"]["domain"]
 #                                         for land in ["all", "land"])):
 #         logger.info("Compute mean time series for tws.")
-#         # Takes the first of "tws" and "tws_global", does not matter for the time series which
+#         Takes the first of "tws" and "tws_global", does not matter for the time series which
 #         tws_results = [obj for obj in l3_results if "tws" in obj.name][0]
 #         tws = tws_results.value['tws']
 #         tws_std = tws_results.value['tws_std']
 
-#         # Precompute masks once (to avoid recomputation)
+#         Precompute masks once (to avoid recomputation)
 #         regions = read_region_geojson(logger=logger, file_path=region_file)
 #         region_masks_tws = precompute_region_masks(grid=tws, regions=regions)
 
-#         # Compute regional mean and std time series using precomputed masks
+#         Compute regional mean and std time series using precomputed masks
 #         mean_ts = compute_regional_timeseries(
 #             grid=tws,
 #             regions=regions,
@@ -477,7 +480,7 @@
 #                                stds_dict=std_ts,
 #                                dates=tws.dates)
 
-#     # OBP
+#     OBP
 #     region_file = config_dict["optional_settings"]["region_ocean_geojson"]
 #     if region_file is not None and 'ocean' in config_dict["optional_settings"]["domain"]:
 #         logger.info("Compute mean time series for ocean.")
@@ -488,11 +491,11 @@
 #         residual_obp = obp_results.value['residual_obp']
 #         residual_obp_std = obp_results.value['residual_obp_std']
 
-#         # Precompute masks once (to avoid recomputation)
+#         Precompute masks once (to avoid recomputation)
 #         regions = read_region_geojson(logger=logger,  file_path=region_file)
 #         region_masks_tws = precompute_region_masks(grid=sle, regions=regions)
 
-#         # Compute regional mean and std time series using precomputed masks
+#         Compute regional mean and std time series using precomputed masks
 #         mean_ts_sle = compute_regional_timeseries(
 #             grid=sle,
 #             regions=regions,
@@ -525,7 +528,7 @@
 #             stds_dict=std_ts_resobp,
 #             dates=results[0].value.dates)
 
-#     # IM
+#     IM
 #     if any(domain == ice
 #            for domain in config_dict["optional_settings"]["domain"]
 #            for ice in ["ice", "greenland"]):

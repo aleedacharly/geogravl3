@@ -160,7 +160,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         default=None,
         title="Path to L2B compact SH coefficient file.",
         description="Required when read_l2b_output=True."
- )
+    )
 
     read_output: bool = Field(
         title="Read L2B spherical harmonic coefficients.",
