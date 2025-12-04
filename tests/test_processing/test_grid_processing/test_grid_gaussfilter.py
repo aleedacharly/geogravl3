@@ -582,3 +582,23 @@ def test_ellipsoidal_distance_method_zero_neighbor_rows():
 
     # Entire matrix must be zero because all cells are masked out
     assert np.all(dense_W == 0.0), "Fully masked grid must yield all-zero weight matrix."
+
+
+def test__lon_neighborhood_indices_large_halfspan_includes_all():
+    # Regular ascending longitude grid
+    lon = np.array([0.0, 60.0, 120.0, 180.0, 240.0, 300.0])
+    center = 150.0
+
+    # Halfspan large enough to cover entire range of longitudes
+    halfspan = 500.0  # degrees, deliberately > 360
+
+    out = gg._lon_neighborhood_indices(
+        lon=lon,
+        center_deg=center,
+        halfspan_deg=halfspan,
+        is_global=True,   # global or not, all must be included
+        logger=None,
+    )
+
+    # All indices must be included
+    assert out == list(range(len(lon)))
