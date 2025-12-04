@@ -427,3 +427,17 @@ def test__lat_bounds_indices_descending_latitudes():
     j0, j1 = gg._lat_bounds_indices(lat, center, halfspan)
 
     assert (j0, j1) == (1, 2)
+
+
+def test__lat_bounds_indices_fallback_when_no_lat_in_range():
+    # Well-spaced latitudes
+    lat = np.array([-30.0, -10.0, 10.0, 30.0])
+    center = 0.0
+
+    # Set halfspan so small that NO latitude lies within [-halfspan, +halfspan]
+    halfspan = 1e-6
+
+    j0, j1 = gg._lat_bounds_indices(lat, center, halfspan)
+
+    # Closest latitude to 0° is 10° (index 2)
+    assert (j0, j1) == (2, 2)
