@@ -533,3 +533,29 @@ def test_ellipsoidal_distance_method_mask_shape_mismatch():
         assert False, "Expected ValueError for mask shape mismatch."
     except ValueError:
         pass
+
+
+def test_ellipsoidal_distance_method_skips_masked_source_rows():
+    lon = np.linspace(0.0, 20.0, 6)   # nlon = 6
+    lat = np.linspace(-10.0, 10.0, 5) # nlat = 5
+    nlat, nlon = lat.size, lon.size
+
+    # Mask where the middle row (ilat = 2) is entirely invalid
+    mask = np.ones((nlat, nlon), dtype=bool)
+    mask[2, :] = False  # full row masked
+
+    W = gg.ellipsoidal_distance_method(
+        lon,
+        lat,
+        gaussr_m=150_000.0,
+        distance="fortran",
+        mask=mask,
+    )
+
+    # Convert to dense row-view for the masked source row
+    # The source index for row 2 and every lon is row_idx*nlon + col
+    masked_source_indices = [2 * nlon + j for j in range(nlon)]
+
+    # That source row should contribute no outgoing weights (all zeros)
+    for src in masked_source_indices:
+        assert W[:, src].nnz == 0, "Masked source row should produce no weights."
