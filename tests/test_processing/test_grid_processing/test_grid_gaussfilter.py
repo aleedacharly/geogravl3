@@ -468,7 +468,6 @@ def test_kernel_weight_edge_cases():
     assert abs(w_small - expected) < 1e-15
 
 
-
 def test_kernel_table_tiny_gaussian_radius():
     # Ultra-small Gaussian half-width
     gaussr_m = 1e-6
@@ -517,8 +516,7 @@ def test_ellipsoidal_distance_method_invalid_distance():
 
 def test_ellipsoidal_distance_method_mask_shape_mismatch():
     lon = np.linspace(0.0, 20.0, 6)   # nlon = 6
-    lat = np.linspace(-10.0, 10.0, 5) # nlat = 5
-
+    lat = np.linspace(-10.0, 10.0, 5)  # nlat = 5
     # Wrong mask shape: should be (5,6)
     wrong_mask = np.zeros((4, 6), dtype=bool)
 
@@ -537,9 +535,8 @@ def test_ellipsoidal_distance_method_mask_shape_mismatch():
 
 def test_ellipsoidal_distance_method_skips_masked_source_rows():
     lon = np.linspace(0.0, 20.0, 6)   # nlon = 6
-    lat = np.linspace(-10.0, 10.0, 5) # nlat = 5
+    lat = np.linspace(-10.0, 10.0, 5)  # nlat = 5
     nlat, nlon = lat.size, lon.size
-
     # Mask where the middle row (ilat = 2) is entirely invalid
     mask = np.ones((nlat, nlon), dtype=bool)
     mask[2, :] = False  # full row masked
