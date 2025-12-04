@@ -467,3 +467,32 @@ def test_kernel_weight_edge_cases():
     expected = base + (small - xt_m[0]) * slope
 
     assert abs(w_small - expected) < 1e-15
+
+
+def test_kernel_table_tiny_gaussian_radius():
+    # Ultra-small Gaussian half-width
+    gaussr_m = 1e-6
+
+    xt_m, fx, dxtab_m = gg._kernel_table(gaussr_m)
+
+    # Table shapes correct
+    assert xt_m.shape == (gg.ntab + 1,)
+    assert fx.shape == (gg.ntab + 1,)
+
+    # xt_m must be non-negative and monotonically increasing
+    assert np.all(xt_m >= 0)
+    assert np.all(np.diff(xt_m) >= 0)
+
+    # fx must stay in (0,1] for tiny radius (because rx in [0,0.5])
+    # except last entry which is allowed to be exp(-0.5*(6*0.5)^2) = small but finite
+    assert np.all(fx[:-1] <= 1.0)
+    assert np.all(fx[:-1] >= 0.0)
+
+    # Table spacing must be extremely small but finite
+    assert dxtab_m > 0
+    assert dxtab_m < 1e-3  # with such tiny radius, spacing is extremely small
+
+    # maxvaliddist should also be extremely tiny
+    maxdist = xt_m[-1]
+    assert maxdist < 1e-3
+    assert maxdist > 0
