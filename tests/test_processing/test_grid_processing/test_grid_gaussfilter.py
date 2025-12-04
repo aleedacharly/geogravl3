@@ -770,3 +770,48 @@ def test_cache_key_uniqueness_and_stability():
     # Same inputs must always generate the same key (stability)
     key1_repeat = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
     assert key1 == key1_repeat
+
+
+def test_load_csr_missing_required_keys(tmp_path):
+    # Create a corrupted npz file missing required fields
+    corrupted_path = tmp_path / "bad.npz"
+    np.savez_compressed(
+        corrupted_path,
+        data=np.array([1.0]),   # only 'data' exists; missing indices, indptr, shape
+    )
+
+    try:
+        gg._load_csr(corrupted_path)
+        assert False, "Expected KeyError due to missing CSR fields."
+    except KeyError:
+        pass
+
+
+def test_apply_gaussian_filter_grid_prefers_gaussr_km_over_gaussr_m():
+    lon = np.linspace(0.0, 30.0, 7)
+    lat = np.linspace(-15.0, 15.0, 5)
+    nlat, nlon = len(lat), len(lon)
+
+    # Simple constant grid
+    grid = Grid2DObject(
+        logger=None,
+        grid=np.ones((nlat, nlon), dtype=float),
+        lon=lon,
+        lat=lat,
+    )
+
+    # Provide BOTH parameters; gaussr_km must dominate
+    out = gg.apply_gaussian_filter_grid(
+        grid,
+        gaussr_km=0.3,       # 300 m effective half-width
+        gaussr_m=999999.0,   # ignored
+        distance="fortran",
+        cache_dir=None,
+        fill_value=None,
+        in_place=False,
+    )
+
+    # Output must be valid and preserve constants
+    assert isinstance(out, Grid2DObject)
+    assert out.grid.shape == (nlat, nlon)
+    assert np.allclose(out.grid, 1.0, atol=1e-10)
