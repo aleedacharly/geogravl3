@@ -234,7 +234,7 @@ def test_apply_gaussian_filter_grid_2d_with_Grid2DObject_constant_preserved():
     lat = np.linspace(-15.0, 15.0, 5)    # nlat = 5
     nlat, nlon = lat.size, lon.size
 
-    grid = Grid2DObject(grid=np.ones((nlat, nlon), dtype=float), lon=lon, lat=lat)
+    grid = Grid2DObject(logger=None, grid=np.ones((nlat, nlon), dtype=float), lon=lon, lat=lat)
 
     out = gg.apply_gaussian_filter_grid(
         grid,
@@ -265,7 +265,7 @@ def test_apply_gaussian_filter_grid_3d_with_Grid3DObject_in_place_changes_data()
     data = rng.normal(size=(t, nlat, nlon)).astype(float)
     dates = np.array([np.datetime64(f"2000-01-0{d}") for d in range(1, t + 1)])
 
-    grid = Grid3DObject(grid=data.copy(), dates=dates, lon=lon, lat=lat)
+    grid = Grid3DObject(logger=None, grid=data.copy(), dates=dates, lon=lon, lat=lat)
 
     ret = gg.apply_gaussian_filter_grid(
         grid,
@@ -293,7 +293,7 @@ def test_apply_gaussian_filter_grid_2d_mask_and_fill_value():
     nlat, nlon = lat.size, lon.size
 
     base = np.ones((nlat, nlon), dtype=float)
-    grid = Grid2DObject(grid=base, lon=lon, lat=lat)
+    grid = Grid2DObject(logger=None, grid=base, lon=lon, lat=lat)
 
     # attach a mask attribute (Grid2DObject doesn't define one by default)
     mask = np.zeros((nlat, nlon), dtype=bool)
@@ -329,7 +329,7 @@ def test_apply_filter_invalid_W_type():
 
 def test_get_mask_if_present_wrong_shape():
     """_get_mask_if_present should reject masks with wrong shape."""
-    grid = Grid2DObject(grid=np.ones((4, 4)), lon=np.arange(4), lat=np.arange(4))
+    grid = Grid2DObject(logger=None, grid=np.ones((4, 4)), lon=np.arange(4), lat=np.arange(4))
     grid.mask = np.zeros((3, 3), dtype=bool)  # wrong shape
     try:
         gg._get_mask_if_present(grid, 4, 4)
@@ -377,3 +377,21 @@ def test_apply_gaussian_filter_grid_invalid_dimension():
         assert False, "Expected ValueError for ndim != 2 or 3."
     except ValueError:
         pass
+
+
+def test__lon_neighborhood_indices_global_wrap():
+    lon = np.array([0.0, 60.0, 120.0, 180.0, 240.0, 300.0])
+    center = 350.0
+    halfspan = 30.0
+
+    out = gg._lon_neighborhood_indices(
+        lon=lon,
+        center_deg=center,
+        halfspan_deg=halfspan,
+        is_global=True,
+        logger=None,
+    )
+
+    # Only 0° lies within ±30° of 350° after modular wrapping
+    assert out == [0]
+
