@@ -865,13 +865,13 @@ def apply_gaussian_filter_grid(
                 grid.covariance = propagate_full_covariance(W, full_covariance, logger=_log)
 
             return grid
-
-        out = type(grid)(
-            logger=_log_obj,
-            grid=filtered,
-            lon=lon,
-            lat=lat,
-        )
+        else:
+            out = type(grid)(
+                logger=_log_obj,
+                grid=filtered,
+                lon=lon,
+                lat=lat,
+            )
 
         if sigma is not None:
             out.sigma = propagate_uncorrelated_variance(W, sigma, logger=_log)
