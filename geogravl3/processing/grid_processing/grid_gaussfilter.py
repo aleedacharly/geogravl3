@@ -660,39 +660,75 @@ def propagate_full_covariance(
     logger: Optional[Logger] = None,
 ) -> np.ndarray:
     """
-    Propagate a full covariance matrix through the Gaussian filter.
+    Propagate a full covariance matrix or a time stack of covariance matrices
+    through the Gaussian filter.
 
     Computes:
-        Sigma_out = W * Sigma_xx * W^T
+        Sigma_out = W * Sigma_xx * W^T   (for 2D input)
+        Sigma_out[t] = W * Sigma_xx[t] * W^T   (for 3D input)
 
     Args:
         W : csr_matrix, shape (N, N)
-        Sigma_xx : ndarray, shape (N, N)
+        Sigma_xx : ndarray, shape (N, N) or (t, N, N)
 
     Returns:
-        ndarray : full propagated covariance matrix (N, N)
+        ndarray: propagated covariance, shape (N, N) or (t, N, N)
     """
+    _log = _resolve_logger(logger)
+
     if not isinstance(W, csr_matrix):
-        raise TypeError("W must be a CSR matrix.")
+        msg = "W must be a CSR matrix."
+        _log.error(msg)
+        raise TypeError(msg)
 
-    if Sigma_xx.shape[0] != W.shape[1] or Sigma_xx.shape[1] != W.shape[1]:
-        raise ValueError(
-            "Sigma_xx must be a square matrix with the same dimension "
-            "as the number of grid points."
+    # 2D case (N, N)
+    if Sigma_xx.ndim == 2:
+        N = W.shape[0]
+        if Sigma_xx.shape != (N, N):
+            msg = (
+                f"Sigma_xx must have shape ({N}, {N}) for 2D input, "
+                f"got {Sigma_xx.shape}."
+            )
+            _log.error(msg)
+            raise ValueError(msg)
+
+        temp = W @ Sigma_xx
+        out = temp @ W.T
+        if hasattr(out, "toarray"):
+            out = out.toarray()
+        return out
+
+    # 3D case (t, N, N)
+    elif Sigma_xx.ndim == 3:
+        t, N1, N2 = Sigma_xx.shape
+        N = W.shape[0]
+
+        if N1 != N or N2 != N:
+            msg = (
+                f"Sigma_xx must have shape (t, {N}, {N}) for 3D input, "
+                f"got {Sigma_xx.shape}."
+            )
+            _log.error(msg)
+            raise ValueError(msg)
+
+        out = np.empty((t, N, N), dtype=float)
+
+        for i in range(t):
+            temp = W @ Sigma_xx[i]
+            cov_i = temp @ W.T
+            if hasattr(cov_i, "toarray"):
+                cov_i = cov_i.toarray()
+            out[i] = cov_i
+
+        return out
+
+    else:
+        msg = (
+            "Sigma_xx must be 2D (N, N) or 3D (t, N, N)."
         )
+        _log.error(msg)
+        raise ValueError(msg)
 
-    # Compute W Σₓₓ
-    # Result is dense, because covariance matrices are dense by definition
-    temp = W @ Sigma_xx
-
-    # Now compute (W Σₓₓ) Wᵀ
-    out = temp @ W.T
-
-    # Convert scipy sparse result to dense if needed
-    if hasattr(out, "toarray"):
-        out = out.toarray()
-
-    return out
 
 
 def _get_mask_if_present(
