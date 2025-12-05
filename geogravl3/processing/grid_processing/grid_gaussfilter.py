@@ -787,15 +787,18 @@ def apply_gaussian_filter_grid(
 
     # Normalize kernel half-width
     if gaussr_km is not None and gaussr_m is not None:
-        _log.warning("Both gaussr_km and gaussr_m provided; using gaussr_km.")
+        msg = "Both gaussr_km and gaussr_m were provided; using gaussr_km and ignoring gaussr_m."
+        _log.warning(msg)
     if gaussr_km is not None:
         gaussr_m_eff = float(gaussr_km) * 1_000.0
     elif gaussr_m is not None:
-        _log.warning("gaussr_m is deprecated; pass gaussr_km instead.")
+        msg = "gaussr_m is deprecated; pass gaussr_km instead."
+        _log.warning(msg)
         gaussr_m_eff = float(gaussr_m)
     else:
-        _log.error("Missing kernel half-width.")
-        raise ValueError("Provide gaussr_km or gaussr_m.")
+        msg = "Missing kernel half-width: provide gaussr_km (preferred) or gaussr_m."
+        _log.error(msg)
+        raise ValueError(msg)
 
     if not np.isfinite(gaussr_m_eff) or gaussr_m_eff <= 0:
         raise ValueError("Kernel half-width must be positive and finite.")
