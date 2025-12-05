@@ -660,12 +660,11 @@ def propagate_full_covariance(
     logger: Optional[Logger] = None,
 ) -> np.ndarray:
     """
-    Propagate a full covariance matrix or a time stack of covariance matrices
-    through the Gaussian filter.
+    Propagate a full covariance matrix or a time stack of covariance matrices.
 
     Computes:
-        Sigma_out = W * Sigma_xx * W^T   (for 2D input)
-        Sigma_out[t] = W * Sigma_xx[t] * W^T   (for 3D input)
+        Sigma_out = W * Sigma_xx * W^T (for 2D input)
+        Sigma_out[t] = W * Sigma_xx[t] * W^T (for 3D input)
 
     Args:
         W : csr_matrix, shape (N, N)
@@ -728,7 +727,6 @@ def propagate_full_covariance(
         )
         _log.error(msg)
         raise ValueError(msg)
-
 
 
 def _get_mask_if_present(
