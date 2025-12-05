@@ -822,7 +822,9 @@ def apply_gaussian_filter_grid(
     # Data and mask
     data = np.asarray(grid.grid)
     if data.ndim not in (2, 3):
-        raise ValueError("grid.grid must be 2D or 3D.")
+        msg = 'grid.grid must be 2D (nlat, nlon) or 3D (ntime, nlat, nlon).'
+        _log.error(msg)
+        raise ValueError(msg)
     mask = _get_mask_if_present(grid, nlat, nlon, logger=_log)
 
     # Validate sigma shape if provided
