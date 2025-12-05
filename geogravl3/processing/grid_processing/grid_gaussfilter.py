@@ -830,10 +830,13 @@ def apply_gaussian_filter_grid(
     # Validate sigma shape if provided
     if sigma is not None:
         if data.ndim == 2 and sigma.shape != (nlat, nlon):
-            raise ValueError("sigma must have shape (nlat, nlon) for 2D grids.")
+            msg = "sigma must have shape (nlat, nlon) for 2D grids."
+            _log.error(msg)
+            raise ValueError(msg)
         if data.ndim == 3 and sigma.shape != (data.shape[0], nlat, nlon):
-            raise ValueError("sigma must have shape (ntime, nlat, nlon) for 3D grids.")
-
+            msg = "sigma must have shape (ntime, nlat, nlon) for 3D grids."
+            _log.error(msg)
+            raise ValueError(msg)
     # Build weights
     if cache_dir is None:
         W = ellipsoidal_distance_method(
