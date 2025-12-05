@@ -810,8 +810,9 @@ def apply_gaussian_filter_grid(
     elif raw_distance == "vincenty":
         _distance = "vincenty"
     else:
-        _log.warning("Unrecognized distance model %r", distance)
-        _distance = raw_distance
+        msg = f"Unsupported distance model '{distance}'; expected 'fortran' or 'vincenty'."
+        _log.error(msg)
+        raise ValueError(msg)
 
     # Geometry
     lon = np.asarray(grid.lon, float)
