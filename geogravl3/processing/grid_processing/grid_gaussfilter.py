@@ -860,9 +860,13 @@ def apply_gaussian_filter_grid(
 
             if sigma is not None:
                 grid.sigma = propagate_uncorrelated_variance(W, sigma, logger=_log)
+            else:
+                grid.sigma = None
 
             if full_covariance is not None:
                 grid.covariance = propagate_full_covariance(W, full_covariance, logger=_log)
+            else:
+                grid.covariance = None
 
             return grid
         else:
@@ -892,9 +896,13 @@ def apply_gaussian_filter_grid(
 
         if sigma is not None:
             grid.sigma = propagate_uncorrelated_variance(W, sigma, logger=_log)
+        else:
+            grid.sigma = None
 
         if full_covariance is not None:
             grid.covariance = propagate_full_covariance(W, full_covariance, logger=_log)
+        else:
+            grid.covariance = None
 
         return grid
 
