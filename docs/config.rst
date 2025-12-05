@@ -156,3 +156,9 @@ All fields are validated during loading. Key validations include:
 - Logging levels must be one of: DEBUG, INFO, WARN, ERROR.
 - For ice domains, sensitivity kernels must be provided
 - When using VDK filters, a SINEX files must be provided
+
+
+Path settings
+*************
+
+Paths need to be either absolute or relative to the location of the config file.

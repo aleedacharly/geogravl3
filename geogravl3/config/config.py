@@ -23,6 +23,44 @@ path_resources = get_resource_dir()
 path_testdata = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "tests", "data"))
 
 
+def _resolve_relative_path(value: str, info: FieldValidationInfo) -> str:
+    """
+    Resolve a possibly relative path.
+
+    Priority:
+    1. If absolute -> return as-is.
+    2. If starts with 'resources' -> resolve relative to the installed resources dir.
+    3. If starts with 'tests'     -> resolve relative to the repo root.
+    4. Otherwise, if a config base_dir is provided in Pydantic context,
+       resolve relative to the config file directory.
+    5. Fallback: resolve relative to current working directory.
+    """
+    p = Path(value)
+
+    # Absolute path -> nothing to do
+    if p.is_absolute():
+        return str(p)
+
+    # behavior for 'resources/...' and 'tests/...'
+    if value.replace("\\", "/").startswith("resources/"):
+        return str((path_resources.parent / value).resolve())
+
+    if value.replace("\\", "/").startswith("tests"):
+        # path_testdata = .../tests/data, go two levels up to repo root
+        return str((Path(path_testdata).parents[1] / value).resolve())
+
+    # resolve relative to the config file directory, if known
+    base_dir = None
+    if info.context is not None:
+        base_dir = info.context.get("base_dir")
+
+    if base_dir is not None:
+        return str((Path(base_dir) / value).resolve())
+
+    # Last resort: relative to current working dir
+    return str(p.resolve())
+
+
 class MandatorySettings(BaseModel, extra="forbid"):
     """Template for necessary settings in config file."""
 
@@ -33,7 +71,7 @@ class MandatorySettings(BaseModel, extra="forbid"):
     )
 
     @field_validator("input_folder")
-    def check_input_folder(cls, v: str) -> str:  # noqa: N805
+    def check_input_folder(cls, v: str, info: FieldValidationInfo) -> str:  # noqa: N805
         """
         Validate that a folder path is defined and is not an empty string and contains data files.
 
@@ -56,10 +94,10 @@ class MandatorySettings(BaseModel, extra="forbid"):
         """
         if v == "":
             raise ValueError("Empty string is not allowed.")
-        if not os.path.isabs(v) and v.startswith("tests"):
-            v = os.path.abspath(os.path.join(path_testdata, '..', '..', v))
+
+        v = _resolve_relative_path(v, info)
+
         if os.path.isdir(v):
-            # check files in the directory
             gfc_files = [file for file in os.listdir(v) if file.endswith(".gfc")]
             snx_files = [file for file in os.listdir(v) if file.endswith(".snx")]
             if not gfc_files and not snx_files:
@@ -68,7 +106,7 @@ class MandatorySettings(BaseModel, extra="forbid"):
         return v
 
     @field_validator("output_folder")
-    def check_output_folder(cls, v: str) -> str:  # noqa: N805
+    def check_output_folder(cls, v: str, info: FieldValidationInfo) -> str:  # noqa: N805
         """
         Validate that a folder path is defined and is not an empty string.
 
@@ -91,8 +129,7 @@ class MandatorySettings(BaseModel, extra="forbid"):
         """
         if v == "":
             raise ValueError("Empty string is not allowed.")
-        if not os.path.isabs(v) and v.startswith("tests"):
-            v = os.path.abspath(os.path.join(path_testdata, '..', '..', v))
+        v = _resolve_relative_path(v, info)
         return v
 
 
@@ -218,7 +255,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     )
 
     @field_validator("grid")
-    def check_grid(cls, v: str):
+    def check_grid(cls, v: str, info: FieldValidationInfo):
         """
         Validate the grid definition file by checking its existence, format, and required keys.
 
@@ -240,8 +277,12 @@ class OptionalSettings(BaseModel, extra="forbid"):
             5. If no gridtype is provided, "lonlat" is assumed and a Warning issued to the user.
             6. The validated file path is returned if all checks pass.
         """
-        if not os.path.isabs(v) and v.startswith("resources"):
-            v = os.path.abspath(os.path.join(path_resources, '..', v))
+        if not isinstance(v, str):
+            raise ValueError("grid must be a string representing the file path.")
+        v = v.strip()
+        if not v:
+            raise ValueError("grid cannot be an empty string.")
+        v = _resolve_relative_path(v, info)
         grid_information = {}
         # check that the file exists and read key-value pairs
         try:
@@ -298,9 +339,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Check that the file path ends with '.dat'
         if not value.endswith(".dat"):
             raise ValueError("love_numbers must point to a file with a '.dat' extension.")
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"love_numbers file does not exist at the provided path: {value}")
@@ -346,9 +385,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Check that the file path ends with '.dat'
         if not value.endswith(".dat"):
             raise ValueError("lowdegree_coefficients must point to a file with a '.dat' extension.")
-        if not os.path.isabs(value) and value.startswith("tests"):
-            value = os.path.abspath(os.path.join(path_testdata, '..', '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"lowdegree_coefficients file does not exist at the provided path: {value}")
@@ -409,7 +446,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         return items
 
     @field_validator("gia_model", mode="before")
-    def validate_gia_model(cls, value: Any) -> Optional[str]:
+    def validate_gia_model(cls, value: Any, info: FieldValidationInfo) -> Optional[str]:
         """
         Validate the `gia_model` field, ensuring it is either a valid file path, or `None`.
 
@@ -449,9 +486,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Check that the file path ends with '.gfc'
         if not value.endswith(".gfc"):
             raise ValueError("gia_model must point to a file with a '.gfc' extension.")
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"gia_model file does not exist at the provided path: {value}")
@@ -644,7 +679,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError("domain must be provided as a list of strings.")
 
     @field_validator("sensitivity_kernel_greenland", "sensitivity_kernel_antarctica", mode="before")
-    def validate_sensitivity_kernel(cls, value: Any, info) -> str:
+    def validate_sensitivity_kernel(cls, value: Any, info: FieldValidationInfo) -> str:
         """
         Validate the "sensitivity_kernel_greenland/antarctica" field to ensure it meets the required criteria.
 
@@ -683,8 +718,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         if not value.endswith(".nc"):
             raise ValueError(f"{field_name} must point to a file with a '.nc' extension.")
         # Optionally, check if the file exists.
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"{field_name} file does not exist at the provided path: {value}")
@@ -727,7 +761,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         return value
 
     @field_validator("land_ocean_mask", mode="before")
-    def validate_land_ocean_mask(cls, value: Any) -> str:
+    def validate_land_ocean_mask(cls, value: Any, info: FieldValidationInfo) -> str:
         """
         Validate the `land_ocean_mask` field to ensure it meets required criteria.
 
@@ -754,16 +788,14 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Check that the file path ends with '.nc'
         if not value.endswith(".nc"):
             raise ValueError("land_ocean_mask must point to a file with a '.nc' extension.")
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"land_ocean_mask file does not exist at the provided path: {value}")
         return value
 
     @field_validator("land_ice_mask", mode="before")
-    def validate_ice_mask(cls, value: Any) -> str:
+    def validate_ice_mask(cls, value: Any, info: FieldValidationInfo) -> str:
         """
         Validate the `ice_mask` field to ensure it meets required criteria.
 
@@ -805,9 +837,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Check that the file path ends with '.nc'
         if not value.endswith(".nc"):
             raise ValueError("ice_mask must point to a file with a '.nc' extension.")
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"ice_mask file does not exist at the provided path: {value}")
@@ -930,7 +960,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
                 return False
 
     @field_validator("region_land_geojson", mode="before")
-    def validate_region_land_geojson(cls, value: Any) -> str:
+    def validate_region_land_geojson(cls, value: Any, info: FieldValidationInfo) -> str:
         """
         Validate the `region_land_geojson` field to ensure it meets required criteria.
 
@@ -956,19 +986,17 @@ class OptionalSettings(BaseModel, extra="forbid"):
         value = value.strip()
         if not value:
             raise ValueError("region_land_geojson cannot be an empty string.")
-        # Check that the file path ends with '.nc'
+        # Check that the file path ends with '.geojson'
         if not value.endswith(".geojson"):
             raise ValueError("region_land_geojson must point to a file with a '.geojson' extension.")
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"region_land_geojson file does not exist at the provided path: {value}")
         return value
 
     @field_validator("region_ocean_geojson", mode="before")
-    def validate_region_ocean_geojson(cls, value: Any) -> str:
+    def validate_region_ocean_geojson(cls, value: Any, info: FieldValidationInfo) -> str:
         """
         Validate the `region_ocean_geojson` field to ensure it meets required criteria.
 
@@ -994,12 +1022,10 @@ class OptionalSettings(BaseModel, extra="forbid"):
         value = value.strip()
         if not value:
             raise ValueError("region_ocean_geojson cannot be an empty string.")
-        # Check that the file path ends with '.nc'
+        # Check that the file path ends with '.geojson'
         if not value.endswith(".geojson"):
             raise ValueError("region_ocean_geojson must point to a file with a '.geojson' extension.")
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"region_ocean_geojson file does not exist at the provided path: {value}")
