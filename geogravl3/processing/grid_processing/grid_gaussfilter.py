@@ -801,7 +801,9 @@ def apply_gaussian_filter_grid(
         raise ValueError(msg)
 
     if not np.isfinite(gaussr_m_eff) or gaussr_m_eff <= 0:
-        raise ValueError("Kernel half-width must be positive and finite.")
+        msg = f"Invalid kernel half-width: gaussr_m={gaussr_m_eff}."
+        _log.error(msg)
+        raise ValueError(msg)
 
     # Normalize distance model
     raw_distance = "fortran" if distance is None else str(distance).strip().lower()
