@@ -759,9 +759,9 @@ def apply_gaussian_filter_grid(
     cache_dir: str | Path | None = ".gridgauss_cache",
     fill_value: float | None = None,
     in_place: bool = False,
-    logger: Optional[Logger] = None,
     full_covariance: np.ndarray | None = None,   # Variant 2
-    sigma: np.ndarray | None = None,             # Variant 1 (uncorrelated std dev)
+    sigma: np.ndarray | None = None,  # Variant 1 (uncorrelated std dev)
+    logger: Optional[Logger] = None,
 ):
     """Apply a Gaussian spatial filter to a Grid2DObject or Grid3DObject.
 
