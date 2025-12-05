@@ -648,7 +648,10 @@ def propagate_uncorrelated_variance(
         return out
 
     else:
-        raise ValueError("sigma must be 2D or 3D (t,nlat,nlon).")
+        msg = "sigma must be 2D (nlat, nlon) or 3D (t, nlat, nlon)."
+        _log = _resolve_logger(logger)
+        _log.error(msg)
+        raise ValueError(msg)
 
 
 def propagate_full_covariance(
