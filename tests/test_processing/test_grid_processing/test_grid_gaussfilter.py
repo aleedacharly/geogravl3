@@ -1217,33 +1217,34 @@ def test_mask_crc_empty_full_and_shape_sensitive():
     assert crc1 == crc3
 
 
-def test_kernel_table_properties():
+def test_kernel_table_cached_output_properties():
     import numpy as np
-    from geogravl3.processing.grid_processing.grid_gaussfilter import _kernel_table
+    from geogravl3.processing.grid_processing.grid_gaussfilter import _kernel_table_cached
 
-    # Simple small grid
-    lon = np.linspace(0, 3, 4)
-    lat = np.linspace(0, 3, 4)
+    gaussr_m = 300_000.0  # 300 km
 
-    gaussr_km = 300.0
+    fx, xt, maxdist = _kernel_table_cached(gaussr_m)
 
-    # Correct call signature: does NOT take distance argument
-    table = _kernel_table(lon, lat, gaussr_km)
+    # fx and xt must be 1D arrays of same length
+    assert isinstance(fx, np.ndarray)
+    assert isinstance(xt, np.ndarray)
+    assert fx.ndim == 1
+    assert xt.ndim == 1
+    assert len(fx) == len(xt)
 
-    # Shape must match (Ny, Nx)
-    assert table.shape == (len(lat), len(lon))
+    # maxdist must be finite positive scalar
+    assert np.isscalar(maxdist)
+    assert np.isfinite(maxdist)
+    assert maxdist > 0
 
-    # Kernel non-negativity
-    assert np.all(table >= 0.0)
+    # Kernel must be non-negative and have at least one positive value
+    assert np.all(fx >= 0)
+    assert np.any(fx > 0)
 
-    # Kernel must not be all zeros
-    assert np.any(table > 0.0)
+    # xt must be strictly *decreasing*
+    assert np.all(np.diff(xt) < 0), "xt is expected to decrease radially outward"
 
-    # Normalization check
-    total = np.sum(table)
+    # kernel must have finite total weight
+    total = fx.sum()
     assert np.isfinite(total)
-    assert 0.9 < total < 1.1, "Kernel should be approximately normalized"
-
-    # Test tighter kernel (very small radius) → should have smaller support
-    table_tight = _kernel_table(lon, lat, gaussr_km=1.0)
-    assert np.count_nonzero(table_tight) <= np.count_nonzero(table)
+    assert total > 0
