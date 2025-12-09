@@ -1068,3 +1068,30 @@ def test_kernel_table_cached_identity_and_cache_hit():
 
     assert table1 is table2, "Kernel table cache did not return same object instance"
     assert hasattr(table1, "__len__"), "Kernel table should behave like a sequence"
+
+
+def test_apply_gaussian_filter_grid_invalid_gaussr_km():
+    import numpy as np
+    import pytest
+    from geogravl3.processing.grid_processing.grid_gaussfilter import apply_gaussian_filter_grid
+    from geogravl3.datamodels.grids import Grid2DObject
+
+    # Construct a minimal 2D grid
+    lon = np.linspace(0, 10, 4)
+    lat = np.linspace(-5, 5, 3)
+    grid = Grid2DObject(
+        logger=None,
+        grid=np.ones((3, 4)),
+        lon=lon,
+        lat=lat
+    )
+
+    # These should all raise ValueError
+    invalid_values = [0.0, -5.0, np.nan, np.inf]
+
+    for val in invalid_values:
+        with pytest.raises(ValueError):
+            apply_gaussian_filter_grid(
+                grid=grid,
+                gaussr_km=val
+            )
