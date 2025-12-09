@@ -1186,3 +1186,32 @@ def test_cache_key_stability_and_determinism():
     assert isinstance(key1, str)
     assert len(key1) == 64
     assert all(c in "0123456789abcdef" for c in key1)
+
+
+def test_mask_crc_empty_full_and_shape_sensitive():
+    import numpy as np
+    from geogravl3.processing.grid_processing.grid_gaussfilter import _mask_crc
+
+    # Empty mask
+    empty_mask = np.array([], dtype=bool)
+    crc_empty_1 = _mask_crc(empty_mask)
+    crc_empty_2 = _mask_crc(empty_mask)
+    assert crc_empty_1 == crc_empty_2, "CRC must be deterministic for empty mask"
+
+    # All-True mask
+    full_mask = np.ones((5, 5), dtype=bool)
+    crc_full = _mask_crc(full_mask)
+    assert isinstance(crc_full, int)
+
+    # Masks with same number of Trues but different shapes → different CRC
+    m1 = np.array([[True, False, True, False]])
+    m2 = np.array([[True], [False], [True], [False]])
+
+    crc1 = _mask_crc(m1)
+    crc2 = _mask_crc(m2)
+
+    assert crc1 != crc2, "CRC must encode shape differences"
+
+    # Determinism: same mask → same CRC
+    crc3 = _mask_crc(m1.copy())
+    assert crc1 == crc3, "CRC must be deterministic for identical masks"
