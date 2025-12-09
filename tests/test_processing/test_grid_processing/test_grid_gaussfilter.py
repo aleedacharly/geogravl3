@@ -1127,3 +1127,43 @@ def test_apply_gaussian_filter_grid_sigma_propagation_2d():
     assert hasattr(out, "sigma"), "Output grid missing sigma attribute"
     assert out.sigma.shape == sigma.shape, "Sigma shape did not propagate correctly"
     assert np.all(np.isfinite(out.sigma)), "Sigma contains non-finite values"
+
+
+def test_apply_gaussian_filter_grid_sigma_propagation_3d():
+    from geogravl3.processing.grid_processing.grid_gaussfilter import apply_gaussian_filter_grid
+    from geogravl3.datamodels.grids import Grid3DObject
+
+    # Simulate 2 time steps, grid size 3 × 4
+    T = 2
+    Ny, Nx = 3, 4
+    lon = np.linspace(0, 10, Nx)
+    lat = np.linspace(-5, 5, Ny)
+    dates = np.array(
+        [np.datetime64("2001-01-01"), np.datetime64("2001-01-02")]
+    )
+
+    grid_data = np.ones((T, Ny, Nx))
+    sigma = np.full((T, Ny, Nx), 1.5)  # uniform, valid sigma
+
+    grid = Grid3DObject(
+        logger=None,
+        grid=grid_data,
+        lon=lon,
+        lat=lat,
+        dates=dates
+    )
+
+    out = apply_gaussian_filter_grid(
+        grid=grid,
+        gaussr_km=0.5,
+        sigma=sigma,
+        in_place=False
+    )
+
+    # Output must contain sigma
+    assert hasattr(out, "sigma"), "Filtered 3D grid missing sigma attribute"
+    assert out.sigma.shape == sigma.shape, "Sigma shape incorrect in output"
+    assert np.all(np.isfinite(out.sigma)), "Output sigma contains non-finite values"
+
+    # Sanity: the output grid must be same shape as input
+    assert out.grid.shape == grid_data.shape
