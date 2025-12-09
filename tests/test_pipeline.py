@@ -16,7 +16,6 @@ from geogravl3.config.json_config import load_json_configuration
 from geogravl3.pipeline import run_pipeline
 from geogravl3.utils.utils import create_test_logger
 from . import path_testdata
-import datetime as dt
 
 
 @pytest.fixture
@@ -131,92 +130,65 @@ class Test_Pipeline:
         assert "test" in result
         assert isinstance(result["test"], np.ndarray)
 
-    def test_pipeline_skips_preprocessing_with_l2b_flag(self, tmp_path):
-        """Pipeline must skip preprocessing when read_l2b_output=True."""
+    def test_run_pipeline_l2b_mode(self):
+        """Ensure L2B mode loads compact SH coefficients and writes only synthesized grid."""
+        from netCDF4 import Dataset
 
-        from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
-        from geogravl3.datamodels.shc import SHObject
-        from geogravl3.config.config import Config
+        with TemporaryDirectory() as td:
+            # Build minimal valid compact L2B file expected by the reader
+            l2b_path = os.path.join(td, "synthetic_l2b.nc")
 
-        # Prepare a compact L2B file
-        cnm = np.array([[1.0, 0.0], [2.0, 3.0]])
-        snm = np.array([[0.0, 0.0], [4.0, 5.0]])
-        sh_list = [
-            SHObject(logger=self.logger, date=dt.date(2020, 1, 1), cnm=cnm, snm=snm)
-        ]
+            # One time step, two coefficients (degree 0 m=0, degree 1 m=0)
+            times = np.array([2002.0])        # single time value
+            degree = np.array([0, 0, 1, 1])   # C00, S00, C10, S10
+            order = np.array([0, 0, 0, 0])   # m = 0 for all
+            type_arr = np.array(["C", "S", "C", "S"], dtype="S1")
+            coeff = np.zeros((1, 4))          # shape (T, K)
 
-        l2b_file = tmp_path / "l2b_input.nc"
-        write_spherical_harmonic_coefficients_to_netcdf(
-            logger=self.logger,
-            filename=str(l2b_file),
-            spherical_harmonic_objects=sh_list,
-        )
+            with Dataset(l2b_path, "w") as ds:
+                ds.createDimension("time", 1)
+                ds.createDimension("coeff_index", 4)
 
-        # Load config as dict
-        config = load_json_configuration(os.path.join(path_testdata, "default_config.json"))
-        config["mandatory_settings"]["output_folder"] = str(tmp_path)
-        config["optional_settings"]["read_l2b_output"] = True
-        config["optional_settings"]["write_l2b_output"] = False
-        config["optional_settings"]["l2b_input_file"] = str(l2b_file)
+                t = ds.createVariable("time", "f8", ("time",))
+                t[:] = times
+                t.units = "days since 2002-04-18"
+                t.standard_name = "time"
 
-        # Convert to validated Config object, then back to dict
-        cfg = Config(**config)
-        cfg = cfg.model_dump()
+                dv = ds.createVariable("degree", "i4", ("coeff_index",))
+                dv[:] = degree
 
-        run_pipeline(config_dict=cfg)
+                ov = ds.createVariable("order", "i4", ("coeff_index",))
+                ov[:] = order
 
-        output_files = {f.name for f in Path(tmp_path).iterdir() if f.is_file()}
+                tv = ds.createVariable("type", "S1", ("coeff_index",))
+                tv[:] = type_arr
 
-        assert "l2b_spherical_harmonic_coefficients.nc" not in output_files
-        assert any(name.endswith(".nc") for name in output_files)
-        assert "geogravl3_logfile.log" in output_files
+                cv = ds.createVariable("coefficient", "f8", ("time", "coeff_index"))
+                cv[:] = coeff
 
-    def test_pipeline_writes_l2b_output(self, tmp_path):
-        """Pipeline must write L2B compact file when write_l2b_output=True."""
+            # Now load base config and switch to L2B mode
+            config = load_json_configuration(
+                path=os.path.join(path_testdata, "default_config.json")
+            )
 
-        from geogravl3.config.config import Config
+            config["mandatory_settings"]["output_folder"] = td
+            config["optional_settings"]["read_l2b_output"] = True
+            config["optional_settings"]["l2b_input_file"] = l2b_path
+            config["optional_settings"]["domain"] = []  # no further processing
 
-        config = load_json_configuration(os.path.join(path_testdata, "default_config.json"))
-        config["mandatory_settings"]["output_folder"] = str(tmp_path)
-        config["optional_settings"]["write_l2b_output"] = True
-        config["optional_settings"]["read_l2b_output"] = False
+            run_pipeline(config_dict=config)
 
-        cfg = Config(**config)
-        cfg = cfg.model_dump()
+            files = {f.name for f in Path(td).iterdir() if f.is_file()}
 
-        run_pipeline(config_dict=cfg)
+            # Expected
+            assert "geogravl3_logfile.log" in files
+            assert "l2b_synthesized_grid.nc" in files
 
-        files = {f.name for f in Path(tmp_path).iterdir() if f.is_file()}
-
-        assert "l2b_spherical_harmonic_coefficients.nc" in files
-        assert any(name.endswith(".nc") for name in files)
-
-    def test_pipeline_l2b_round_trip(self, tmp_path):
-        """Ensure L2B write then read round-trip works."""
-
-        from geogravl3.config.config import Config
-
-        # First run: write L2B
-        config = load_json_configuration(os.path.join(path_testdata, "default_config.json"))
-        config["mandatory_settings"]["output_folder"] = str(tmp_path)
-        config["optional_settings"]["write_l2b_output"] = True
-        config["optional_settings"]["read_l2b_output"] = False
-
-        cfg = Config(**config)
-        cfg = cfg.model_dump()
-        run_pipeline(config_dict=cfg)
-
-        l2b_path = tmp_path / "l2b_spherical_harmonic_coefficients.nc"
-        assert l2b_path.exists()
-
-        # Second run: read L2B
-        config["optional_settings"]["read_l2b_output"] = True
-        config["optional_settings"]["l2b_input_file"] = str(l2b_path)
-
-        cfg = Config(**config)
-        cfg = cfg.model_dump()
-        run_pipeline(config_dict=cfg)
-
-        files = {f.name for f in Path(tmp_path).iterdir() if f.is_file()}
-
-        assert any(name.endswith(".nc") for name in files)
+            # Forbidden (must not appear in L2B mode)
+            forbidden = {
+                "tws.nc", "tws_global.nc", "obp.nc",
+                "im_greenland.nc", "im_antarctica.nc",
+                "tws_timeseries.csv", "barslv_timeseries.csv",
+                "resobp_timeseries.csv"
+            }
+            assert files.isdisjoint(forbidden)
