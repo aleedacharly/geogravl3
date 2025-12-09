@@ -1248,3 +1248,39 @@ def test_kernel_table_cached_output_properties():
     total = fx.sum()
     assert np.isfinite(total)
     assert total > 0
+
+
+def test_apply_gaussian_filter_grid_in_place_updates_same_object():
+    import numpy as np
+    from geogravl3.processing.grid_processing.grid_gaussfilter import apply_gaussian_filter_grid
+    from geogravl3.datamodels.grids import Grid2DObject
+
+    # A simple 2D constant grid
+    lon = np.linspace(0, 3, 4)
+    lat = np.linspace(-3, 3, 3)
+    grid_data = np.ones((3, 4), dtype=float)
+
+    grid = Grid2DObject(
+        logger=None,
+        grid=grid_data.copy(),
+        lon=lon,
+        lat=lat
+    )
+
+    # Keep a reference to compare object identity
+    original_id = id(grid)
+
+    # Apply Gaussian filter in-place
+    result = apply_gaussian_filter_grid(
+        grid=grid,
+        gaussr_km=300.0,
+        in_place=True
+    )
+
+    # Must return the same object (in-place behavior)
+    assert id(result) == original_id, "In-place filtering must not create a new object"
+    assert id(result.grid) == id(grid.grid), "Grid data must also be modified in-place"
+
+    # Values should remain finite and same shape
+    assert result.grid.shape == (3, 4)
+    assert np.all(np.isfinite(result.grid))
