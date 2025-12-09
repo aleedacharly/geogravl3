@@ -1167,3 +1167,22 @@ def test_apply_gaussian_filter_grid_sigma_propagation_3d():
 
     # Sanity: the output grid must be same shape as input
     assert out.grid.shape == grid_data.shape
+
+
+def test_cache_key_stability_and_determinism():
+    import numpy as np
+    from geogravl3.processing.grid_processing.grid_gaussfilter import _cache_key
+
+    lon = np.array([0.0, 10.0, 20.0])
+    lat = np.array([-5.0, 0.0, 5.0])
+
+    key1 = _cache_key(lon, lat, gaussr_m=1234.0, distance="fortran", mask_crc=42)
+    key2 = _cache_key(lon, lat, gaussr_m=1234.0, distance="fortran", mask_crc=42)
+
+    # Keys must match exactly
+    assert key1 == key2, "Cache key should be deterministic"
+
+    # Should be a 64-character SHA-256 hex digest
+    assert isinstance(key1, str)
+    assert len(key1) == 64
+    assert all(c in "0123456789abcdef" for c in key1)
