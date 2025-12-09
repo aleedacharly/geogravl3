@@ -1052,3 +1052,19 @@ def test_save_csr_creates_valid_npz(tmp_path):
         assert np.array_equal(npz["indices"], W.indices)
         assert np.array_equal(npz["indptr"], W.indptr)
         assert tuple(npz["shape"]) == W.shape
+
+
+def test_kernel_table_cached_identity_and_cache_hit():
+    from geogravl3.processing.grid_processing.grid_gaussfilter import _kernel_table_cached
+
+    # Use a specific radius
+    r = 350000.0
+
+    # First call will compute and cache the table
+    table1 = _kernel_table_cached(r)
+
+    # Second call should return EXACT same object due to lru_cache
+    table2 = _kernel_table_cached(r)
+
+    assert table1 is table2, "Kernel table cache did not return same object instance"
+    assert hasattr(table1, "__len__"), "Kernel table should behave like a sequence"
