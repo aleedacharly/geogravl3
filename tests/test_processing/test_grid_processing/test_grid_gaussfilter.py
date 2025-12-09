@@ -1215,3 +1215,35 @@ def test_mask_crc_empty_full_and_shape_sensitive():
     # Determinism
     crc3 = _mask_crc(m1.copy())
     assert crc1 == crc3
+
+
+def test_kernel_table_properties():
+    import numpy as np
+    from geogravl3.processing.grid_processing.grid_gaussfilter import _kernel_table
+
+    # Simple small grid
+    lon = np.linspace(0, 3, 4)
+    lat = np.linspace(0, 3, 4)
+
+    gaussr_km = 300.0
+
+    # Correct call signature: does NOT take distance argument
+    table = _kernel_table(lon, lat, gaussr_km)
+
+    # Shape must match (Ny, Nx)
+    assert table.shape == (len(lat), len(lon))
+
+    # Kernel non-negativity
+    assert np.all(table >= 0.0)
+
+    # Kernel must not be all zeros
+    assert np.any(table > 0.0)
+
+    # Normalization check
+    total = np.sum(table)
+    assert np.isfinite(total)
+    assert 0.9 < total < 1.1, "Kernel should be approximately normalized"
+
+    # Test tighter kernel (very small radius) → should have smaller support
+    table_tight = _kernel_table(lon, lat, gaussr_km=1.0)
+    assert np.count_nonzero(table_tight) <= np.count_nonzero(table)
