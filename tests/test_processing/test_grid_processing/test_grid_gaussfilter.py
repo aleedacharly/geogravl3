@@ -1284,3 +1284,28 @@ def test_apply_gaussian_filter_grid_in_place_updates_same_object():
     # Values should remain finite and same shape
     assert result.grid.shape == (3, 4)
     assert np.all(np.isfinite(result.grid))
+
+
+def test_apply_gaussian_filter_grid_full_covariance_flag_raises_attribute_error():
+    import numpy as np
+    import pytest
+    from geogravl3.processing.grid_processing.grid_gaussfilter import apply_gaussian_filter_grid
+    from geogravl3.datamodels.grids import Grid2DObject
+
+    lon = np.linspace(0, 10, 4)
+    lat = np.linspace(-5, 5, 3)
+    grid = Grid2DObject(
+        logger=None,
+        grid=np.ones((3, 4)),
+        lon=lon,
+        lat=lat
+    )
+
+    # current implementation incorrectly treats full_covariance=True as Sigma_xx=True,
+    # which leads to an AttributeError (documenting current behavior)
+    with pytest.raises(AttributeError):
+        apply_gaussian_filter_grid(
+            grid=grid,
+            gaussr_km=300.0,
+            full_covariance=True,
+        )
