@@ -176,7 +176,7 @@ def run_pipeline(*, config_dict: dict):
             logger.info("Only one time step in input data, remove mean skipped.")
         else:
             if len(ref_period) == 2:
-                mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=sh_list[0].value,
+                mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=sh_list,
                                                  start_idx=ref_period[0], end_idx=ref_period[1])
             else:
                 mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=sh_list)

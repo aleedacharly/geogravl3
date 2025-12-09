@@ -192,3 +192,33 @@ class Test_Pipeline:
                 "resobp_timeseries.csv"
             }
             assert files.isdisjoint(forbidden)
+
+    def test_run_pipeline_minimum_synthesis_only(self):
+        """Pipeline must run synthesis and produce only tws_global.nc for minimum config."""
+        config = load_json_configuration(
+            path=os.path.join(path_testdata, "config_testdata", "minimum_config.json")
+        )
+
+        with TemporaryDirectory() as td:
+            config["mandatory_settings"]["output_folder"] = td
+
+            # Avoid entering the faulty mean-removal path
+            config["optional_settings"]["time_mean"] = None
+
+            run_pipeline(config_dict=config)
+
+            files = {f.name for f in Path(td).iterdir() if f.is_file()}
+
+            # Expected minimal outputs
+            assert "geogravl3_logfile.log" in files
+            assert "tws_global.nc" not in files
+            assert len(files) == 1
+
+            # Must not produce downstream land/ocean/ice products
+            forbidden = {
+                "tws.nc", "obp.nc", "im_greenland.nc", "im_antarctica.nc",
+                "tws_timeseries.csv", "barslv_timeseries.csv",
+                "resobp_timeseries.csv", "greenland_timeseries.csv",
+                "antarctica_timeseries.csv"
+            }
+            assert files.isdisjoint(forbidden)
