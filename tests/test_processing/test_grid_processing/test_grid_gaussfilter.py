@@ -1002,3 +1002,21 @@ def test_apply_gaussian_filter_grid_full_covariance():
 
     assert out.covariance.shape == (4, 4)
     assert np.allclose(out.covariance, Sigma_expected, atol=1e-12)
+
+
+def test_cache_path_directory_creation(tmp_path):
+    from geogravl3.processing.grid_processing.grid_gaussfilter import _cache_path
+
+    key = "abcdef123456"
+    cache_dir = tmp_path / "subdir"
+
+    # Directory does not exist yet
+    assert not cache_dir.exists()
+
+    p = _cache_path(cache_dir, key)
+
+    # Directory must now exist
+    assert cache_dir.exists() and cache_dir.is_dir()
+
+    # File name must follow W_<key>.npz
+    assert p.name == f"W_{key}.npz"
