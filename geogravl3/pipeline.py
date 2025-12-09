@@ -286,7 +286,8 @@ def run_pipeline(*, config_dict: dict):
                                                 domain='land'))
                 logger.info('Save tws.nc')
                 write_tws_nc(logger=logger,
-                             filename=os.path.join(config_dict['mandatory_settings']['output_folder'], f'{r.filter_name}_tws.nc'),
+                             filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                                   f'{r.filter_name}_tws.nc'),
                              tws=tws,
                              std_tws=tws_std)
         # Use land processing globally (no masking of ice and ocean)
@@ -307,7 +308,8 @@ def run_pipeline(*, config_dict: dict):
                                                 domain='land'))
                 logger.info('Save tws_global.nc')
                 write_tws_nc(logger=logger,
-                             filename=os.path.join(config_dict['mandatory_settings']['output_folder'], f'{r.filter_name}_tws_global.nc'),
+                             filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                                   f'{r.filter_name}_tws_global.nc'),
                              tws=tws,
                              std_tws=tws_std)
 
@@ -333,7 +335,8 @@ def run_pipeline(*, config_dict: dict):
                                             domain='ocean'))
             logger.info('Save obp.nc')
             write_obp_nc(logger=logger,
-                         filename=os.path.join(config_dict['mandatory_settings']['output_folder'], f'{r.filter_name}_obp.nc'),
+                         filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                               f'{r.filter_name}_obp.nc'),
                          resobp=residual_obp,
                          std_resobp=residual_obp_std,
                          barslv=sle,
