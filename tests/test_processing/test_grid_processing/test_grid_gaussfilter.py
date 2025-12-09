@@ -1095,3 +1095,35 @@ def test_apply_gaussian_filter_grid_invalid_gaussr_km():
                 grid=grid,
                 gaussr_km=val
             )
+
+
+def test_apply_gaussian_filter_grid_sigma_propagation_2d():
+    from geogravl3.processing.grid_processing.grid_gaussfilter import apply_gaussian_filter_grid
+    from geogravl3.datamodels.grids import Grid2DObject
+    # Build a simple 2D grid
+    lon = np.linspace(0, 10, 4)
+    lat = np.linspace(-5, 5, 3)
+    grid_data = np.ones((3, 4))
+
+    grid = Grid2DObject(
+        logger=None,
+        grid=grid_data,
+        lon=lon,
+        lat=lat
+    )
+
+    # Provide user sigma array
+    sigma = np.full((3, 4), 2.0)
+
+    # Must NOT raise, and must propagate sigma properly
+    out = apply_gaussian_filter_grid(
+        grid=grid,
+        gaussr_km=0.3,
+        sigma=sigma,
+        in_place=False
+    )
+
+    # Output must carry sigma
+    assert hasattr(out, "sigma"), "Output grid missing sigma attribute"
+    assert out.sigma.shape == sigma.shape, "Sigma shape did not propagate correctly"
+    assert np.all(np.isfinite(out.sigma)), "Sigma contains non-finite values"
