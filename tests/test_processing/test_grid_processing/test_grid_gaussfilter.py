@@ -1020,3 +1020,35 @@ def test_cache_path_directory_creation(tmp_path):
 
     # File name must follow W_<key>.npz
     assert p.name == f"W_{key}.npz"
+
+
+def test_save_csr_creates_valid_npz(tmp_path):
+    import numpy as np
+    from scipy.sparse import csr_matrix
+    from geogravl3.processing.grid_processing.grid_gaussfilter import _save_csr
+
+    path = tmp_path / "csr_saved.npz"
+
+    # Simple sparse matrix for testing
+    W = csr_matrix([
+        [1.0, 0.0, 2.0],
+        [0.0, 3.0, 0.0],
+    ])
+
+    _save_csr(path, W)
+
+    # File should be created
+    assert path.exists()
+
+    # Validate contents of NPZ file
+    with np.load(path) as npz:
+        assert "data" in npz
+        assert "indices" in npz
+        assert "indptr" in npz
+        assert "shape" in npz
+
+        # Should match the original CSR properties
+        assert np.array_equal(npz["data"], W.data)
+        assert np.array_equal(npz["indices"], W.indices)
+        assert np.array_equal(npz["indptr"], W.indptr)
+        assert tuple(npz["shape"]) == W.shape
