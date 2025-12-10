@@ -284,7 +284,7 @@ def run_pipeline(*, config_dict: dict):
                                                 value={'tws': tws, 'tws_std': tws_std},
                                                 filter_name=r.filter_name,
                                                 domain='land'))
-                logger.info('Save tws.nc')
+                logger.info(f'Save {r.filter_name}_tws.nc')
                 write_tws_nc(logger=logger,
                              filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
                                                    f'{r.filter_name}_tws.nc'),
@@ -306,10 +306,10 @@ def run_pipeline(*, config_dict: dict):
                                                 value={'tws': tws, 'tws_std': tws_std},
                                                 filter_name=r.filter_name,
                                                 domain='land'))
-                logger.info('Save tws_global.nc')
+                logger.info(f'Save tws_global_{r.filter_name}.nc')
                 write_tws_nc(logger=logger,
                              filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
-                                                   f'{r.filter_name}_tws_global.nc'),
+                                                   f'tws_global_{r.filter_name}.nc'),
                              tws=tws,
                              std_tws=tws_std)
 
@@ -333,7 +333,7 @@ def run_pipeline(*, config_dict: dict):
                                                    'residual_obp': residual_obp, 'residual_obp_std': residual_obp_std},
                                             filter_name=r.filter_name,
                                             domain='ocean'))
-            logger.info('Save obp.nc')
+            logger.info(f'Save {r.filter_name}_obp.nc')
             write_obp_nc(logger=logger,
                          filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
                                                f'{r.filter_name}_obp.nc'),
