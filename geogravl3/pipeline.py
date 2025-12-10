@@ -390,79 +390,107 @@ def run_pipeline(*, config_dict: dict):
                                         for domain in config_dict["optional_settings"]["domain"]
                                         for land in ["all", "land"])):
         logger.info("Compute mean time series for tws.")
-        # Takes the first of "tws" and "tws_global", does not matter for the time series which
-        tws_results = [obj for obj in l3_results if "tws" in obj.name][0]
-        tws = tws_results.value['tws']
-        tws_std = tws_results.value['tws_std']
+        # All TWS result objects (possibly with different filters)
+        tws_results = [obj for obj in l3_results if "tws" in obj.name]
 
         # Precompute masks once (to avoid recomputation)
         regions = read_region_geojson(logger=logger, file_path=region_file)
-        region_masks_tws = precompute_region_masks(grid=tws, regions=regions)
+        # Use the first TWS grid as reference for mask computation
+        ref_tws = tws_results[0].value["tws"]
+        region_masks_tws = precompute_region_masks(grid=ref_tws, regions=regions)
 
-        # Compute regional mean and std time series using precomputed masks
-        mean_ts = compute_regional_timeseries(
-            grid=tws,
-            regions=regions,
-            precomputed_masks=region_masks_tws,
-        )
-        std_ts = compute_regional_timeseries_std(
-            grid=tws_std,
-            regions=regions,
-            precomputed_masks=region_masks_tws,
-        )
-        save_timeseries_to_csv(file_path=os.path.join(config_dict['mandatory_settings']['output_folder'],
-                                                      'tws_timeseries.csv'),
-                               means_dict=mean_ts,
-                               stds_dict=std_ts,
-                               dates=tws.dates)
+        # Loop over filters / TWS results
+        for tws_res in tws_results:
+            tws = tws_res.value["tws"]
+            tws_std = tws_res.value["tws_std"]
+            filter_name = getattr(tws_res, "filter_name", "unknown_filter")
+
+            logger.info(f"Compute regional time series for tws (filter: {filter_name}).")
+
+            # Compute regional mean and std time series using precomputed masks
+            mean_ts = compute_regional_timeseries(
+                grid=tws,
+                regions=regions,
+                precomputed_masks=region_masks_tws,
+            )
+            std_ts = compute_regional_timeseries_std(
+                grid=tws_std,
+                regions=regions,
+                precomputed_masks=region_masks_tws,
+            )
+
+            out_folder = config_dict["mandatory_settings"]["output_folder"]
+            out_file = os.path.join(out_folder, f"tws_timeseries_{filter_name}.csv")
+
+            save_timeseries_to_csv(
+                file_path=out_file,
+                means_dict=mean_ts,
+                stds_dict=std_ts,
+                dates=tws.dates,
+            )
 
     # OBP
     region_file = config_dict["optional_settings"]["region_ocean_geojson"]
     if region_file is not None and 'ocean' in config_dict["optional_settings"]["domain"]:
         logger.info("Compute mean time series for ocean.")
 
-        obp_results = [obj for obj in l3_results if "obp" in obj.name][0]
-        sle = obp_results.value['sle']
-        sle_std = obp_results.value['sle_std']
-        residual_obp = obp_results.value['residual_obp']
-        residual_obp_std = obp_results.value['residual_obp_std']
+        # All OBP result objects (possibly with different filters)
+        obp_results = [obj for obj in l3_results if "obp" in obj.name]
 
         # Precompute masks once (to avoid recomputation)
-        regions = read_region_geojson(logger=logger,  file_path=region_file)
-        region_masks_tws = precompute_region_masks(grid=sle, regions=regions)
+        regions = read_region_geojson(logger=logger, file_path=region_file)
 
-        # Compute regional mean and std time series using precomputed masks
-        mean_ts_sle = compute_regional_timeseries(
-            grid=sle,
-            regions=regions,
-            precomputed_masks=region_masks_tws,
-        )
-        std_ts_sle = compute_regional_timeseries_std(
-            grid=sle_std,
-            regions=regions,
-            precomputed_masks=region_masks_tws,
-        )
-        save_timeseries_to_csv(
-            file_path=os.path.join(config_dict['mandatory_settings']['output_folder'], 'barslv_timeseries.csv'),
-            means_dict=mean_ts_sle,
-            stds_dict=std_ts_sle,
-            dates=sle.dates)
+        # Use the first OBP SLE grid as reference for mask computation
+        ref_sle = obp_results[0].value["sle"]
+        region_masks_obp = precompute_region_masks(grid=ref_sle, regions=regions)
 
-        mean_ts_resobp = compute_regional_timeseries(
-            grid=residual_obp,
-            regions=regions,
-            precomputed_masks=region_masks_tws,
-        )
-        std_ts_resobp = compute_regional_timeseries_std(
-            grid=residual_obp_std,
-            regions=regions,
-            precomputed_masks=region_masks_tws,
-        )
-        save_timeseries_to_csv(
-            file_path=os.path.join(config_dict['mandatory_settings']['output_folder'], 'resobp_timeseries.csv'),
-            means_dict=mean_ts_resobp,
-            stds_dict=std_ts_resobp,
-            dates=results[0].value.dates)
+        out_folder = config_dict["mandatory_settings"]["output_folder"]
+
+        # Loop over filters / OBP results
+        for obp_res in obp_results:
+            sle = obp_res.value["sle"]
+            sle_std = obp_res.value["sle_std"]
+            residual_obp = obp_res.value["residual_obp"]
+            residual_obp_std = obp_res.value["residual_obp_std"]
+            filter_name = getattr(obp_res, "filter_name", "unknown_filter")
+
+            logger.info(f"Compute regional time series for ocean (filter: {filter_name}).")
+
+            # SLE time series
+            mean_ts_sle = compute_regional_timeseries(
+                grid=sle,
+                regions=regions,
+                precomputed_masks=region_masks_obp,
+            )
+            std_ts_sle = compute_regional_timeseries_std(
+                grid=sle_std,
+                regions=regions,
+                precomputed_masks=region_masks_obp,
+            )
+            save_timeseries_to_csv(
+                file_path=os.path.join(out_folder, f"barslv_timeseries_{filter_name}.csv"),
+                means_dict=mean_ts_sle,
+                stds_dict=std_ts_sle,
+                dates=sle.dates,
+            )
+
+            # Residual OBP time series
+            mean_ts_resobp = compute_regional_timeseries(
+                grid=residual_obp,
+                regions=regions,
+                precomputed_masks=region_masks_obp,
+            )
+            std_ts_resobp = compute_regional_timeseries_std(
+                grid=residual_obp_std,
+                regions=regions,
+                precomputed_masks=region_masks_obp,
+            )
+            save_timeseries_to_csv(
+                file_path=os.path.join(out_folder, f"resobp_timeseries_{filter_name}.csv"),
+                means_dict=mean_ts_resobp,
+                stds_dict=std_ts_resobp,
+                dates=sle.dates,
+            )
 
     # IM
     if any(domain == ice
