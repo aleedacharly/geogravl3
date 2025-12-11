@@ -137,6 +137,10 @@
 #         )
 #         # Replace results and SKIP the rest of preprocessing
 #         results = [ResultObjects('shc', 'input_data', sh_list)]
+<<<<<<< HEAD
+=======
+#         goto_synthesis = True
+>>>>>>> refs/remotes/origin/imported-39-add-output-of-intermediate-results
 #         logger.info("L2B spherical harmonic coefficients loaded successfully.")
 #         logger.info("Skipping: mean removal, filtering, low-degree correction, GIA, S2 aliasing, degree-1.")
         
@@ -191,8 +195,14 @@
 #         # filtering with all filters provided in the config file
 
 #         flag_nofilt = any(
+<<<<<<< HEAD
 #             domain in ["ice", "greenland", "antarctica"]
 #             for domain in config_dict["optional_settings"]["domain"]
+=======
+#             domain.lower() == ice
+#             for domain in config_dict["optional_settings"]["domain"]
+#             for ice in ["ice", "greenland", "antarctica"]
+>>>>>>> refs/remotes/origin/imported-39-add-output-of-intermediate-results
 #         )
 
 #         filters = config_dict["optional_settings"]["filter"]
@@ -292,7 +302,11 @@
 #                                                 output_shc, filter_name=r.filter_name))
 #             results = l3_results
     
+<<<<<<< HEAD
 #     # ---------------------------------------------------------
+=======
+# 	# ---------------------------------------------------------
+>>>>>>> refs/remotes/origin/imported-39-add-output-of-intermediate-results
 #     # WRITE L2B OUTPUT (raw spherical harmonics) BEFORE SYNTHESIS
 #     # ---------------------------------------------------------
 #     write_l2b = config_dict["optional_settings"].get("write_l2b_output", False)
@@ -358,6 +372,7 @@
 #         )
 
 #     results = l3_results
+<<<<<<< HEAD
     
 #     # Prepare Land domain, terrestrial water storage (TWS)
 #     land = ["all", "land"]
@@ -587,3 +602,5 @@
 #             mean_dict=mean_ts,
 #             std_dict=mean_ts_std,
 #             dates=im.dates)
+=======
+>>>>>>> refs/remotes/origin/imported-39-add-output-of-intermediate-results

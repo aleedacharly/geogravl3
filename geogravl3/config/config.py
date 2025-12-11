@@ -181,6 +181,23 @@ class OptionalSettings(BaseModel, extra="forbid"):
                                description="If True, spherical harmonic coefficients are written "
                                            "to a NetCDF file before SH synthesis.",
                                default=False)
+    read_l2b_output: bool = Field(
+        default=False,
+        title="Read L2B spherical harmonic coefficients.",
+        description="If True, pipeline loads compact L2B SH file and skips preprocessing."
+    )
+
+    write_l2b_output: bool = Field(
+        default=False,
+        title="Write L2B spherical harmonic coefficients.",
+        description="If True, pipeline writes compact L2B SH file before SH synthesis."
+    )
+
+    l2b_input_file: str | None = Field(
+        default=None,
+        title="Path to L2B compact SH coefficient file.",
+        description="Required when read_l2b_output=True."
+    )
 
     read_output: bool = Field(title="Read L2B spherical harmonic coefficients.",
                               description="If True, spherical harmonic coefficients are read "

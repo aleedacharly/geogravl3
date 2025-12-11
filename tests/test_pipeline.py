@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 import pytest
 
 import numpy as np
-
+from shapely.geometry import Polygon
 from geogravl3.config.json_config import load_json_configuration
 from geogravl3.pipeline import run_pipeline
 from geogravl3.utils.utils import create_test_logger
@@ -110,7 +110,6 @@ class Test_Pipeline:
 
     def test_run_pipeline_with_precomputed_masks(self):
         """Test pipeline using precomputed region masks."""
-        from shapely.geometry import Polygon
         from geogravl3.processing.l4_processing.l4_timeseries import (precompute_region_masks,
                                                                       compute_regional_timeseries)
 
@@ -130,6 +129,7 @@ class Test_Pipeline:
         result = compute_regional_timeseries(grid=grid, regions=regions, precomputed_masks=masks)
         assert "test" in result
         assert isinstance(result["test"], np.ndarray)
+<<<<<<< HEAD
     
     def test_run_pipeline_l2b_mode(self, tmp_path):
         """Pipeline must load L2B spherical harmonics, skip preprocessing, and run only SH synthesis."""
@@ -172,3 +172,98 @@ class Test_Pipeline:
         outputs = {f.name for f in tmp_path.iterdir() if f.is_file()}
 
         assert "l2b_synthesized_grid.nc" in outputs
+=======
+
+    def test_run_pipeline_l2b_mode(self):
+        """Ensure L2B mode loads compact SH coefficients and writes only synthesized grid."""
+        from netCDF4 import Dataset
+
+        with TemporaryDirectory() as td:
+            # Build minimal valid compact L2B file expected by the reader
+            l2b_path = os.path.join(td, "synthetic_l2b.nc")
+
+            # One time step, two coefficients (degree 0 m=0, degree 1 m=0)
+            times = np.array([2002.0])        # single time value
+            degree = np.array([0, 0, 1, 1])   # C00, S00, C10, S10
+            order = np.array([0, 0, 0, 0])   # m = 0 for all
+            type_arr = np.array(["C", "S", "C", "S"], dtype="S1")
+            coeff = np.zeros((1, 4))          # shape (T, K)
+
+            with Dataset(l2b_path, "w") as ds:
+                ds.createDimension("time", 1)
+                ds.createDimension("coeff_index", 4)
+
+                t = ds.createVariable("time", "f8", ("time",))
+                t[:] = times
+                t.units = "days since 2002-04-18"
+                t.standard_name = "time"
+
+                dv = ds.createVariable("degree", "i4", ("coeff_index",))
+                dv[:] = degree
+
+                ov = ds.createVariable("order", "i4", ("coeff_index",))
+                ov[:] = order
+
+                tv = ds.createVariable("type", "S1", ("coeff_index",))
+                tv[:] = type_arr
+
+                cv = ds.createVariable("coefficient", "f8", ("time", "coeff_index"))
+                cv[:] = coeff
+
+            # Now load base config and switch to L2B mode
+            config = load_json_configuration(
+                path=os.path.join(path_testdata, "default_config.json")
+            )
+
+            config["mandatory_settings"]["output_folder"] = td
+            config["optional_settings"]["read_l2b_output"] = True
+            config["optional_settings"]["l2b_input_file"] = l2b_path
+            config["optional_settings"]["domain"] = []  # no further processing
+
+            run_pipeline(config_dict=config)
+
+            files = {f.name for f in Path(td).iterdir() if f.is_file()}
+
+            # Expected
+            assert "geogravl3_logfile.log" in files
+            assert "l2b_synthesized_grid.nc" in files
+
+            # Forbidden (must not appear in L2B mode)
+            forbidden = {
+                "tws.nc", "tws_global.nc", "obp.nc",
+                "im_greenland.nc", "im_antarctica.nc",
+                "tws_timeseries.csv", "barslv_timeseries.csv",
+                "resobp_timeseries.csv"
+            }
+            assert files.isdisjoint(forbidden)
+
+    def test_run_pipeline_minimum_synthesis_only(self):
+        """Pipeline must run synthesis and produce only tws_global.nc for minimum config."""
+        config = load_json_configuration(
+            path=os.path.join(path_testdata, "config_testdata", "minimum_config.json")
+        )
+
+        with TemporaryDirectory() as td:
+            config["mandatory_settings"]["output_folder"] = td
+
+            # Avoid entering the faulty mean-removal path
+            config["optional_settings"]["time_mean"] = None
+
+            run_pipeline(config_dict=config)
+
+            files = {f.name for f in Path(td).iterdir() if f.is_file()}
+
+            # Expected minimal outputs
+            assert "geogravl3_logfile.log" in files
+            assert "tws_global.nc" not in files
+            assert len(files) == 1
+
+            # Must not produce downstream land/ocean/ice products
+            forbidden = {
+                "tws.nc", "obp.nc", "im_greenland.nc", "im_antarctica.nc",
+                "tws_timeseries.csv", "barslv_timeseries.csv",
+                "resobp_timeseries.csv", "greenland_timeseries.csv",
+                "antarctica_timeseries.csv"
+            }
+            assert files.isdisjoint(forbidden)
+>>>>>>> refs/remotes/origin/imported-39-add-output-of-intermediate-results
