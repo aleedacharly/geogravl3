@@ -1,3 +1,8 @@
+.. SPDX-License-Identifier: GPL-3.0-or-later
+.. FileType: DOCUMENTATION
+.. SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
+.. SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
+
 .. _config:
 
 Config
@@ -13,17 +18,6 @@ Adapt the config JSON or XML file before running geogravL3.
 The configuration is strictly validated using Pydantic models. Invalid or missing settings will raise clear error messages.
 
 ----
-
-Command line utilities
-**********************
-
-After the installation and adaption of the config file, start the processing with the path to your config file as
-argument:
-
-.. code-block:: bash
-
-    geogravL3 example_config.json
-
 
 Input Configuration
 *******************
@@ -64,8 +58,8 @@ The package expects a configuration file in ``json`` or ``xml`` format. A valid 
 Parameter Descriptions
 **********************
 
-Default Settings
-----------------
+Mandatory Settings
+------------------
 
 .. list-table::
     :header-rows: 1
@@ -162,3 +156,9 @@ All fields are validated during loading. Key validations include:
 - Logging levels must be one of: DEBUG, INFO, WARN, ERROR.
 - For ice domains, sensitivity kernels must be provided
 - When using VDK filters, a SINEX files must be provided
+
+
+Path settings
+*************
+
+Paths need to be either absolute or relative to the location of the config file.

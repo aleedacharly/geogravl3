@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # FileType: CONFIG
-# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+# SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
 # SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
@@ -134,20 +134,20 @@ pages:  # this job must be called 'pages' to advise GitLab to upload content to 
 # can be used for uploading tagged versions to PyPi, credits need to be set in the GitLab settings as environment
 # variables before!
 
-#deploy_pypi:
-#  stage: deploy
-#  dependencies:
-#    - test_geogravl3
-#  script:
-#    - source activate ci_env
-#    - pip install -U twine build
-#    - python -m build --sdist
-#    - twine check dist/*
-#    - twine upload dist/*  # requires creds as environment variables
-#  only:
-#    - /^v\d+\.\d+\.\d+([abc]\d*)?$/  # PEP-440 compliant version (tags)
-#  except:
-#    - dev
+deploy_pypi:
+  stage: deploy
+  dependencies:
+    - test_geogravl3
+  script:
+    - source activate ci_env
+    - pip install -U twine build
+    - python -m build --sdist
+    - twine check dist/*
+    - twine upload dist/*  # requires creds as environment variables
+  only:
+    - /^v\d+\.\d+\.\d+([abc]\d*)?$/  # PEP-440 compliant version (tags)
+  except:
+    - dev
 
 # This creates a new release on an associated GitHub repo when tagged.
 # The sync of the code needs to happen over the settings in the GitLab!

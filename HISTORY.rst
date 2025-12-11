@@ -1,6 +1,6 @@
 .. SPDX-License-Identifier: GPL-3.0-or-later
 .. FileType: DOCUMENTATION
-.. SPDX-FileCopyrightText: 2025 GFZ Helmholtz Center for Geosciences
+.. SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
 .. SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 
 
@@ -8,9 +8,16 @@
 =======
 History
 =======
-1.1.0 (upcoming)
-----------------
+1.1.1 (2025-12-03)
+------------------
+* Fixed Python 3.10/3.11 incompatibility related to nested string literals.
+* Added PyPI badges to README.
+* Added Python 3.14 compatibility.
+
+1.1.0 (2025-12-01)
+------------------
 * Publication of first release
+* DOI and citation added
 
 1.0.2 (2025-11-24)
 ------------------
