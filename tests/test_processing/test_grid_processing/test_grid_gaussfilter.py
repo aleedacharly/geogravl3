@@ -1007,7 +1007,7 @@ def test_apply_gaussian_filter_grid_full_covariance():
 def test_cache_path_directory_creation(tmp_path):
     from geogravl3.processing.grid_processing.grid_gaussfilter import _cache_path
 
-    key = "placeholder"
+    key = "whatisthemeaningofgravity"
     cache_dir = tmp_path / "subdir"
 
     # Directory does not exist yet
