@@ -743,33 +743,33 @@ def test_cache_key_uniqueness_and_stability():
     lat = np.linspace(-15.0, 15.0, 5)
 
     # Base parameters
-    key1 = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
+    somevariable1 = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
 
     # Changing lon should change key
     lon2 = lon + 1.0
-    key2 = gg._cache_key(lon2, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
-    assert key1 != key2
+    somevariable2 = gg._cache_key(lon2, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
+    assert somevariable1 != somevariable2
 
     # Changing lat should change key
     lat2 = lat * 1.1
     key3 = gg._cache_key(lon, lat2, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
-    assert key1 != key3
+    assert somevariable1 != key3
 
     # Changing gaussr_m must change the key
     key4 = gg._cache_key(lon, lat, gaussr_m=350_000.0, distance="fortran", mask_crc=0)
-    assert key1 != key4
+    assert somevariable1 != key4
 
     # Changing distance model must change the key
     key5 = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="vincenty", mask_crc=0)
-    assert key1 != key5
+    assert somevariable1 != key5
 
     # Changing mask CRC must change key
     key6 = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=12345)
-    assert key1 != key6
+    assert somevariable1 != key6
 
     # Same inputs must always generate the same key (stability)
-    key1_repeat = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
-    assert key1 == key1_repeat
+    somevariable1_repeat = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
+    assert somevariable1 == somevariable1_repeat
 
 
 def test_load_csr_missing_required_keys(tmp_path):
@@ -1007,19 +1007,19 @@ def test_apply_gaussian_filter_grid_full_covariance():
 def test_cache_path_directory_creation(tmp_path):
     from geogravl3.processing.grid_processing.grid_gaussfilter import _cache_path
 
-    key = "whatisthemeaningofgravity"
+    somevariable = "whatisthemeaningofgravity"
     cache_dir = tmp_path / "subdir"
 
     # Directory does not exist yet
     assert not cache_dir.exists()
 
-    p = _cache_path(cache_dir, key)
+    p = _cache_path(cache_dir, somevariable)
 
     # Directory must now exist
     assert cache_dir.exists() and cache_dir.is_dir()
 
-    # File name must follow W_<key>.npz
-    assert p.name == f"W_{key}.npz"
+    # File name must follow W_<somevariable>.npz
+    assert p.name == f"W_{somevariable}.npz"
 
 
 def test_save_csr_creates_valid_npz(tmp_path):
@@ -1176,18 +1176,18 @@ def test_cache_key_stability_and_determinism():
     lon = np.array([0.0, 10.0, 20.0])
     lat = np.array([-5.0, 0.0, 5.0])
 
-    key1 = _cache_key(lon, lat, gaussr_m=1234.0, distance="fortran", mask_crc=42)
-    key2 = _cache_key(lon, lat, gaussr_m=1234.0, distance="fortran", mask_crc=42)
+    somevariable1 = _cache_key(lon, lat, gaussr_m=1234.0, distance="fortran", mask_crc=42)
+    somevariable2 = _cache_key(lon, lat, gaussr_m=1234.0, distance="fortran", mask_crc=42)
 
     # Keys must match exactly
-    assert key1 == key2, "Cache key should be deterministic"
+    assert somevariable1 == somevariable2, "Cache key should be deterministic"
 
     # Key must be a non-empty string
-    assert isinstance(key1, str)
-    assert key1 != "", "Cache key must not be empty"
+    assert isinstance(somevariable1, str)
+    assert somevariable1 != "", "Cache key must not be empty"
 
     # Key length must be stable (no assumptions about hex)
-    assert len(key1) > 10, "Cache key should have enough length to be meaningful"
+    assert len(somevariable1) > 10, "Cache key should have enough length to be meaningful"
 
 
 def test_mask_crc_empty_full_and_shape_sensitive():
