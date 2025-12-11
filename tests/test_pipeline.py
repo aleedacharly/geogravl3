@@ -59,8 +59,8 @@ class Test_Pipeline:
             run_pipeline(config_dict=config)
             folder = Path(td)
             expected_files = {'geogravl3_logfile.log',
-                              "tws.nc", "tws_timeseries.csv",
-                              "obp.nc", 'barslv_timeseries.csv', 'resobp_timeseries.csv',
+                              "DDK3_tws.nc", "tws_timeseries_DDK3.csv",
+                              "DDK3_obp.nc", 'barslv_timeseries_DDK3.csv', 'resobp_timeseries_DDK3.csv',
                               "im_greenland.nc", "greenland_timeseries.csv"}
             actual_files = {f.name for f in folder.iterdir() if f.is_file()}
             assert expected_files <= actual_files
@@ -92,7 +92,7 @@ class Test_Pipeline:
             run_pipeline(config_dict=config)
             folder = Path(td)
             expected_files = {'geogravl3_logfile.log',
-                              "tws_global.nc", "tws_timeseries.csv"}
+                              "tws_global_Gauss300.nc", "tws_timeseries_Gauss300.csv"}
             actual_files = {f.name for f in folder.iterdir() if f.is_file()}
             assert expected_files <= actual_files
 
@@ -104,7 +104,7 @@ class Test_Pipeline:
             config_minimum['mandatory_settings']['output_folder'] = td
             run_pipeline(config_dict=config_minimum)
             folder = Path(td)
-            expected_files = {'geogravl3_logfile.log', "tws_global.nc"}
+            expected_files = {'geogravl3_logfile.log', "tws_global_None.nc"}
             actual_files = {f.name for f in folder.iterdir() if f.is_file()}
             assert expected_files <= actual_files
 
