@@ -23,6 +23,44 @@ path_resources = get_resource_dir()
 path_testdata = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "tests", "data"))
 
 
+def _resolve_relative_path(value: str, info: FieldValidationInfo) -> str:
+    """
+    Resolve a possibly relative path.
+
+    Priority:
+    1. If absolute -> return as-is.
+    2. If starts with 'resources' -> resolve relative to the installed resources dir.
+    3. If starts with 'tests'     -> resolve relative to the repo root.
+    4. Otherwise, if a config base_dir is provided in Pydantic context,
+       resolve relative to the config file directory.
+    5. Fallback: resolve relative to current working directory.
+    """
+    p = Path(value)
+
+    # Absolute path -> nothing to do
+    if p.is_absolute():
+        return str(p)
+
+    # behavior for 'resources/...' and 'tests/...'
+    if value.replace("\\", "/").startswith("resources/"):
+        return str((path_resources.parent / value).resolve())
+
+    if value.replace("\\", "/").startswith("tests"):
+        # path_testdata = .../tests/data, go two levels up to repo root
+        return str((Path(path_testdata).parents[1] / value).resolve())
+
+    # resolve relative to the config file directory, if known
+    base_dir = None
+    if info.context is not None:
+        base_dir = info.context.get("base_dir")
+
+    if base_dir is not None:
+        return str((Path(base_dir) / value).resolve())
+
+    # Last resort: relative to current working dir
+    return str(p.resolve())
+
+
 class MandatorySettings(BaseModel, extra="forbid"):
     """Template for necessary settings in config file."""
 
@@ -33,7 +71,7 @@ class MandatorySettings(BaseModel, extra="forbid"):
     )
 
     @field_validator("input_folder")
-    def check_input_folder(cls, v: str) -> str:  # noqa: N805
+    def check_input_folder(cls, v: str, info: FieldValidationInfo) -> str:  # noqa: N805
         """
         Validate that a folder path is defined and is not an empty string and contains data files.
 
@@ -56,10 +94,10 @@ class MandatorySettings(BaseModel, extra="forbid"):
         """
         if v == "":
             raise ValueError("Empty string is not allowed.")
-        if not os.path.isabs(v) and v.startswith("tests"):
-            v = os.path.abspath(os.path.join(path_testdata, '..', '..', v))
+
+        v = _resolve_relative_path(v, info)
+
         if os.path.isdir(v):
-            # check files in the directory
             gfc_files = [file for file in os.listdir(v) if file.endswith(".gfc")]
             snx_files = [file for file in os.listdir(v) if file.endswith(".snx")]
             if not gfc_files and not snx_files:
@@ -68,7 +106,7 @@ class MandatorySettings(BaseModel, extra="forbid"):
         return v
 
     @field_validator("output_folder")
-    def check_output_folder(cls, v: str) -> str:  # noqa: N805
+    def check_output_folder(cls, v: str, info: FieldValidationInfo) -> str:  # noqa: N805
         """
         Validate that a folder path is defined and is not an empty string.
 
@@ -91,8 +129,7 @@ class MandatorySettings(BaseModel, extra="forbid"):
         """
         if v == "":
             raise ValueError("Empty string is not allowed.")
-        if not os.path.isabs(v) and v.startswith("tests"):
-            v = os.path.abspath(os.path.join(path_testdata, '..', '..', v))
+        v = _resolve_relative_path(v, info)
         return v
 
 
@@ -218,7 +255,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
     )
 
     @field_validator("grid")
-    def check_grid(cls, v: str):
+    def check_grid(cls, v: str, info: FieldValidationInfo):
         """
         Validate the grid definition file by checking its existence, format, and required keys.
 
@@ -240,8 +277,12 @@ class OptionalSettings(BaseModel, extra="forbid"):
             5. If no gridtype is provided, "lonlat" is assumed and a Warning issued to the user.
             6. The validated file path is returned if all checks pass.
         """
-        if not os.path.isabs(v) and v.startswith("resources"):
-            v = os.path.abspath(os.path.join(path_resources, '..', v))
+        if not isinstance(v, str):
+            raise ValueError("grid must be a string representing the file path.")
+        v = v.strip()
+        if not v:
+            raise ValueError("grid cannot be an empty string.")
+        v = _resolve_relative_path(v, info)
         grid_information = {}
         # check that the file exists and read key-value pairs
         try:
@@ -298,9 +339,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Check that the file path ends with '.dat'
         if not value.endswith(".dat"):
             raise ValueError("love_numbers must point to a file with a '.dat' extension.")
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"love_numbers file does not exist at the provided path: {value}")
@@ -346,9 +385,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Check that the file path ends with '.dat'
         if not value.endswith(".dat"):
             raise ValueError("lowdegree_coefficients must point to a file with a '.dat' extension.")
-        if not os.path.isabs(value) and value.startswith("tests"):
-            value = os.path.abspath(os.path.join(path_testdata, '..', '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"lowdegree_coefficients file does not exist at the provided path: {value}")
@@ -409,7 +446,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         return items
 
     @field_validator("gia_model", mode="before")
-    def validate_gia_model(cls, value: Any) -> Optional[str]:
+    def validate_gia_model(cls, value: Any, info: FieldValidationInfo) -> Optional[str]:
         """
         Validate the `gia_model` field, ensuring it is either a valid file path, or `None`.
 
@@ -449,9 +486,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Check that the file path ends with '.gfc'
         if not value.endswith(".gfc"):
             raise ValueError("gia_model must point to a file with a '.gfc' extension.")
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"gia_model file does not exist at the provided path: {value}")
@@ -644,7 +679,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError("domain must be provided as a list of strings.")
 
     @field_validator("sensitivity_kernel_greenland", "sensitivity_kernel_antarctica", mode="before")
-    def validate_sensitivity_kernel(cls, value: Any, info) -> str:
+    def validate_sensitivity_kernel(cls, value: Any, info: FieldValidationInfo) -> str:
         """
         Validate the "sensitivity_kernel_greenland/antarctica" field to ensure it meets the required criteria.
 
@@ -683,8 +718,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         if not value.endswith(".nc"):
             raise ValueError(f"{field_name} must point to a file with a '.nc' extension.")
         # Optionally, check if the file exists.
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"{field_name} file does not exist at the provided path: {value}")
@@ -727,7 +761,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         return value
 
     @field_validator("land_ocean_mask", mode="before")
-    def validate_land_ocean_mask(cls, value: Any) -> str:
+    def validate_land_ocean_mask(cls, value: Any, info: FieldValidationInfo) -> str:
         """
         Validate the `land_ocean_mask` field to ensure it meets required criteria.
 
@@ -754,16 +788,14 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Check that the file path ends with '.nc'
         if not value.endswith(".nc"):
             raise ValueError("land_ocean_mask must point to a file with a '.nc' extension.")
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"land_ocean_mask file does not exist at the provided path: {value}")
         return value
 
     @field_validator("land_ice_mask", mode="before")
-    def validate_ice_mask(cls, value: Any) -> str:
+    def validate_ice_mask(cls, value: Any, info: FieldValidationInfo) -> str:
         """
         Validate the `ice_mask` field to ensure it meets required criteria.
 
@@ -805,9 +837,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         # Check that the file path ends with '.nc'
         if not value.endswith(".nc"):
             raise ValueError("ice_mask must point to a file with a '.nc' extension.")
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"ice_mask file does not exist at the provided path: {value}")
@@ -930,7 +960,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
                 return False
 
     @field_validator("region_land_geojson", mode="before")
-    def validate_region_land_geojson(cls, value: Any) -> str:
+    def validate_region_land_geojson(cls, value: Any, info: FieldValidationInfo) -> str:
         """
         Validate the `region_land_geojson` field to ensure it meets required criteria.
 
@@ -956,19 +986,17 @@ class OptionalSettings(BaseModel, extra="forbid"):
         value = value.strip()
         if not value:
             raise ValueError("region_land_geojson cannot be an empty string.")
-        # Check that the file path ends with '.nc'
+        # Check that the file path ends with '.geojson'
         if not value.endswith(".geojson"):
             raise ValueError("region_land_geojson must point to a file with a '.geojson' extension.")
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"region_land_geojson file does not exist at the provided path: {value}")
         return value
 
     @field_validator("region_ocean_geojson", mode="before")
-    def validate_region_ocean_geojson(cls, value: Any) -> str:
+    def validate_region_ocean_geojson(cls, value: Any, info: FieldValidationInfo) -> str:
         """
         Validate the `region_ocean_geojson` field to ensure it meets required criteria.
 
@@ -994,12 +1022,10 @@ class OptionalSettings(BaseModel, extra="forbid"):
         value = value.strip()
         if not value:
             raise ValueError("region_ocean_geojson cannot be an empty string.")
-        # Check that the file path ends with '.nc'
+        # Check that the file path ends with '.geojson'
         if not value.endswith(".geojson"):
             raise ValueError("region_ocean_geojson must point to a file with a '.geojson' extension.")
-        if not os.path.isabs(value) and value.startswith("resources"):
-            value = os.path.abspath(os.path.join(path_resources, '..', value))
-        # Optionally, check if the file exists.
+        value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"region_ocean_geojson file does not exist at the provided path: {value}")
@@ -1013,7 +1039,7 @@ class Config(BaseModel):
     optional_settings: OptionalSettings = Field(title="Optional settings.", description="")
 
     @model_validator(mode="after")
-    def check_dependency_ice_kernel(cls, v):
+    def check_dependency_ice_kernel(self) -> "Config":
         """
         Validate the model configuration for specific dependencies related to ice domains.
 
@@ -1023,7 +1049,7 @@ class Config(BaseModel):
         domain scenarios.
 
         Parameters:
-            v: Input configuration containing optional settings,
+            self: Input configuration containing optional settings,
             including 'domain' and 'sensitivity_kernel_greenland'/'sensitivity_kernel_antarctica'.
 
         Returns:
@@ -1033,25 +1059,25 @@ class Config(BaseModel):
             ValueError: If the domain contains ice-related identifiers (e.g., "ice",
             "greenland", "antarctica") and no sensitivity kernel is provided.
         """
-        domain = v.optional_settings.domain
-        sensitivity_kernel_greenland = v.optional_settings.sensitivity_kernel_greenland
-        sensitivity_kernel_antarctica = v.optional_settings.sensitivity_kernel_antarctica
+        domain = self.optional_settings.domain
+        sensitivity_kernel_greenland = self.optional_settings.sensitivity_kernel_greenland
+        sensitivity_kernel_antarctica = self.optional_settings.sensitivity_kernel_antarctica
         if "greenland" in domain and sensitivity_kernel_greenland is None:
             raise ValueError("For greenland domain, sensitivity kernel greenland must be provided")
         if "antarctica" in domain and sensitivity_kernel_antarctica is None:
             raise ValueError("For antarctica domain, sensitivity kernel antarctica must be provided")
         if "ice" in domain and sensitivity_kernel_antarctica is None and sensitivity_kernel_greenland is None:
             raise ValueError("For ice domain, sensitivity kernel antarctica and greenland must be provided")
-        return v
+        return self
 
     @model_validator(mode="after")
-    def check_dependency_spatial_resolution(cls, v):
+    def check_dependency_spatial_resolution(self) -> "Config":
         """
         Check if spatial resolution of grid, lo mask and ice mask fit.
 
         Parameters
         ----------
-            v: Input configuration containing optional settings,
+            self: Input configuration containing optional settings,
             including 'domain' and 'sensitivity_kernel_greenland'/'sensitivity_kernel_antarctica'.
 
         Returns:
@@ -1065,9 +1091,9 @@ class Config(BaseModel):
         """
         from geogravl3.utils.utils import create_test_logger
         test_logger = create_test_logger()
-        grid_file = v.optional_settings.grid
+        grid_file = self.optional_settings.grid
         grid = read_grid_definition(grid_file)
-        lo_mask_file = v.optional_settings.land_ocean_mask
+        lo_mask_file = self.optional_settings.land_ocean_mask
         lo_mask = read_mask(logger=test_logger, file_name=lo_mask_file)
         lon_mask = lo_mask.lon
         lat_mask = lo_mask.lat
@@ -1078,21 +1104,21 @@ class Config(BaseModel):
                              f"delta_lon={lon_mask[1] - lon_mask[0]}, delta_lat={lat_mask[1] - lat_mask[0]} "
                              f"and grid definition lon_0={grid['xfirst']}, lat_0={grid['xfirst']}, "
                              f"delta_lon={grid['xinc']}, delta_lat={grid['yinc']}")
-        if v.optional_settings.land_ice_mask is not None:
-            ice_mask_file = v.optional_settings.land_ice_mask
+        if self.optional_settings.land_ice_mask is not None:
+            ice_mask_file = self.optional_settings.land_ice_mask
             ice_mask = read_mask(logger=test_logger, file_name=ice_mask_file)
             if not ice_mask.same_coords(lo_mask):
                 raise ValueError("Grid definition ofLand-ocean and ice mask do not match")
-        return v
+        return self
 
     @model_validator(mode="after")
-    def check_gia_model_max_degree(cls, v):
+    def check_gia_model_max_degree(self) -> "Config":
         """
         Check if max degree of configuration is smaller than max degree of GIA model.
 
         Parameters
         ----------
-            v: Input configuration containing optional settings, including 'gia_model'.
+            self: Input configuration containing optional settings, including 'gia_model'.
 
         Returns:
         ---------
@@ -1102,26 +1128,26 @@ class Config(BaseModel):
         ----------
             ValueError: If max degree of gia model is smaller than max degree of configuration.
         """
-        if v.optional_settings.gia_model is not None:
+        if self.optional_settings.gia_model is not None:
             from geogravl3.utils.utils import create_test_logger
             test_logger = create_test_logger()
-            gia_model_file = v.optional_settings.gia_model
+            gia_model_file = self.optional_settings.gia_model
             gia_model_shc = read_gfc(logger=test_logger, file_name=gia_model_file, max_degree=None)
             n_max_gia = gia_model_shc.get_max_degree()
-            n_max_config = v.optional_settings.max_degree
+            n_max_config = self.optional_settings.max_degree
             if n_max_gia < n_max_config:
                 raise ValueError(f"max degree of gia model {n_max_gia} is smaller than max degree set in config for "
                                  f"SH synthesis {n_max_config}")
-        return v
+        return self
 
     @model_validator(mode="after")
-    def check_lengths_of_low_degree_file(cls, v):
+    def check_lengths_of_low_degree_file(self) -> "Config":
         """
         Check if provided low degree harmonics file matches lengths of data.
 
         Parameters
         ----------
-            v: Input configuration containing optional settings, including 'lowdegree_coefficients'.
+            self: Input configuration containing optional settings, including 'lowdegree_coefficients'.
 
         Returns:
         ---------
@@ -1131,10 +1157,10 @@ class Config(BaseModel):
         ----------
             ValueError: If 'lowdegree_coefficients' is shorter than the input data.
         """
-        if v.optional_settings.lowdegree_coefficients is not None:
-            low_degree_file = v.optional_settings.lowdegree_coefficients
+        if self.optional_settings.lowdegree_coefficients is not None:
+            low_degree_file = self.optional_settings.lowdegree_coefficients
             dates, c20, c21, s21, c30 = read_lowdegree_coefficients(low_degree_file)
-            inputfolder = v.mandatory_settings.input_folder
+            inputfolder = self.mandatory_settings.input_folder
             from ..utils.utils import create_test_logger
             test_logger = create_test_logger()
             shc_input, _ = read_input_folder(logger=test_logger, file_list=inputfolder)
@@ -1146,16 +1172,16 @@ class Config(BaseModel):
                                  f"Or last time step of the input data {dates_shc[-1]} is after the last time step "
                                  f" in the low degree harmonics file with {dates[-1]}. Considering a date mismatch "
                                  f"of up to five days.")
-        return v
+        return self
 
     @model_validator(mode="after")
-    def check_sinex_vdk(cls, v):
+    def check_sinex_vdk(self) -> "Config":
         """
         Check if sinex files are provided with input if VDK filter is chosen.
 
         Parameters
         ----------
-            v: Input configuration containing optional settings, including 'filter' set to vdk.
+            self: Input configuration containing optional settings, including 'filter' set to vdk.
 
         Returns:
         ---------
@@ -1165,13 +1191,13 @@ class Config(BaseModel):
         ----------
             ValueError: If 'filter'=vdk is set but no sinex files provided in input folder.
         """
-        if v.optional_settings.filter is not None:
-            if any([re.compile(r"^VDK[1-8]$").fullmatch(item) for item in v.optional_settings.filter]):
-                snx_files = [file for file in os.listdir(v.mandatory_settings.input_folder)
+        if self.optional_settings.filter is not None:
+            if any([re.compile(r"^VDK[1-8]$").fullmatch(item) for item in self.optional_settings.filter]):
+                snx_files = [file for file in os.listdir(self.mandatory_settings.input_folder)
                              if file.endswith(".snx")]
                 if not snx_files:
                     raise ValueError("VDK Filter has been set but no SINEX file is provided in the input folder")
-        return v
+        return self
 
 
 def load_configuration(path_config: str) -> dict:
