@@ -752,20 +752,20 @@ def test_cache_key_uniqueness_and_stability():
 
     # Changing lat should change key
     lat2 = lat * 1.1
-    key3 = gg._cache_key(lon, lat2, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
-    assert somevariable1 != key3
+    somevariable3 = gg._cache_key(lon, lat2, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
+    assert somevariable1 != somevariable3
 
     # Changing gaussr_m must change the key
-    key4 = gg._cache_key(lon, lat, gaussr_m=350_000.0, distance="fortran", mask_crc=0)
-    assert somevariable1 != key4
+    somevariable4 = gg._cache_key(lon, lat, gaussr_m=350_000.0, distance="fortran", mask_crc=0)
+    assert somevariable1 != somevariable4
 
     # Changing distance model must change the key
-    key5 = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="vincenty", mask_crc=0)
-    assert somevariable1 != key5
+    somevariable5 = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="vincenty", mask_crc=0)
+    assert somevariable1 != somevariable5
 
     # Changing mask CRC must change key
-    key6 = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=12345)
-    assert somevariable1 != key6
+    somevariable6 = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=12345)
+    assert somevariable1 != somevariable6
 
     # Same inputs must always generate the same key (stability)
     somevariable1_repeat = gg._cache_key(lon, lat, gaussr_m=300_000.0, distance="fortran", mask_crc=0)
