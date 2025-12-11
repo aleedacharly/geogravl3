@@ -926,3 +926,24 @@ class TestConfig(unittest.TestCase):
         config['optional_settings']['filter'] = ["VDK3"]
         with pytest.raises(ValueError):
             Config(**config)
+
+    def test_l2b_config_defaults(self):
+        # A valid input folder containing .gfc test files
+        input_folder = os.path.join(path_testdata, "gfc_input")
+        output_folder = "/tmp"
+
+        cfg = Config(
+            mandatory_settings={
+                "input_folder": input_folder,
+                "output_folder": output_folder,
+            },
+            optional_settings={}
+        )
+
+        # Check that NEW L2B flags correctly exist and have defaults
+        assert cfg.optional_settings.read_l2b_output is False
+        assert cfg.optional_settings.write_l2b_output is False
+        assert cfg.optional_settings.l2b_input_file is None
+        assert cfg.optional_settings.l2b_output_file is None
+        assert cfg.optional_settings.write_output is False
+        assert cfg.optional_settings.read_output is False

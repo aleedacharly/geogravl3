@@ -182,20 +182,37 @@ class OptionalSettings(BaseModel, extra="forbid"):
                                            "to a NetCDF file before SH synthesis.",
                                default=False)
 
-    read_output: bool = Field(
-        title="Read L2B spherical harmonic coefficients.",
-        description="If True, spherical harmonic coefficients are read "
-                    "from a NetCDF file and all preprocessing steps "
-                    "before SH synthesis are skipped.",
-        default=False,
-    )
+    read_output: bool = Field(title="Read L2B spherical harmonic coefficients.",
+                              description="If True, spherical harmonic coefficients are read "
+                                          "from a NetCDF file and all preprocessing steps "
+                                          "before SH synthesis are skipped.",
+                              default=False)
+    # L2B read/write options
+    read_l2b_output: bool = Field(title="Read L2B spherical harmonic coefficients.",
+                                  description="If True, SH coefficients are read from a NetCDF file "
+                                              "and all preprocessing before SH synthesis is skipped.",
+                                  default=False)
 
-    max_degree: int = Field(
-        title="Max degree.",
-        description="Positive Integer. If files with lower max_degree exists, the minimum will be used. If setting is"
-                    "omitted, set to 96.",
-        default=96,
-    )
+    write_l2b_output: bool = Field(title="Write L2B spherical harmonic coefficients.",
+                                   description="If True, the preprocessed SH coefficients are written to "
+                                               "a NetCDF file before SH synthesis.",
+                                   default=False)
+
+    l2b_input_file: Optional[str] = Field(title="Input L2B NetCDF file.",
+                                          description="Used only when read_l2b_output=True.",
+                                          default=None)
+
+    l2b_output_file: Optional[str] = Field(title="Output L2B NetCDF file.",
+                                           description="Used only when write_l2b_output=True. If None, a default "
+                                                       "filename is chosen.",
+                                           default=None)
+
+    max_degree: int = Field(title="Max degree.",
+                            description="Positive Integer. If files with lower max_degree exists, "
+                                        "the minimum will be used. "
+                                        "If setting is"
+                                        "omitted, set to 96.",
+                            default=96)
 
     love_numbers: str = Field(title="File path for love numbers file.",
                               default=os.path.join(path_resources, "love", "Load_Love2_CF.dat"))
