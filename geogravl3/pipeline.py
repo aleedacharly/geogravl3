@@ -117,8 +117,14 @@ def run_pipeline(*, config_dict: dict):
     results = [ResultObjects('shc', 'input_data', input_shc)]
 
     # Reduce mean field
-    times = datetime_to_date_float(np.array([s.date for s in results[0].value]))
+    dates = np.array([s.date.date() for s in results[0].value])
+    times = datetime_to_date_float(dates)
     ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
+    if (np.max(ref_period) < np.min(dates)) or (np.min(ref_period) > np.max(dates)):
+        logger.info(f"Reference period {ref_period} is outside data time periods "
+                    f"{np.min(dates)} - {np.max(dates)}. Set to maximum period of data.")
+        ref_period = [np.min(dates), np.max(dates)]
+
     if len(results[0].value) == 1:
         logger.info("Only one time step in input data, remove mean skipped.")
         results = [ResultObjects('shc', 'reduced_mean', results[0].value)]
@@ -222,12 +228,15 @@ def run_pipeline(*, config_dict: dict):
 
         l3_results = []
         for r in results:
-
-            if len(ref_period) == 2:
+            if (len(ref_period) == 2) and (ref_period[0] != ref_period[1]):
                 output_shc = remove_s2_aliased_signal(logger=logger,
                                                       shc=r.value,
                                                       start_idx=ref_period[0],
                                                       end_idx=ref_period[0])
+            elif (len(ref_period) == 2) and (ref_period[0] == ref_period[1]):
+                logger.warning("WARNING: s2 aliased signal cannot be estimated from a single reference month! "
+                               "Estimated from the whole time series")
+                output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
             elif len(ref_period) == 1:
                 logger.warning("WARNING: s2 aliased signal cannot be estimated from a single reference month! "
                                "Estimated from the whole time series")
