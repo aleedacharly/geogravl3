@@ -5,6 +5,7 @@
 # SPDX-FileCopyrightText: 2025 GFZ Helmholtz Centre for Geosciences
 # SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Functions for replacing the low degree harmonics (c20, c30) in the geogravL3 package."""
+from bisect import bisect_left
 from logging import Logger
 from typing import List
 import datetime as dt
@@ -61,27 +62,15 @@ def _get_nearest_date(logger: Logger,
     target_dt = _to_datetime(d_target)
     dates_dt = [_to_datetime(d) for d in dates]
 
-    # Compute absolute differences (timedelta)
-    diffs = [abs(d - target_dt) for d in dates_dt]
+    idx = bisect_left(dates_dt, target_dt) - 1
 
-    # Find the minimum difference
-    min_diff = min(diffs)
-
-    if min_diff > dt.timedelta(days=17):
-        message = f"Closest date is {min_diff.days} days away from target ({target_dt})."
+    if (dates_dt[idx] - target_dt) > dt.timedelta(days=28):
+        message = (f"Closest date {dates_dt[idx]}, given as beginning of observation epoch, is more than 28 days "
+                   f"away from target ({target_dt}). Considered date missmatch")
         logger.error(message)
         raise ValueError(message)
 
-    # Find all indices that have this minimum difference
-    closest_indices = [i for i, diff in enumerate(diffs) if diff == min_diff]
-
-    # Warn if there's a tie
-    if len(closest_indices) > 1:
-        message = (f"In replacement of low degree harmonics: Multiple dates are equally close to {target_dt}. "
-                   f"Using the first (index {closest_indices[0]}).")
-        logger.warning(message)
-
-    return closest_indices[0]
+    return idx
 
 
 def _to_datetime(d):

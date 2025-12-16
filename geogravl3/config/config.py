@@ -1072,7 +1072,7 @@ class Config(BaseModel):
     optional_settings: OptionalSettings = Field(title="Optional settings.", description="")
 
     @model_validator(mode="after")
-    def check_dependency_ice_kernel(cls, v):
+    def check_dependency_ice_kernel(self) -> "Config":
         """
         Validate the model configuration for specific dependencies related to ice domains.
 
@@ -1082,7 +1082,7 @@ class Config(BaseModel):
         domain scenarios.
 
         Parameters:
-            v: Input configuration containing optional settings,
+            self: Input configuration containing optional settings,
             including 'domain' and 'sensitivity_kernel_greenland'/'sensitivity_kernel_antarctica'.
 
         Returns:
@@ -1092,25 +1092,25 @@ class Config(BaseModel):
             ValueError: If the domain contains ice-related identifiers (e.g., "ice",
             "greenland", "antarctica") and no sensitivity kernel is provided.
         """
-        domain = v.optional_settings.domain
-        sensitivity_kernel_greenland = v.optional_settings.sensitivity_kernel_greenland
-        sensitivity_kernel_antarctica = v.optional_settings.sensitivity_kernel_antarctica
+        domain = self.optional_settings.domain
+        sensitivity_kernel_greenland = self.optional_settings.sensitivity_kernel_greenland
+        sensitivity_kernel_antarctica = self.optional_settings.sensitivity_kernel_antarctica
         if "greenland" in domain and sensitivity_kernel_greenland is None:
             raise ValueError("For greenland domain, sensitivity kernel greenland must be provided")
         if "antarctica" in domain and sensitivity_kernel_antarctica is None:
             raise ValueError("For antarctica domain, sensitivity kernel antarctica must be provided")
         if "ice" in domain and sensitivity_kernel_antarctica is None and sensitivity_kernel_greenland is None:
             raise ValueError("For ice domain, sensitivity kernel antarctica and greenland must be provided")
-        return v
+        return self
 
     @model_validator(mode="after")
-    def check_dependency_spatial_resolution(cls, v):
+    def check_dependency_spatial_resolution(self) -> "Config":
         """
         Check if spatial resolution of grid, lo mask and ice mask fit.
 
         Parameters
         ----------
-            v: Input configuration containing optional settings,
+            self: Input configuration containing optional settings,
             including 'domain' and 'sensitivity_kernel_greenland'/'sensitivity_kernel_antarctica'.
 
         Returns:
@@ -1124,9 +1124,9 @@ class Config(BaseModel):
         """
         from geogravl3.utils.utils import create_test_logger
         test_logger = create_test_logger()
-        grid_file = v.optional_settings.grid
+        grid_file = self.optional_settings.grid
         grid = read_grid_definition(grid_file)
-        lo_mask_file = v.optional_settings.land_ocean_mask
+        lo_mask_file = self.optional_settings.land_ocean_mask
         lo_mask = read_mask(logger=test_logger, file_name=lo_mask_file)
         lon_mask = lo_mask.lon
         lat_mask = lo_mask.lat
@@ -1137,21 +1137,21 @@ class Config(BaseModel):
                              f"delta_lon={lon_mask[1] - lon_mask[0]}, delta_lat={lat_mask[1] - lat_mask[0]} "
                              f"and grid definition lon_0={grid['xfirst']}, lat_0={grid['xfirst']}, "
                              f"delta_lon={grid['xinc']}, delta_lat={grid['yinc']}")
-        if v.optional_settings.land_ice_mask is not None:
-            ice_mask_file = v.optional_settings.land_ice_mask
+        if self.optional_settings.land_ice_mask is not None:
+            ice_mask_file = self.optional_settings.land_ice_mask
             ice_mask = read_mask(logger=test_logger, file_name=ice_mask_file)
             if not ice_mask.same_coords(lo_mask):
                 raise ValueError("Grid definition ofLand-ocean and ice mask do not match")
-        return v
+        return self
 
     @model_validator(mode="after")
-    def check_gia_model_max_degree(cls, v):
+    def check_gia_model_max_degree(self) -> "Config":
         """
         Check if max degree of configuration is smaller than max degree of GIA model.
 
         Parameters
         ----------
-            v: Input configuration containing optional settings, including 'gia_model'.
+            self: Input configuration containing optional settings, including 'gia_model'.
 
         Returns:
         ---------
@@ -1161,26 +1161,26 @@ class Config(BaseModel):
         ----------
             ValueError: If max degree of gia model is smaller than max degree of configuration.
         """
-        if v.optional_settings.gia_model is not None:
+        if self.optional_settings.gia_model is not None:
             from geogravl3.utils.utils import create_test_logger
             test_logger = create_test_logger()
-            gia_model_file = v.optional_settings.gia_model
+            gia_model_file = self.optional_settings.gia_model
             gia_model_shc = read_gfc(logger=test_logger, file_name=gia_model_file, max_degree=None)
             n_max_gia = gia_model_shc.get_max_degree()
-            n_max_config = v.optional_settings.max_degree
+            n_max_config = self.optional_settings.max_degree
             if n_max_gia < n_max_config:
                 raise ValueError(f"max degree of gia model {n_max_gia} is smaller than max degree set in config for "
                                  f"SH synthesis {n_max_config}")
-        return v
+        return self
 
     @model_validator(mode="after")
-    def check_lengths_of_low_degree_file(cls, v):
+    def check_lengths_of_low_degree_file(self) -> "Config":
         """
         Check if provided low degree harmonics file matches lengths of data.
 
         Parameters
         ----------
-            v: Input configuration containing optional settings, including 'lowdegree_coefficients'.
+            self: Input configuration containing optional settings, including 'lowdegree_coefficients'.
 
         Returns:
         ---------
@@ -1190,31 +1190,31 @@ class Config(BaseModel):
         ----------
             ValueError: If 'lowdegree_coefficients' is shorter than the input data.
         """
-        if v.optional_settings.lowdegree_coefficients is not None:
-            low_degree_file = v.optional_settings.lowdegree_coefficients
+        if self.optional_settings.lowdegree_coefficients is not None:
+            low_degree_file = self.optional_settings.lowdegree_coefficients
             dates, c20, c21, s21, c30 = read_lowdegree_coefficients(low_degree_file)
-            inputfolder = v.mandatory_settings.input_folder
+            inputfolder = self.mandatory_settings.input_folder
             from ..utils.utils import create_test_logger
             test_logger = create_test_logger()
             shc_input, _ = read_input_folder(logger=test_logger, file_list=inputfolder)
             dates_shc = np.array([s.date for s in shc_input])
             if (dates_shc[0] < (dates[0] - dt.timedelta(days=5))
-                    or dates_shc[-1] > (dates[-1] + dt.timedelta(days=5))):
+                    or dates_shc[-1] > (dates[-1] + dt.timedelta(days=30))):
                 raise ValueError(f"First time step of the input data {dates_shc[0]} is before the first time step "
                                  f" in the low degree harmonics file with {dates[0]}. "
                                  f"Or last time step of the input data {dates_shc[-1]} is after the last time step "
                                  f" in the low degree harmonics file with {dates[-1]}. Considering a date mismatch "
                                  f"of up to five days.")
-        return v
+        return self
 
     @model_validator(mode="after")
-    def check_sinex_vdk(cls, v):
+    def check_sinex_vdk(self) -> "Config":
         """
         Check if sinex files are provided with input if VDK filter is chosen.
 
         Parameters
         ----------
-            v: Input configuration containing optional settings, including 'filter' set to vdk.
+            self: Input configuration containing optional settings, including 'filter' set to vdk.
 
         Returns:
         ---------
@@ -1224,13 +1224,13 @@ class Config(BaseModel):
         ----------
             ValueError: If 'filter'=vdk is set but no sinex files provided in input folder.
         """
-        if v.optional_settings.filter is not None:
-            if any([re.compile(r"^VDK[1-8]$").fullmatch(item) for item in v.optional_settings.filter]):
-                snx_files = [file for file in os.listdir(v.mandatory_settings.input_folder)
+        if self.optional_settings.filter is not None:
+            if any([re.compile(r"^VDK[1-8]$").fullmatch(item) for item in self.optional_settings.filter]):
+                snx_files = [file for file in os.listdir(self.mandatory_settings.input_folder)
                              if file.endswith(".snx")]
                 if not snx_files:
                     raise ValueError("VDK Filter has been set but no SINEX file is provided in the input folder")
-        return v
+        return self
 
 
 def load_configuration(path_config: str) -> dict:

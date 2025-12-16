@@ -68,6 +68,12 @@ class TestLowDegrees:
                                   dates=dates)
         assert index == 0
 
+        target = dt.date(2000, 1, 29)
+        index = _get_nearest_date(logger=self.logger,
+                                  d_target=target,
+                                  dates=dates)
+        assert index == 0
+
         target = dt.date(1999, 12, 27)
         with pytest.raises(ValueError):
             _get_nearest_date(logger=self.logger,
