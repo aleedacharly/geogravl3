@@ -181,6 +181,12 @@ class OptionalSettings(BaseModel, extra="forbid"):
                                description="If True, spherical harmonic coefficients are written "
                                            "to a NetCDF file before SH synthesis.",
                                default=False)
+    read_output: bool = Field(title="Read L2B spherical harmonic coefficients.",
+                              description="If True, spherical harmonic coefficients are read "
+                                          "from a NetCDF file and all preprocessing steps "
+                                          "before SH synthesis are skipped.",
+                              default=False)
+
     read_l2b_output: bool = Field(
         default=False,
         title="Read L2B spherical harmonic coefficients.",
@@ -199,25 +205,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
         description="Required when read_l2b_output=True."
     )
 
-    read_output: bool = Field(title="Read L2B spherical harmonic coefficients.",
-                              description="If True, spherical harmonic coefficients are read "
-                                          "from a NetCDF file and all preprocessing steps "
-                                          "before SH synthesis are skipped.",
-                              default=False)
-    # L2B read/write options
-    read_l2b_output: bool = Field(title="Read L2B spherical harmonic coefficients.",
-                                  description="If True, SH coefficients are read from a NetCDF file "
-                                              "and all preprocessing before SH synthesis is skipped.",
-                                  default=False)
-
-    write_l2b_output: bool = Field(title="Write L2B spherical harmonic coefficients.",
-                                   description="If True, the preprocessed SH coefficients are written to "
-                                               "a NetCDF file before SH synthesis.",
-                                   default=False)
-
-    l2b_input_file: Optional[str] = Field(title="Input L2B NetCDF file.",
-                                          description="Used only when read_l2b_output=True.",
-                                          default=None)
 
     l2b_output_file: Optional[str] = Field(title="Output L2B NetCDF file.",
                                            description="Used only when write_l2b_output=True. If None, a default "

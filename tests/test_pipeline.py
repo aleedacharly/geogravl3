@@ -129,50 +129,6 @@ class Test_Pipeline:
         result = compute_regional_timeseries(grid=grid, regions=regions, precomputed_masks=masks)
         assert "test" in result
         assert isinstance(result["test"], np.ndarray)
-<<<<<<< HEAD
-    
-    def test_run_pipeline_l2b_mode(self, tmp_path):
-        """Pipeline must load L2B spherical harmonics, skip preprocessing, and run only SH synthesis."""
-
-        from netCDF4 import Dataset
-        import numpy as np
-        import os
-
-        # Create minimal valid L2B file
-        l2b_path = tmp_path / "synthetic_l2b.nc"
-        with Dataset(l2b_path, "w") as ds:
-            ds.createDimension("time", 1)
-            ds.createDimension("degree", 3)
-            ds.createDimension("order", 3)
-
-            deg = ds.createVariable("degree", "i4", ("degree",))
-            order = ds.createVariable("order", "i4", ("order",))
-            c = ds.createVariable("C", "f8", ("time", "degree", "order"))
-            s = ds.createVariable("S", "f8", ("time", "degree", "order"))
-            time = ds.createVariable("time", "f8", ("time",))
-    
-            deg[:] = np.arange(3)
-            order[:] = np.arange(3)
-            c[:] = 0.0
-            s[:] = 0.0
-            time[:] = 2002.0
-
-        # Load default config
-        config = load_json_configuration(
-            path=os.path.join(path_testdata, "default_config.json")
-        )
-
-        config["optional_settings"]["read_l2b_output"] = True
-        config["optional_settings"]["l2b_input_file"] = str(l2b_path)
-        config["mandatory_settings"]["output_folder"] = str(tmp_path)
-        config["optional_settings"]["domain"] = []  # skip domain processing
-
-        run_pipeline(config_dict=config)
-
-        outputs = {f.name for f in tmp_path.iterdir() if f.is_file()}
-
-        assert "l2b_synthesized_grid.nc" in outputs
-=======
 
     def test_run_pipeline_l2b_mode(self):
         """Ensure L2B mode loads compact SH coefficients and writes only synthesized grid."""
@@ -266,4 +222,3 @@ class Test_Pipeline:
                 "antarctica_timeseries.csv"
             }
             assert files.isdisjoint(forbidden)
->>>>>>> refs/remotes/origin/imported-39-add-output-of-intermediate-results
