@@ -271,3 +271,29 @@ class Test_Pipeline:
             # Verify successful execution produced a global grid
             assert "tws_global.nc" in files
             assert "geogravl3_logfile.log" in files
+
+    def test_run_pipeline_write_l2b(self):
+        """Test that setting write_l2b_output=True produces the intermediate L2B NetCDF file."""
+        config = load_json_configuration(
+            path=os.path.join(path_testdata, "default_config.json")
+        )
+
+        with TemporaryDirectory() as td:
+            config["mandatory_settings"]["output_folder"] = td
+
+            # Enable writing of L2B coefficients
+            config["optional_settings"]["write_l2b_output"] = True
+            # Optional: Specify a custom filename (or default 'l2b_output.nc' will be used)
+            config["optional_settings"]["l2b_output_file"] = os.path.join(td, "my_custom_l2b.nc")
+
+            # Reduce processing load for speed
+            config["optional_settings"]["domain"] = []
+            config["optional_settings"]["time_mean"] = None
+
+            run_pipeline(config_dict=config)
+
+            files = {f.name for f in Path(td).iterdir() if f.is_file()}
+
+            # Assert the L2B file was created
+            assert "my_custom_l2b.nc" in files
+            assert "geogravl3_logfile.log" in files
