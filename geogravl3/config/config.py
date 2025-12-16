@@ -205,7 +205,6 @@ class OptionalSettings(BaseModel, extra="forbid"):
         description="Required when read_l2b_output=True."
     )
 
-
     l2b_output_file: Optional[str] = Field(title="Output L2B NetCDF file.",
                                            description="Used only when write_l2b_output=True. If None, a default "
                                                        "filename is chosen.",

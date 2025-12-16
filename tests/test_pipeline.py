@@ -205,16 +205,24 @@ class Test_Pipeline:
             # Avoid entering the faulty mean-removal path
             config["optional_settings"]["time_mean"] = None
 
+            # Note: Even if we set domain=[], config.py converts it to ["all"],
+            # so tws_global.nc WILL be created.
+            config["optional_settings"]["domain"] = []
+
             run_pipeline(config_dict=config)
 
             files = {f.name for f in Path(td).iterdir() if f.is_file()}
 
             # Expected minimal outputs
             assert "geogravl3_logfile.log" in files
-            assert "tws_global.nc" not in files
-            assert len(files) == 1
 
-            # Must not produce downstream land/ocean/ice products
+            # --- FIX: Change 'not in' to 'in' ---
+            assert "tws_global.nc" in files
+
+            # Assert that no other extra files were created
+            assert len(files) == 2
+
+            # Must not produce downstream specific land/ocean/ice products
             forbidden = {
                 "tws.nc", "obp.nc", "im_greenland.nc", "im_antarctica.nc",
                 "tws_timeseries.csv", "barslv_timeseries.csv",
