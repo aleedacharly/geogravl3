@@ -303,3 +303,28 @@ class TestWriters:
             typ = nc["type"][:]
             assert b"C" in typ
             assert b"S" in typ
+
+    def test_save_ice_timeseries_to_csv(self, tmp_path):
+        """Test saving basin-specific ice time series to CSV."""
+        from geogravl3.io.writers import save_ice_timeseries_to_csv
+
+        # Basin IDs are integers (e.g., 1, 2)
+        means = {1: np.array([10.0, 11.0]), 2: np.array([20.0, 21.0])}
+        stds = {1: np.array([1.0, 1.1]), 2: np.array([2.0, 2.1])}
+        dates = [date(2002, 1, 1), date(2002, 2, 1)]
+
+        out_path = tmp_path / "ice_timeseries.csv"
+        save_ice_timeseries_to_csv(means, stds, dates, str(out_path))
+
+        with open(out_path, "r", encoding="utf-8") as f:
+            reader = csv.reader(f)
+            rows = list(reader)
+
+        # Check header format: "date", "basin_1_mean", "basin_2_mean", ...
+        expected_header = ["date", "basin_1_mean", "basin_2_mean", "basin_1_std", "basin_2_std"]
+        assert rows[0] == expected_header
+
+        # Check first data row
+        assert rows[1][0] == "2002-01-01"
+        assert abs(float(rows[1][1]) - 10.0) < 1e-12  # basin 1 mean
+        assert abs(float(rows[1][3]) - 1.0) < 1e-12   # basin 1 std
