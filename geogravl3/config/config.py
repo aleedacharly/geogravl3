@@ -1166,7 +1166,7 @@ class Config(BaseModel):
             shc_input, _ = read_input_folder(logger=test_logger, file_list=inputfolder)
             dates_shc = np.array([s.date for s in shc_input])
             if (dates_shc[0] < (dates[0] - dt.timedelta(days=5))
-                    or dates_shc[-1] > (dates[-1] + dt.timedelta(days=5))):
+                    or dates_shc[-1] > (dates[-1] + dt.timedelta(days=30))):
                 raise ValueError(f"First time step of the input data {dates_shc[0]} is before the first time step "
                                  f" in the low degree harmonics file with {dates[0]}. "
                                  f"Or last time step of the input data {dates_shc[-1]} is after the last time step "
