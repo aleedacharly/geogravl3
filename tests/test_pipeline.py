@@ -230,3 +230,42 @@ class Test_Pipeline:
                 "antarctica_timeseries.csv"
             }
             assert files.isdisjoint(forbidden)
+    
+    def test_run_pipeline_invalid_config_structure(self):
+        """
+        Test that pipeline raises a clear Exception when the configuration structure is invalid.
+        """
+        # Create an empty/invalid dictionary that fails Pydantic validation
+        invalid_config = {"mandatory_settings": {}} 
+        
+        with pytest.raises(Exception) as exc:
+            run_pipeline(config_dict=invalid_config)
+        
+        # Ensure the error message comes from our pipeline wrapper
+        assert "Failed to start geogravL3 pipeline" in str(exc.value)
+
+    def test_run_pipeline_multiple_filters(self):
+        """
+        Test the pipeline execution with a chain of multiple filters.
+        
+        This ensures the loop over `filters` in pipeline.py functions correctly
+        and processes the data sequentially.
+        """
+        config = load_json_configuration(path=os.path.join(path_testdata, 'default_config.json'))
+
+        with TemporaryDirectory() as td:
+            config['mandatory_settings']['output_folder'] = td
+            
+            # Chain two filters: DDK3 followed by Gauss300
+            config['optional_settings']['filter'] = ['DDK3', 'Gauss300']
+            
+            # Restrict domain to 'all' to speed up test and avoid complex region masking
+            config['optional_settings']['domain'] = ['all']
+
+            run_pipeline(config_dict=config)
+            
+            files = {f.name for f in Path(td).iterdir() if f.is_file()}
+            
+            # Verify successful execution produced a global grid
+            assert "tws_global.nc" in files
+            assert "geogravl3_logfile.log" in files
