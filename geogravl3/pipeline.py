@@ -98,7 +98,7 @@ def run_pipeline(*, config_dict: dict):
     logger = create_logger(config_dict["mandatory_settings"]["output_folder"],
                            config_dict["optional_settings"]["logging_level"])
 
-    # download resource files
+    # Download required resources if not already downloaded or running within a local repository
     download_resources(logger=logger)
 
     try:
