@@ -845,7 +845,24 @@ def parse_sinex_header_section(name, lines):
 
 
 def read_l2b_spherical_harmonic_coefficients(logger, filename: str):
-    """Read compact spherical harmonic coefficients from NetCDF and reconstruct cnm/snm."""
+    """
+    Read compact L2B spherical harmonic coefficients from NetCDF and reconstruct cnm/snm.
+
+    This format differs from the SHNC format by storing coefficients in a flattened
+    1D array (degree, order, type, coefficient) rather than dense 3D matrices.
+
+    Parameters
+    ----------
+    logger : Logger
+        Logger object to log status and error messages.
+    filename : str
+        Path to the NetCDF file containing the L2B coefficients.
+
+    Returns
+    -------
+    list[SHObject]
+        A list of SHObject instances, one for each time step found in the file.
+    """
     with Dataset(filename, "r") as nc:
         degree = nc["degree"][:]
         order = nc["order"][:]
