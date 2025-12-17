@@ -19,7 +19,7 @@ from geogravl3.utils.utils import create_test_logger
 from .. import path_testdata, path_resources
 from geogravl3.io.readers import read_ice_basins_from_kernel
 from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
-from geogravl3.io.readers import read_spherical_harmonic_coefficients_from_netcdf
+from geogravl3.io.readers import read_l2b_spherical_harmonic_coefficients
 
 
 class TestReaders:
@@ -414,7 +414,7 @@ class TestReaders:
         )
 
         # Now read it back
-        read_back = read_spherical_harmonic_coefficients_from_netcdf(
+        read_back = read_l2b_spherical_harmonic_coefficients(
             logger=self.logger,
             filename=str(outfile)
         )
@@ -428,7 +428,7 @@ class TestReaders:
     def test_l2b_reader_type_decoding(self, tmp_path):
         """Ensure type decoding in reader works correctly for C and S values."""
         from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
-        from geogravl3.io.readers import read_spherical_harmonic_coefficients_from_netcdf
+        from geogravl3.io.readers import read_l2b_spherical_harmonic_coefficients
         from geogravl3.datamodels.shc import SHObject
 
         cnm = np.array([[1, 0], [2, 3]])
@@ -443,7 +443,7 @@ class TestReaders:
             spherical_harmonic_objects=[sh],
         )
 
-        read_obj = read_spherical_harmonic_coefficients_from_netcdf(
+        read_obj = read_l2b_spherical_harmonic_coefficients(
             logger=self.logger,
             filename=str(outfile),
         )[0]

@@ -844,7 +844,7 @@ def parse_sinex_header_section(name, lines):
     return section_data
 
 
-def read_spherical_harmonic_coefficients_from_netcdf(logger, filename: str):
+def read_l2b_spherical_harmonic_coefficients(logger, filename: str):
     """Read compact spherical harmonic coefficients from NetCDF and reconstruct cnm/snm."""
     with Dataset(filename, "r") as nc:
         degree = nc["degree"][:]

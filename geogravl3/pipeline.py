@@ -34,7 +34,7 @@ from geogravl3.processing.l4_processing.l4_timeseries import (
     precompute_region_masks, compute_regional_timeseries,
     compute_regional_timeseries_std, compute_regional_ice_timeseries, compute_regional_ice_timeseries_std)
 from geogravl3.data_downloads.downloads import download_resources
-from geogravl3.io.readers import read_spherical_harmonic_coefficients_from_netcdf
+from geogravl3.io.readers import read_l2b_spherical_harmonic_coefficients
 
 
 class ResultObjects:
@@ -132,7 +132,7 @@ def run_pipeline(*, config_dict: dict):
         l2b_file = config_dict["optional_settings"].get("l2b_input_file", None)
         if l2b_file is None:
             raise ValueError("read_l2b_output=True but no 'l2b_input_file' was provided in config.")
-        sh_list = read_spherical_harmonic_coefficients_from_netcdf(
+        sh_list = read_l2b_spherical_harmonic_coefficients(
             logger=logger,
             filename=l2b_file
         )
