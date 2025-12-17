@@ -123,15 +123,15 @@ def run_pipeline(*, config_dict: dict):
     # ---------------------------------------------------------
     # L2B READ MODE: skip all preprocessing if true
     # ---------------------------------------------------------
-    read_l2b = (
-        config_dict["optional_settings"].get("read_l2b_output", False)
+    read_l2b_mode = (
+        config_dict["optional_settings"].get("read_l2b", False)
         or config_dict["optional_settings"].get("readL2BOutput", False)
     )
-    if read_l2b:
-        logger.info("read_l2b_output=True -> skipping preprocessing and loading L2B SH file.")
+    if read_l2b_mode:
+        logger.info("read_l2b=True -> skipping preprocessing and loading L2B SH file.")
         l2b_file = config_dict["optional_settings"].get("l2b_input_file", None)
         if l2b_file is None:
-            raise ValueError("read_l2b_output=True but no 'l2b_input_file' was provided in config.")
+            raise ValueError("read_l2b=True but no 'l2b_input_file' was provided in config.")
         sh_list = read_l2b_spherical_harmonic_coefficients(
             logger=logger,
             filename=l2b_file
@@ -142,7 +142,7 @@ def run_pipeline(*, config_dict: dict):
         logger.info("Skipping: mean removal, filtering, low-degree correction, GIA, S2 aliasing, degree-1.")
 
         # EARLY EXIT FOR L2B MODE (as previously established)
-        logger.info("read_l2b_output=True -> Only performing SH synthesis and writing minimal outputs.")
+        logger.info("read_l2b=True -> Only performing SH synthesis and writing minimal outputs.")
         grid_def = read_grid_definition(config_dict["optional_settings"]["grid"])
         love_numbers = read_load_love_numbers(logger=logger, file_name=config_dict["optional_settings"]["love_numbers"])
         grid = sh_synthesis(logger, sh_list, grid_def, love_numbers)
@@ -251,13 +251,13 @@ def run_pipeline(*, config_dict: dict):
         sh_results = temp_results
 
     # Write L2B Output
-    write_l2b = config_dict["optional_settings"].get("write_l2b_output", False)
-    if write_l2b:
+    write_l2b_mode = config_dict["optional_settings"].get("write_l2b", False)
+    if write_l2b_mode:
         from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
         l2b_out = config_dict["optional_settings"].get("l2b_output_file")
         if l2b_out is None:
             l2b_out = os.path.join(config_dict["mandatory_settings"]["output_folder"], "l2b_output.nc")
-        logger.info(f"write_l2b_output=True -> writing SH coefficients to {l2b_out}")
+        logger.info(f"write_l2b=True -> writing SH coefficients to {l2b_out}")
         write_spherical_harmonic_coefficients_to_netcdf(logger=logger, filename=l2b_out,
                                                         spherical_harmonic_objects=sh_results[0].value)
 

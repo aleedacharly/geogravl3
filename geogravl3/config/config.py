@@ -177,38 +177,30 @@ class OptionalSettings(BaseModel, extra="forbid"):
                                   "existing netcdf file.",
                       default=os.path.join(path_resources, "grid", "grid_parameters_360x180.dat"))
 
-    write_output: bool = Field(title="Write L2B spherical harmonic coefficients.",
-                               description="If True, spherical harmonic coefficients are written "
-                                           "to a NetCDF file before SH synthesis.",
-                               default=False)
-    read_output: bool = Field(title="Read L2B spherical harmonic coefficients.",
-                              description="If True, spherical harmonic coefficients are read "
-                                          "from a NetCDF file and all preprocessing steps "
-                                          "before SH synthesis are skipped.",
-                              default=False)
-
-    read_l2b_output: bool = Field(
+    read_l2b: bool = Field(
         default=False,
         title="Read L2B spherical harmonic coefficients.",
         description="If True, pipeline loads compact L2B SH file and skips preprocessing."
     )
 
-    write_l2b_output: bool = Field(
+    write_l2b: bool = Field(
         default=False,
         title="Write L2B spherical harmonic coefficients.",
         description="If True, pipeline writes compact L2B SH file before SH synthesis."
     )
 
-    l2b_input_file: str | None = Field(
+    l2b_file: Optional[str] = Field(
         default=None,
         title="Path to L2B compact SH coefficient file.",
-        description="Required when read_l2b_output=True."
+        description="Required when read_l2b=True."
     )
 
-    l2b_output_file: Optional[str] = Field(title="Output L2B NetCDF file.",
-                                           description="Used only when write_l2b_output=True. If None, a default "
-                                                       "filename is chosen.",
-                                           default=None)
+    l2b_output_file: Optional[str] = Field(
+        default=None,
+        title="Output L2B NetCDF file.",
+        description="Used only when write_l2b=True. If None, a default "
+                    "filename is chosen.",
+    )
 
     max_degree: int = Field(title="Max degree.",
                             description="Positive Integer. If files with lower max_degree exists, "
@@ -423,7 +415,57 @@ class OptionalSettings(BaseModel, extra="forbid"):
         if not path.exists():
             raise ValueError(f"lowdegree_coefficients file does not exist at the provided path: {value}")
         return value
+    
+    @field_validator("l2b_file", mode="before")
+    def validate_l2b_file(cls, value: Any, info: FieldValidationInfo) -> Optional[str]:
+        """
+        Validate the 'l2b_file' configuration setting.
 
+        This validator performs the following checks:
+        1. Type Check: Ensures the input value is a string or None.
+        2. Empty String Check: Converts empty or whitespace-only strings to None.
+        3. Extension Check: Verifies that the filename ends with the '.nc' extension (NetCDF).
+        4. Path Resolution: Resolves relative paths against the directory of the configuration file
+           (if available in the validation context).
+        5. Existence Check: Confirms that the file actually exists at the resolved path.
+
+        Parameters
+        ----------
+        cls : Type
+            The Pydantic model class.
+        value : Any
+            The value provided for 'l2b_file' in the configuration (usually a str or None).
+        info : FieldValidationInfo
+            Context information about the validation, used here to resolve relative paths
+            against the config file location.
+
+        Returns
+        -------
+        Optional[str]
+            The validated, absolute file path as a string, or None if the input was empty/None.
+
+        Raises
+        ------
+        ValueError
+            - If 'value' is not a string (and not None).
+            - If the file extension is not '.nc'.
+            - If the file does not exist at the resolved path.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("l2b_file must be a string.")
+        value = value.strip()
+        if not value:
+            return None
+        if not value.endswith(".nc"):
+            raise ValueError("l2b_file must point to a file with a '.nc' extension.")
+        
+        value = _resolve_relative_path(value, info)
+        path = Path(value)
+        if not path.exists():
+            raise ValueError(f"l2b_file does not exist at: {value}")
+        return value
     @field_validator("filter", mode="before")
     def validate_filter(cls, value: Any) -> Optional[List[str]]:
         """

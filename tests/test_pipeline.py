@@ -172,8 +172,8 @@ class Test_Pipeline:
             )
 
             config["mandatory_settings"]["output_folder"] = td
-            config["optional_settings"]["read_l2b_output"] = True
-            config["optional_settings"]["l2b_input_file"] = l2b_path
+            config["optional_settings"]["read_l2b"] = True
+            config["optional_settings"]["l2b_file"] = l2b_path
             config["optional_settings"]["domain"] = []  # no further processing
 
             run_pipeline(config_dict=config)
@@ -273,7 +273,7 @@ class Test_Pipeline:
             assert "geogravl3_logfile.log" in files
 
     def test_run_pipeline_write_l2b(self):
-        """Test that setting write_l2b_output=True produces the intermediate L2B NetCDF file."""
+        """Test that setting write_l2b=True produces the intermediate L2B NetCDF file."""
         config = load_json_configuration(
             path=os.path.join(path_testdata, "default_config.json")
         )
@@ -282,7 +282,7 @@ class Test_Pipeline:
             config["mandatory_settings"]["output_folder"] = td
 
             # Enable writing of L2B coefficients
-            config["optional_settings"]["write_l2b_output"] = True
+            config["optional_settings"]["write_l2b"] = True
             # Optional: Specify a custom filename (or default 'l2b_output.nc' will be used)
             config["optional_settings"]["l2b_output_file"] = os.path.join(td, "my_custom_l2b.nc")
 

@@ -941,9 +941,7 @@ class TestConfig(unittest.TestCase):
         )
 
         # Check that NEW L2B flags correctly exist and have defaults
-        assert cfg.optional_settings.read_l2b_output is False
-        assert cfg.optional_settings.write_l2b_output is False
-        assert cfg.optional_settings.l2b_input_file is None
+        assert cfg.optional_settings.read_l2b is False
+        assert cfg.optional_settings.write_l2b is False
+        assert cfg.optional_settings.l2b_file is None
         assert cfg.optional_settings.l2b_output_file is None
-        assert cfg.optional_settings.write_output is False
-        assert cfg.optional_settings.read_output is False
