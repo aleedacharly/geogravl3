@@ -9,7 +9,6 @@
 import datetime as dt
 import os
 from pathlib import Path
-from datetime import date
 import csv
 import pytest
 
@@ -257,7 +256,8 @@ class TestWriters:
     def test_save_timeseries_to_csv(self, tmp_path):
         means = {"r1": np.array([1.0, 2.0]), "r2": np.array([3.0, 4.0])}
         stds = {"r1": np.array([0.1, 0.2]), "r2": np.array([0.3, 0.4])}
-        dates = [date(2000, 1, 1), date(2000, 2, 1)]
+        dates = [dt.datetime(2000, 1, 1, 12, 0),
+                 dt.datetime(2000, 2, 1, 12, 0)]
 
         out_path = tmp_path / "timeseries.csv"
         save_timeseries_to_csv(means, stds, dates, out_path)
@@ -267,7 +267,7 @@ class TestWriters:
             rows = list(reader)
 
         # header check
-        expected_header = ["date", "r1_mean", "r2_mean", "r1_std", "r2_std"]
+        expected_header = ["date[YYYY-MM-DD]", "r1_mean", "r2_mean", "r1_std", "r2_std"]
         assert rows[0] == expected_header
         # first data line check
         assert rows[1][0] == "2000-01-01"
@@ -278,7 +278,8 @@ class TestWriters:
         """Test that ice timeseries CSV is correctly formatted."""
         mean_dict = {1: np.array([1.1, 2.2]), 2: np.array([3.3, 4.4])}
         std_dict = {1: np.array([0.1, 0.2]), 2: np.array([0.3, 0.4])}
-        dates = ["2000-01-01", "2000-02-01"]
+        dates = [dt.datetime(2000, 1, 1, 12, 0),
+                 dt.datetime(2000, 2, 1, 12, 0)]
 
         out_path = tmp_path / "ice_timeseries.csv"
         save_ice_timeseries_to_csv(mean_dict, std_dict, dates, out_path)
@@ -287,7 +288,8 @@ class TestWriters:
             rows = [line.strip().split(",") for line in f.readlines()]
 
         # Header check
-        assert rows[0] == ["date", "basin_1_mean", "basin_2_mean", "basin_1_std", "basin_2_std"]
+        assert rows[0] == ["date[YYYY-MM-DD]", "basin_1_mean[kg/m^2]", "basin_2_mean[kg/m^2]",
+                           "basin_1_std[kg/m^2]", "basin_2_std[kg/m^2]"]
 
         # Data check
         assert rows[1][0] == "2000-01-01"

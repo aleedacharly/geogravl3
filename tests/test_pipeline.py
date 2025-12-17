@@ -152,7 +152,7 @@ class Test_Pipeline:
             {"name": "test", "geometry": Polygon([(-1, -1), (1, -1), (1, 1), (-1, 1)])},
         ]
 
-        masks = precompute_region_masks(grid=grid, regions=regions)
-        result = compute_regional_timeseries(grid=grid, regions=regions, precomputed_masks=masks)
+        masks = precompute_region_masks(logger=self.logger, grid=grid, regions=regions)
+        result = compute_regional_timeseries(logger=self.logger, grid=grid, regions=regions, precomputed_masks=masks)
         assert "test" in result
         assert isinstance(result["test"], np.ndarray)
