@@ -39,42 +39,14 @@ Clone Repository and install with Mamba
 
 Using mamba_ (latest version recommended), geogravL3 is installed as follows:
 
-1. Update the base environment and install system-packages
-
-   .. code-block:: bash
-
-    $ apt-get update -y && \
-       echo 'debconf debconf/frontend select Noninteractive' | debconf-set-selections && \
-    $ apt-get install -y -q dialog apt-utils && \
-    $ apt-get install -y -q \
-          bzip2 \
-          curl \
-          fish \
-          gcc \
-          gdb \
-          make \
-          nano \
-          python3-pip \
-          tree \
-          wget \
-          cron \
-          zip \
-          unzip \
-          vim \
-          bash-completion \
-          git \
-          git-lfs && \
-    $ git-lfs install
-
-    $ mamba activate base
-    $ mamba update all
+1. Install Git and Git LFS_ (installation is platform-dependent and documented there).
 
 
 2. Clone the geogravL3 source code:
 
    .. code-block:: bash
 
-    $ git clone git@git.gfz-potsdam.de:grace_l3/geogravl3.git
+    $ git clone git@git.gfz.de:grace_l3/geogravl3.git
     $ cd geogravl3
 
 
@@ -91,3 +63,4 @@ Using mamba_ (latest version recommended), geogravL3 is installed as follows:
 .. _pip: https://pip.pypa.io
 .. _conda: https://conda.io/docs
 .. _mamba: https://github.com/mamba-org/mamba
+.. _LFS: https://git-lfs.com/

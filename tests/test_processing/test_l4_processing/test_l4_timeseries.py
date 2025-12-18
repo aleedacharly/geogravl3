@@ -10,12 +10,13 @@ from datetime import date
 import numpy as np
 from shapely.geometry import Polygon
 
+from geogravl3.datamodels.grids import Grid2DObject
 from geogravl3.io.writers import save_timeseries_to_csv
 from geogravl3.processing.l4_processing.l4_timeseries import (
     compute_regional_timeseries,
     compute_regional_timeseries_std,
     compute_regional_ice_timeseries,
-    compute_regional_ice_timeseries_std
+    compute_regional_ice_timeseries_std, precompute_region_masks
 )
 from geogravl3.utils.utils import create_test_logger
 
@@ -50,8 +51,8 @@ def test_compute_latitudinal_mean_timeseries_square_region():
             ]),
         }
     ]
-
-    result = compute_regional_timeseries(grid=grid, regions=regions)
+    logger = create_test_logger()
+    result = compute_regional_timeseries(logger=logger, grid=grid, regions=regions)
     assert "square" in result
     ts = result["square"]
     assert np.allclose(ts, [2.5, 3.5], atol=1e-4)
@@ -67,8 +68,38 @@ def test_compute_latitudinal_mean_timeseries_empty_region():
             ]),
         }
     ]
-    result = compute_regional_timeseries(grid=grid, regions=regions)
+    logger = create_test_logger()
+    result = compute_regional_timeseries(logger=logger, grid=grid, regions=regions)
     assert np.isnan(result["outside"]).all()
+
+
+def test_different_grid_formats():
+    logger = create_test_logger()
+    grid = Grid2DObject(logger=logger,
+                        lon=np.arange(0.5, 360),
+                        lat=np.arange(-89.5, 90),
+                        grid=np.ones((180, 360)))
+
+    regions = [
+        {
+            "name": "test",
+            "geometry": Polygon([
+                (-1, -1),
+                (2, -1),
+                (2, 1),
+                (-1, 1)
+            ]),
+        }
+    ]
+    region_masks = precompute_region_masks(logger=logger, grid=grid, regions=regions)
+
+    expected_mask = np.full((180, 360), False)
+    expected_mask[89, 0:2] = True
+    expected_mask[90, 0:2] = True
+    expected_mask[89, -1] = True
+    expected_mask[90, -1] = True
+
+    assert np.allclose(region_masks['test'], expected_mask)
 
 
 class DummyGrid3D_Std:
@@ -100,7 +131,8 @@ def test_compute_tws_obp_std_basic():
             ]),
         }
     ]
-    result = compute_regional_timeseries_std(grid=grid, regions=regions)
+    logger = create_test_logger()
+    result = compute_regional_timeseries_std(logger=logger, grid=grid, regions=regions)
     assert "square" in result
     ts = result["square"]
     assert ts.shape == (2,)
@@ -117,7 +149,8 @@ def test_compute_tws_obp_std_empty_region():
             ]),
         }
     ]
-    result = compute_regional_timeseries_std(grid=grid, regions=regions)
+    logger = create_test_logger()
+    result = compute_regional_timeseries_std(logger=logger, grid=grid, regions=regions)
     assert np.isnan(result["outside"]).all()
 
 
@@ -134,7 +167,7 @@ def test_save_timeseries_to_csv(tmp_path):
         rows = list(reader)
 
     # header check
-    expected_header = ["date", "r1_mean", "r2_mean", "r1_std", "r2_std"]
+    expected_header = ["date[YYYY-MM-DD]", "r1_mean", "r2_mean", "r1_std", "r2_std"]
     assert rows[0] == expected_header
     # first data line check
     assert rows[1][0] == "2000-01-01"

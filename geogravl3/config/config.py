@@ -189,7 +189,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     earthquake: Optional[List[str]] = Field(
         title="List of earthquakes to be considered.",
-        description="Can be 2004, 2010, 2011, any combination, or None. If None is selected, "
+        description="Can be 2004, 2010, 2011, 2025, any combination, or None. If None is selected, "
                     "no earthquakes are considered.",
         default=None,
     )
@@ -526,7 +526,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         else:
             raise ValueError("earthquake must be provided as a list, a comma-separated string, or 'None'.")
         # Define the set of allowed earthquake years.
-        allowed_years = {"2004", "2010", "2011"}
+        allowed_years = {"2004", "2010", "2011", "2025"}
         for token in tokens:
             if token not in allowed_years:
                 raise ValueError(f"Invalid earthquake value: {token}. Allowed values are {allowed_years}.")
@@ -1166,7 +1166,7 @@ class Config(BaseModel):
             shc_input, _ = read_input_folder(logger=test_logger, file_list=inputfolder)
             dates_shc = np.array([s.date for s in shc_input])
             if (dates_shc[0] < (dates[0] - dt.timedelta(days=5))
-                    or dates_shc[-1] > (dates[-1] + dt.timedelta(days=5))):
+                    or dates_shc[-1] > (dates[-1] + dt.timedelta(days=30))):
                 raise ValueError(f"First time step of the input data {dates_shc[0]} is before the first time step "
                                  f" in the low degree harmonics file with {dates[0]}. "
                                  f"Or last time step of the input data {dates_shc[-1]} is after the last time step "

@@ -96,6 +96,32 @@ class Test_Pipeline:
             actual_files = {f.name for f in folder.iterdir() if f.is_file()}
             assert expected_files <= actual_files
 
+    def test_run_pipeline_refperiod(self):
+        """Test the pipeline for domain all."""
+        config = load_json_configuration(path=os.path.join(path_testdata, 'default_config.json'))
+        with TemporaryDirectory() as td:
+            config['mandatory_settings']['output_folder'] = td
+            # Test ref period before data
+            config["optional_settings"]["time_mean"] = '2002/04-2012/04'
+            config['optional_settings']['domain'] = ['all']
+            config['optional_settings']['filter'] = ['Gauss300']
+            config['optional_settings']['region_land_geojson'] = None
+            run_pipeline(config_dict=config)
+            folder = Path(td)
+            expected_files = {'geogravl3_logfile.log',
+                              "tws_global_Gauss300.nc"}
+            actual_files = {f.name for f in folder.iterdir() if f.is_file()}
+            assert expected_files <= actual_files
+
+            # Test ref period with single month given as start and end, relevant for S2 estimation
+            config["optional_settings"]["time_mean"] = '2021/04-2021/04'
+            run_pipeline(config_dict=config)
+            folder = Path(td)
+            expected_files = {'geogravl3_logfile.log',
+                              "tws_global_Gauss300.nc"}
+            actual_files = {f.name for f in folder.iterdir() if f.is_file()}
+            assert expected_files <= actual_files
+
     def test_run_pipeline_minimum_config(self):
         """Test the pipeline with minium configuration."""
         config_minimum = load_json_configuration(path=os.path.join(path_testdata,
@@ -126,7 +152,7 @@ class Test_Pipeline:
             {"name": "test", "geometry": Polygon([(-1, -1), (1, -1), (1, 1), (-1, 1)])},
         ]
 
-        masks = precompute_region_masks(grid=grid, regions=regions)
-        result = compute_regional_timeseries(grid=grid, regions=regions, precomputed_masks=masks)
+        masks = precompute_region_masks(logger=self.logger, grid=grid, regions=regions)
+        result = compute_regional_timeseries(logger=self.logger, grid=grid, regions=regions, precomputed_masks=masks)
         assert "test" in result
         assert isinstance(result["test"], np.ndarray)

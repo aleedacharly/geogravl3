@@ -117,8 +117,14 @@ def run_pipeline(*, config_dict: dict):
     results = [ResultObjects('shc', 'input_data', input_shc)]
 
     # Reduce mean field
-    times = datetime_to_date_float(np.array([s.date for s in results[0].value]))
+    dates = np.array([s.date.date() for s in results[0].value])
+    times = datetime_to_date_float(dates)
     ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
+    if (np.max(ref_period) < np.min(dates)) or (np.min(ref_period) > np.max(dates)):
+        logger.info(f"Reference period {ref_period} is outside data time periods "
+                    f"{np.min(dates)} - {np.max(dates)}. Set to maximum period of data.")
+        ref_period = [np.min(dates), np.max(dates)]
+
     if len(results[0].value) == 1:
         logger.info("Only one time step in input data, remove mean skipped.")
         results = [ResultObjects('shc', 'reduced_mean', results[0].value)]
@@ -222,12 +228,15 @@ def run_pipeline(*, config_dict: dict):
 
         l3_results = []
         for r in results:
-
-            if len(ref_period) == 2:
+            if (len(ref_period) == 2) and (ref_period[0] != ref_period[1]):
                 output_shc = remove_s2_aliased_signal(logger=logger,
                                                       shc=r.value,
                                                       start_idx=ref_period[0],
                                                       end_idx=ref_period[0])
+            elif (len(ref_period) == 2) and (ref_period[0] == ref_period[1]):
+                logger.warning("WARNING: s2 aliased signal cannot be estimated from a single reference month! "
+                               "Estimated from the whole time series")
+                output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
             elif len(ref_period) == 1:
                 logger.warning("WARNING: s2 aliased signal cannot be estimated from a single reference month! "
                                "Estimated from the whole time series")
@@ -289,7 +298,8 @@ def run_pipeline(*, config_dict: dict):
                              filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
                                                    f'{r.filter_name}_tws.nc'),
                              tws=tws,
-                             std_tws=tws_std)
+                             std_tws=tws_std,
+                             reference_epoch=ref_period)
         # Use land processing globally (no masking of ice and ocean)
         if 'all' in config_dict["optional_settings"]["domain"]:
             logger.info("TWS global calculation")
@@ -311,7 +321,8 @@ def run_pipeline(*, config_dict: dict):
                              filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
                                                    f'tws_global_{r.filter_name}.nc'),
                              tws=tws,
-                             std_tws=tws_std)
+                             std_tws=tws_std,
+                             reference_epoch=ref_period)
 
     # Prepare ocean domain, ocean bottom pressure (OBP)
     if 'ocean' in config_dict["optional_settings"]["domain"]:
@@ -340,7 +351,8 @@ def run_pipeline(*, config_dict: dict):
                          resobp=residual_obp,
                          std_resobp=residual_obp_std,
                          barslv=sle,
-                         std_barslv=sle_std)
+                         std_barslv=sle_std,
+                         reference_epoch=ref_period)
 
     # Prepare ice domain, ice mass (IM)
     if any(domain == ice
@@ -365,7 +377,8 @@ def run_pipeline(*, config_dict: dict):
             logger.info('Save im_greenland.nc')
             write_ice_nc(os.path.join(config_dict['mandatory_settings']['output_folder'], 'im_greenland.nc'),
                          dm=im,
-                         std_dm=im_std)
+                         std_dm=im_std,
+                         reference_epoch=ref_period)
         if any(domain in ice
                for domain in config_dict["optional_settings"]["domain"]
                for ice in ["ice", "antarctica"]):
@@ -382,7 +395,8 @@ def run_pipeline(*, config_dict: dict):
             logger.info('Save im_antarctica.nc')
             write_ice_nc(os.path.join(config_dict['mandatory_settings']['output_folder'], 'im_antarctica.nc'),
                          dm=im,
-                         std_dm=im_std)
+                         std_dm=im_std,
+                         reference_epoch=ref_period)
 
     # --- Regional time series computation ---
     region_file = config_dict["optional_settings"]["region_land_geojson"]
@@ -397,7 +411,7 @@ def run_pipeline(*, config_dict: dict):
         regions = read_region_geojson(logger=logger, file_path=region_file)
         # Use the first TWS grid as reference for mask computation
         ref_tws = tws_results[0].value["tws"]
-        region_masks_tws = precompute_region_masks(grid=ref_tws, regions=regions)
+        region_masks_tws = precompute_region_masks(logger=logger, grid=ref_tws, regions=regions)
 
         # Loop over filters / TWS results
         for tws_res in tws_results:
@@ -409,11 +423,13 @@ def run_pipeline(*, config_dict: dict):
 
             # Compute regional mean and std time series using precomputed masks
             mean_ts = compute_regional_timeseries(
+                logger=logger,
                 grid=tws,
                 regions=regions,
                 precomputed_masks=region_masks_tws,
             )
             std_ts = compute_regional_timeseries_std(
+                logger=logger,
                 grid=tws_std,
                 regions=regions,
                 precomputed_masks=region_masks_tws,
@@ -442,7 +458,7 @@ def run_pipeline(*, config_dict: dict):
 
         # Use the first OBP SLE grid as reference for mask computation
         ref_sle = obp_results[0].value["sle"]
-        region_masks_obp = precompute_region_masks(grid=ref_sle, regions=regions)
+        region_masks_obp = precompute_region_masks(logger=logger, grid=ref_sle, regions=regions)
 
         out_folder = config_dict["mandatory_settings"]["output_folder"]
 
@@ -458,11 +474,13 @@ def run_pipeline(*, config_dict: dict):
 
             # SLE time series
             mean_ts_sle = compute_regional_timeseries(
+                logger=logger,
                 grid=sle,
                 regions=regions,
                 precomputed_masks=region_masks_obp,
             )
             std_ts_sle = compute_regional_timeseries_std(
+                logger=logger,
                 grid=sle_std,
                 regions=regions,
                 precomputed_masks=region_masks_obp,
@@ -476,11 +494,13 @@ def run_pipeline(*, config_dict: dict):
 
             # Residual OBP time series
             mean_ts_resobp = compute_regional_timeseries(
+                logger=logger,
                 grid=residual_obp,
                 regions=regions,
                 precomputed_masks=region_masks_obp,
             )
             std_ts_resobp = compute_regional_timeseries_std(
+                logger=logger,
                 grid=residual_obp_std,
                 regions=regions,
                 precomputed_masks=region_masks_obp,

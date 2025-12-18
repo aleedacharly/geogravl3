@@ -13,6 +13,7 @@
     "DDKfilter/DDK8": "md5:24b6b90b6368390a7edcffc700d34ec7",
     "Sensitivity_Kernels/Eta_and_grid_information_AIS.nc": "md5:3f273890d04bb28f0d48807369b82f35",
     "Sensitivity_Kernels/Eta_and_grid_information_GIS.nc": "md5:690bef1a75ad5d9edf57c9dbace3d274",
+    "earthquakes/Kamchatka_2025.dat": "md5:bd7373880f32b8f085e58b77470527dc",
     "earthquakes/Maule-Chile_2010.dat": "md5:cef529631066380f142d9366ccd04c19",
     "earthquakes/Sumatra-Andaman_2004.dat": "md5:f589db8e13bc5883515605f9c816e5a8",
     "earthquakes/Tohoku-Oki_2011.dat": "md5:6cfbbb2ac1256cc36133bb8eea3534d4",

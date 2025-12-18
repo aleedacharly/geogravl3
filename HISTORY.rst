@@ -8,6 +8,12 @@
 =======
 History
 =======
+
+1.1.2 (2025-12-11)
+------------------
+* Fixed Pydantic checks for mode="after"
+* Fixed missing output files for more than one filter
+
 1.1.1 (2025-12-03)
 ------------------
 * Fixed Python 3.10/3.11 incompatibility related to nested string literals.

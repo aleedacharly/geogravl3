@@ -403,7 +403,7 @@ class TestConfig(unittest.TestCase):
         config_minimum = deepcopy(self.configuration_minimum)
 
         # Test default value
-        assert config['optional_settings']['earthquake'] == ["2004", "2010", "2011"]
+        assert config['optional_settings']['earthquake'] == ["2004", "2010", "2011", "2025"]
 
         # Test valid value
         config['optional_settings']['earthquake'] = ["2011"]
@@ -411,9 +411,9 @@ class TestConfig(unittest.TestCase):
         assert instance.optional_settings.earthquake == ["2011"]
 
         # Test valid all values
-        config['optional_settings']['earthquake'] = ["2011", "2010", "2004"]
+        config['optional_settings']['earthquake'] = ["2011", "2010", "2004", "2025"]
         instance = Config(**config)
-        assert instance.optional_settings.earthquake == ["2011", "2010", "2004"]
+        assert instance.optional_settings.earthquake == ["2011", "2010", "2004", "2025"]
 
         # Test valid value None
         config['optional_settings']['earthquake'] = []
