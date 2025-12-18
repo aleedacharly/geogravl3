@@ -353,5 +353,6 @@ def get_eq_filenames(eq_years: List[str]) -> List[str]:
     folder_resources_eq = os.path.join(path_resources, 'earthquakes')
     year_to_filename = {'2004': os.path.join(folder_resources_eq, 'Sumatra-Andaman_2004.dat'),
                         '2010': os.path.join(folder_resources_eq, 'Maule-Chile_2010.dat'),
-                        '2011': os.path.join(folder_resources_eq, 'Tohoku-Oki_2011.dat')}
+                        '2011': os.path.join(folder_resources_eq, 'Tohoku-Oki_2011.dat'),
+                        '2025': os.path.join(folder_resources_eq, 'Kamchatka_2025.dat')}
     return [year_to_filename[year] for year in eq_years]

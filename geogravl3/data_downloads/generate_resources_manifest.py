@@ -13,7 +13,7 @@ from geogravl3.data_downloads.hashing import md5_file
 
 script_dir = Path(__file__).resolve().parent
 pkg_root = script_dir.parent  # geogravl3/
-path_manifest_default = pkg_root / 'downloads' / 'resources_manifest.json'
+path_manifest_default = pkg_root / 'data_downloads' / 'resources_manifest.json'
 path_resources = pkg_root / 'resources'
 
 

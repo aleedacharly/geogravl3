@@ -189,7 +189,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
 
     earthquake: Optional[List[str]] = Field(
         title="List of earthquakes to be considered.",
-        description="Can be 2004, 2010, 2011, any combination, or None. If None is selected, "
+        description="Can be 2004, 2010, 2011, 2025, any combination, or None. If None is selected, "
                     "no earthquakes are considered.",
         default=None,
     )
@@ -526,7 +526,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         else:
             raise ValueError("earthquake must be provided as a list, a comma-separated string, or 'None'.")
         # Define the set of allowed earthquake years.
-        allowed_years = {"2004", "2010", "2011"}
+        allowed_years = {"2004", "2010", "2011", "2025"}
         for token in tokens:
             if token not in allowed_years:
                 raise ValueError(f"Invalid earthquake value: {token}. Allowed values are {allowed_years}.")

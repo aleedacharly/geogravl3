@@ -14,7 +14,7 @@
         "grid": "resources/grid/grid_parameters_360x180.dat",
         "max_degree": 96,
         "love_numbers": "resources/love/Load_Love2_CF.dat",
-        "earthquake": ["2004","2010", "2011"],
+        "earthquake": ["2004","2010", "2011", "2025"],
         "domain": ["land", "ocean", "greenland"],
         "land_ocean_mask": "resources/masks/Land_Ocean_mask_fraction_1deg_based_on_ESA_150m_land_ocean_mask_w_ice.nc",
         "land_ice_mask" : "resources/masks/ice_mask.nc",
