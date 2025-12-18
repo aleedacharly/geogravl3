@@ -134,6 +134,20 @@ def flattening() -> float:
 
 
 def _lat_bounds_indices(lat: np.ndarray, center_deg: float, halfspan_deg: float) -> Tuple[int, int]:
+    """
+    Return the start and end indices in a sorted latitude array within [center +/- halfspan].
+
+    Handles both ascending and descending latitude arrays. If no latitudes fall
+    strictly within the window, returns the index of the single closest latitude.
+
+    Args:
+        lat: 1D monotonic array of latitudes in degrees.
+        center_deg: Center latitude of the search window (degrees).
+        halfspan_deg: Half-width of the search window (degrees).
+
+    Returns:
+        Tuple[int, int]: (start_index, end_index) inclusive, clamped to array bounds.
+    """
     asc = lat[1] > lat[0]
     if asc:
         j_start = int(np.searchsorted(lat, center_deg - halfspan_deg, side="left"))
