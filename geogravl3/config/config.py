@@ -467,6 +467,39 @@ class OptionalSettings(BaseModel, extra="forbid"):
             raise ValueError(f"l2b_file does not exist at: {value}")
         return value
 
+    @field_validator("l2b_output_file", mode="before")
+    def validate_l2b_output_file(cls, value: Any, info: FieldValidationInfo) -> Optional[str]:
+        """
+        Validate the 'l2b_output_file' setting.
+
+        Checks:
+        1. Must be a string (if provided).
+        2. Must end with '.nc'.
+        3. Resolves relative paths.
+        Note: Does NOT check if file exists, as it will be created.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("l2b_output_file must be a string.")
+
+        value = value.strip()
+        if not value:
+            return None
+
+        if not value.endswith(".nc"):
+            raise ValueError("l2b_output_file must have a '.nc' extension.")
+
+        # Resolve path (convert relative to absolute)
+        value = _resolve_relative_path(value, info)
+
+        # Ensure the parent directory exists so we can write to it
+        output_dir = Path(value).parent
+        if not output_dir.exists():
+            raise ValueError(f"Directory for l2b_output_file does not exist: {output_dir}")
+
+        return value
+
     @field_validator("filter", mode="before")
     def validate_filter(cls, value: Any) -> Optional[List[str]]:
         """
@@ -1144,6 +1177,20 @@ class Config(BaseModel):
             raise ValueError("For antarctica domain, sensitivity kernel antarctica must be provided")
         if "ice" in domain and sensitivity_kernel_antarctica is None and sensitivity_kernel_greenland is None:
             raise ValueError("For ice domain, sensitivity kernel antarctica and greenland must be provided")
+        return self
+
+    @model_validator(mode="after")
+    def check_l2b_dependencies(self) -> "Config":
+        """
+        Ensure logical consistency for L2B settings.
+
+        1. If read_l2b is True, l2b_file must be provided.
+        """
+        opts = self.optional_settings
+
+        if opts.read_l2b and opts.l2b_file is None:
+            raise ValueError("If 'read_l2b' is True, you must provide a 'l2b_file'.")
+
         return self
 
     @model_validator(mode="after")
