@@ -107,55 +107,6 @@ def ellipsoid_radius(lat: float) -> float:
     return r
 
 
-def normal_gravity(lat: float, height_above_geoid: float) -> float:
-    """
-    Compute normal gravity at geocentric latitude with a height expansion.
-
-    Parameters
-    ----------
-    lat : float
-        Geocentric latitude [radians].
-    height_above_geoid : float
-        Height above the geoid [m].
-
-    Returns
-    -------
-    float
-        Normal gravity [m/s^2].
-
-    Notes
-    -----
-    On the ellipsoid, we use a simple latitude dependence via beta.
-    Height dependence uses the classic series:
-      dy/dh|0 = -(2ya) [1 + flattening + centrifugal_ratio - 2 flattening sin^2(lat)],
-      d²y/dh²|0 = 3y/a².
-    """
-    # 0) constants
-    g_equator = get_constant("standard_gravity_acceleration_equator")   # m/s^2
-    g_pole = get_constant("standard_gravity_acceleration_pole")      # m/s^2
-    radius_equator = get_constant("earths_radius_iers")                       # m (semi-major axis)
-    flattening = get_constant("earths_flattening_iers")  # (radius_equator-radius_polar)/radius_equator (dimensionless)
-    omega_rotation_rate = get_constant("earths_rotation_rate_grs80")               # rad/s
-
-    # 1) latitude dependence on ellipsoid (simple beta form)
-    beta = (g_pole - g_equator) / g_equator
-    g_norm_ellip = g_equator * (1.0 + beta * (np.sin(lat) ** 2))         # m/s^2
-
-    # 2) centrifugal ratio at equator (dimensionless)
-    centrifugal_ratio = (omega_rotation_rate ** 2) * radius_equator / g_equator
-
-    # 3) height derivatives at h = 0
-    deriv1 = -(2.0 * g_norm_ellip / radius_equator) * (1.0 + flattening +
-                                                       centrifugal_ratio - 2.0 * flattening * (np.sin(lat) ** 2))
-    deriv2 = 3.0 * g_norm_ellip / (radius_equator ** 2)
-
-    # 4) Taylor series to O(h^2)
-    h = height_above_geoid
-    g_norm = g_norm_ellip + deriv1 * h + 0.5 * deriv2 * (h ** 2)         # (note 0.5 on h^2 term)
-
-    return float(g_norm)
-
-
 def periodic_lon_index(i: int, nlon: int, is_global: bool) -> int | None:
     """
     Periodic longitude indexing for regular grids.
