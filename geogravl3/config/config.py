@@ -415,7 +415,7 @@ class OptionalSettings(BaseModel, extra="forbid"):
         if not path.exists():
             raise ValueError(f"lowdegree_coefficients file does not exist at the provided path: {value}")
         return value
-    
+
     @field_validator("l2b_file", mode="before")
     def validate_l2b_file(cls, value: Any, info: FieldValidationInfo) -> Optional[str]:
         """
@@ -460,12 +460,13 @@ class OptionalSettings(BaseModel, extra="forbid"):
             return None
         if not value.endswith(".nc"):
             raise ValueError("l2b_file must point to a file with a '.nc' extension.")
-        
+
         value = _resolve_relative_path(value, info)
         path = Path(value)
         if not path.exists():
             raise ValueError(f"l2b_file does not exist at: {value}")
         return value
+
     @field_validator("filter", mode="before")
     def validate_filter(cls, value: Any) -> Optional[List[str]]:
         """

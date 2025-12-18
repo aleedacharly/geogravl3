@@ -129,9 +129,9 @@ def run_pipeline(*, config_dict: dict):
     )
     if read_l2b_mode:
         logger.info("read_l2b=True -> skipping preprocessing and loading L2B SH file.")
-        l2b_file = config_dict["optional_settings"].get("l2b_input_file", None)
+        l2b_file = config_dict["optional_settings"].get("l2b_file", None)
         if l2b_file is None:
-            raise ValueError("read_l2b=True but no 'l2b_input_file' was provided in config.")
+            raise ValueError("read_l2b=True but no 'l2b_file' was provided in config.")
         sh_list = read_l2b_spherical_harmonic_coefficients(
             logger=logger,
             filename=l2b_file
