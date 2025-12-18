@@ -277,11 +277,12 @@ class TestRemoveCoseismicSignal:
         assert len(eq_filenames) == 1
         assert eq_filenames[0] == os.path.join(path_resources, 'earthquakes', 'Sumatra-Andaman_2004.dat')
 
-        eq_years = ['2004', '2010', '2011']
+        eq_years = ['2004', '2010', '2011', '2025']
         eq_filenames = get_eq_filenames(eq_years=eq_years)
         assert eq_filenames[0] == os.path.join(path_resources, 'earthquakes', 'Sumatra-Andaman_2004.dat')
         assert eq_filenames[1] == os.path.join(path_resources, 'earthquakes', 'Maule-Chile_2010.dat')
         assert eq_filenames[2] == os.path.join(path_resources, 'earthquakes', 'Tohoku-Oki_2011.dat')
+        assert eq_filenames[3] == os.path.join(path_resources, 'earthquakes', 'Kamchatka_2025.dat')
 
         eq_years = None
         eq_filenames = get_eq_filenames(eq_years=eq_years)
