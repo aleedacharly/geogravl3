@@ -454,7 +454,27 @@ def ellipsoidal_distance_method_cached(
     cache_dir: str | Path = ".gridgauss_cache",
     logger: Optional[Logger] = None,
 ) -> tuple[csr_matrix, bool]:
-    """Return cached weights if available; otherwise build and cache (meters)."""
+    """
+    Return cached weights if available; otherwise build and cache (meters).
+
+    Checks the provided cache_dir for a precomputed weight matrix matching
+    the input geometry, parameters, and mask checksum.
+
+    Args:
+        lon_deg: 1D array of longitudes in degrees.
+        lat_deg: 1D array of latitudes in degrees.
+        gaussr_m: Gaussian filter radius (half-width) in meters.
+        distance: Geodesic distance method ("fortran" or "vincenty").
+        mask: Optional boolean mask of shape (nlat, nlon). True indicates
+            a valid cell. Changes in the mask alter the cache key.
+        cache_dir: Directory to store or retrieve cached .npz files.
+        logger: Optional Logger instance for diagnostics.
+
+    Returns:
+        tuple[csr_matrix, bool]:
+            - W: The sparse weight matrix (CSR format).
+            - from_cache: True if loaded from disk, False if computed fresh.
+    """
     _log = _resolve_logger(logger)
     lon = np.asarray(lon_deg, dtype=np.float64)
     lat = np.asarray(lat_deg, dtype=np.float64)
