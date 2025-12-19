@@ -131,22 +131,31 @@ class Test_Pipeline:
         assert isinstance(result["test"], np.ndarray)
 
     def test_run_pipeline_l2b_mode(self):
-        """Ensure L2B mode loads compact SH coefficients and writes only synthesized grid."""
+        """
+        Ensure L2B mode loads compact SH coefficients and proceeds to standard processing.
+
+        The pipeline should read the file, skip preprocessing (filtering/GIA),
+        but CONTINUE to synthesis and L3 product generation (e.g. tws_global.nc).
+        """
         from netCDF4 import Dataset
 
         with TemporaryDirectory() as td:
             # Build minimal valid compact L2B file expected by the reader
             l2b_path = os.path.join(td, "synthetic_l2b.nc")
 
-            # One time step, two coefficients (degree 0 m=0, degree 1 m=0)
-            times = np.array([2002.0])        # single time value
+            # Update: Create 6 time steps to satisfy downstream fitting requirements (Nv > P=5)
+            n_times = 6
+            times = np.linspace(2002.0, 2002.5, n_times)  # 6 months of data
+
             degree = np.array([0, 0, 1, 1])   # C00, S00, C10, S10
-            order = np.array([0, 0, 0, 0])   # m = 0 for all
+            order = np.array([0, 0, 0, 0])    # m = 0 for all
             type_arr = np.array(["C", "S", "C", "S"], dtype="S1")
-            coeff = np.zeros((1, 4))          # shape (T, K)
+
+            # Shape (Time, Coeffs)
+            coeff = np.zeros((n_times, 4))
 
             with Dataset(l2b_path, "w") as ds:
-                ds.createDimension("time", 1)
+                ds.createDimension("time", n_times)
                 ds.createDimension("coeff_index", 4)
 
                 t = ds.createVariable("time", "f8", ("time",))
@@ -174,22 +183,27 @@ class Test_Pipeline:
             config["mandatory_settings"]["output_folder"] = td
             config["optional_settings"]["read_l2b"] = True
             config["optional_settings"]["l2b_file"] = l2b_path
-            config["optional_settings"]["domain"] = []  # no further processing
+
+            # Ensure we run at least global processing to verify the flow continues
+            config["optional_settings"]["domain"] = ['all']
+            config["optional_settings"]["time_mean"] = None
 
             run_pipeline(config_dict=config)
 
             files = {f.name for f in Path(td).iterdir() if f.is_file()}
 
-            # Expected
+            # Expected:
+            # 1. Log file
+            # 2. tws_global.nc (Proof that synthesis AND L3 processing ran)
             assert "geogravl3_logfile.log" in files
-            assert "l2b_synthesized_grid.nc" in files
+            assert "tws_global.nc" in files
 
-            # Forbidden (must not appear in L2B mode)
+            # Forbidden:
+            # 1. l2b_synthesized_grid.nc (Old specific output, should no longer exist)
+            # 2. l2b_output.nc (Should NOT be written when in READ mode)
             forbidden = {
-                "tws.nc", "tws_global.nc", "obp.nc",
-                "im_greenland.nc", "im_antarctica.nc",
-                "tws_timeseries.csv", "barslv_timeseries.csv",
-                "resobp_timeseries.csv"
+                "l2b_synthesized_grid.nc",
+                "l2b_output.nc"
             }
             assert files.isdisjoint(forbidden)
 

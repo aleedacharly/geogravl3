@@ -121,145 +121,150 @@ def run_pipeline(*, config_dict: dict):
     sh_results = [ResultObjects('shc', 'input_data', input_shc)]
 
     # ---------------------------------------------------------
-    # L2B READ MODE: skip all preprocessing if true
+    # SHC PROCESSING OR READING
     # ---------------------------------------------------------
     read_l2b_mode = (
         config_dict["optional_settings"].get("read_l2b", False)
         or config_dict["optional_settings"].get("readL2BOutput", False)
     )
-    if read_l2b_mode:
+
+    if not read_l2b_mode:
+        # -----------------------------------------------------
+        # PREPROCESSING (Standard Mode)
+        # -----------------------------------------------------
+        logger.info("Starting standard SH preprocessing...")
+
+        # 1. Remove Mean Field
+        logger.info("Removing mean field")
+        sh_list = sh_results[0].value
+        times = datetime_to_date_float(np.array([s.date for s in sh_results[0].value]))
+        ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
+
+        if len(sh_list) == 1:
+            logger.info("Only one time step in input data, mean removal skipped.")
+        else:
+            if len(ref_period) == 2:
+                mean_dict = remove_mean_sh(
+                    logger=logger, times=times, sh_list=sh_list,
+                    start_idx=ref_period[0], end_idx=ref_period[1]
+                )
+            else:
+                mean_dict = remove_mean_sh(logger=logger, times=times, sh_list=sh_list)
+            sh_results = [ResultObjects('shc', 'reduced_mean', mean_dict['sh_demeaned'])]
+
+        # 2. Filtering
+        flag_nofilt = any(
+            domain.lower() == ice
+            for domain in config_dict["optional_settings"]["domain"]
+            for ice in ["ice", "greenland", "antarctica"]
+        )
+        filters = config_dict["optional_settings"]["filter"]
+
+        if filters is not None:
+            logger.info(f"Filtering with: {filters}")
+            temp_results = []
+            temp_results.extend([
+                ResultObjects('shc', 'filtered',
+                              run_filter(filter_name=f, input_shc=sh_results[0].value, lmax=None,
+                                         dict_date_to_filename=dict_date_to_filename, logger=logger),
+                              filter_name=f)
+                for f in filters
+            ])
+            if flag_nofilt:
+                temp_results.append(ResultObjects('shc', 'filtered', sh_results[0].value, filter_name='nofilt'))
+            sh_results = temp_results
+        elif flag_nofilt:
+            logger.info("Filtering skipped (nofilt only)")
+            sh_results = [ResultObjects('shc', 'filtered', sh_results[0].value, filter_name='nofilt')]
+        else:
+            logger.info("Filtering skipped")
+
+        # 3. Low degree replacement
+        if config_dict["optional_settings"]['lowdegree_coefficients'] is not None:
+            logger.info("Replace low degree harmonics")
+            temp_results = []
+            for r in sh_results:
+                output_shc = replace_low_degrees(
+                    logger=logger, shc=r.value,
+                    filename_replacements=config_dict["optional_settings"]["lowdegree_coefficients"]
+                )
+                temp_results.append(ResultObjects('shc', 'lowdegree_replaced', output_shc, filter_name=r.filter_name))
+            sh_results = temp_results
+
+        # 4. GIA model
+        if config_dict["optional_settings"]["gia_model"] is not None:
+            logger.info("Subtracting GIA model")
+            temp_results = []
+            for r in sh_results:
+                output_shc = reduce_gia_model(
+                    logger=logger,
+                    filename_gia_model=config_dict["optional_settings"]["gia_model"],
+                    shc=r.value
+                )
+                temp_results.append(ResultObjects('shc', 'gia_reduced', output_shc, filter_name=r.filter_name))
+            sh_results = temp_results
+
+        # 5. Geocenter motion
+        if config_dict["optional_settings"]['insert_geocenter_motion']:
+            logger.info("Insert geocentre motion to degree 1 coefficients.")
+            load_love_numbers = read_load_love_numbers(logger=logger, file_name=config_dict["optional_settings"]
+                                                       ["love_numbers"])
+            lo_mask = prepare_land_ocean_masks(logger=logger, file_land_ocean_mask=config_dict['optional_settings']
+                                               ['land_ocean_mask'])
+            temp_results = []
+            for r in sh_results:
+                output_shc, cs1 = estimate_degree1_sh(
+                    logger=logger, sh_objects=r.value, lomask=lo_mask, lmax=45, love_numbers=load_love_numbers
+                )
+                temp_results.append(ResultObjects('shc', 'deg_1_replaces', output_shc, filter_name=r.filter_name))
+            sh_results = temp_results
+
+        # 6. S2 aliasing
+        if config_dict["optional_settings"]["remove_s2_aliased_signal"]:
+            logger.info("Remove s2 aliased signal (161-day period)")
+            temp_results = []
+            for r in sh_results:
+                if len(ref_period) == 2:
+                    output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value, start_idx=ref_period[0],
+                                                          end_idx=ref_period[0])
+                else:
+                    output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
+                temp_results.append(ResultObjects('shc', 's2_removed', output_shc, filter_name=r.filter_name))
+            sh_results = temp_results
+
+        # 7. Write L2B Output (Only if NOT reading L2B)
+        write_l2b_mode = config_dict["optional_settings"].get("write_l2b", False)
+        if write_l2b_mode:
+            from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
+            l2b_out = config_dict["optional_settings"].get("l2b_output_file")
+            if l2b_out is None:
+                l2b_out = os.path.join(config_dict["mandatory_settings"]["output_folder"], "l2b_output.nc")
+            logger.info(f"write_l2b=True -> writing SH coefficients to {l2b_out}")
+
+            # Write the first result object (usually the filtered/processed one)
+            # If multiple filters exist, this blindly takes the first one in the list.
+            write_spherical_harmonic_coefficients_to_netcdf(logger=logger, filename=l2b_out,
+                                                            spherical_harmonic_objects=sh_results[0].value)
+
+    else:
+        # -----------------------------------------------------
+        # READ L2B MODE (Skips preprocessing)
+        # -----------------------------------------------------
         logger.info("read_l2b=True -> skipping preprocessing and loading L2B SH file.")
         l2b_file = config_dict["optional_settings"].get("l2b_file", None)
         if l2b_file is None:
             raise ValueError("read_l2b=True but no 'l2b_file' was provided in config.")
+
         sh_list = read_l2b_spherical_harmonic_coefficients(
             logger=logger,
             filename=l2b_file
         )
-        sh_results = [ResultObjects('shc', 'input_data', sh_list)]
+        # Use 'l2b' instead of 'nofilt' so that TWS/OBP processing
+        # (which skips 'nofilt') will actually process this data.
+        sh_results = [ResultObjects('shc', 'input_data', sh_list, filter_name='l2b')]
 
         logger.info("L2B spherical harmonic coefficients loaded successfully.")
         logger.info("Skipping: mean removal, filtering, low-degree correction, GIA, S2 aliasing, degree-1.")
-
-        # EARLY EXIT FOR L2B MODE (as previously established)
-        logger.info("read_l2b=True -> Only performing SH synthesis and writing minimal outputs.")
-        grid_def = read_grid_definition(config_dict["optional_settings"]["grid"])
-        love_numbers = read_load_love_numbers(logger=logger, file_name=config_dict["optional_settings"]["love_numbers"])
-        grid = sh_synthesis(logger, sh_list, grid_def, love_numbers)
-        out_path = os.path.join(config_dict["mandatory_settings"]["output_folder"], "l2b_synthesized_grid.nc")
-        write_tws_nc(logger, out_path, grid, grid)
-        return
-
-    # -----------------------------------------------------
-    # PREPROCESSING (Standard Mode)
-    # -----------------------------------------------------
-    logger.info("Removing mean field")
-    sh_list = sh_results[0].value
-    times = datetime_to_date_float(np.array([s.date for s in sh_results[0].value]))
-    ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
-
-    if len(sh_list) == 1:
-        logger.info("Only one time step in input data, mean removal skipped.")
-    else:
-        if len(ref_period) == 2:
-            mean_dict = remove_mean_sh(
-                logger=logger, times=times, sh_list=sh_list,
-                start_idx=ref_period[0], end_idx=ref_period[1]
-            )
-        else:
-            mean_dict = remove_mean_sh(logger=logger, times=times, sh_list=sh_list)
-        sh_results = [ResultObjects('shc', 'reduced_mean', mean_dict['sh_demeaned'])]
-
-    # Filtering
-    flag_nofilt = any(
-        domain.lower() == ice
-        for domain in config_dict["optional_settings"]["domain"]
-        for ice in ["ice", "greenland", "antarctica"]
-    )
-    filters = config_dict["optional_settings"]["filter"]
-
-    if filters is not None:
-        logger.info(f"Filtering with: {filters}")
-        temp_results = []
-        temp_results.extend([
-            ResultObjects('shc', 'filtered',
-                          run_filter(filter_name=f, input_shc=sh_results[0].value, lmax=None,
-                                     dict_date_to_filename=dict_date_to_filename, logger=logger),
-                          filter_name=f)
-            for f in filters
-        ])
-        if flag_nofilt:
-            temp_results.append(ResultObjects('shc', 'filtered', sh_results[0].value, filter_name='nofilt'))
-        sh_results = temp_results
-    elif flag_nofilt:
-        logger.info("Filtering skipped (nofilt only)")
-        sh_results = [ResultObjects('shc', 'filtered', sh_results[0].value, filter_name='nofilt')]
-    else:
-        logger.info("Filtering skipped")
-
-    # Low degree replacement
-    if config_dict["optional_settings"]['lowdegree_coefficients'] is not None:
-        logger.info("Replace low degree harmonics")
-        temp_results = []
-        for r in sh_results:
-            output_shc = replace_low_degrees(
-                logger=logger, shc=r.value,
-                filename_replacements=config_dict["optional_settings"]["lowdegree_coefficients"]
-            )
-            temp_results.append(ResultObjects('shc', 'lowdegree_replaced', output_shc, filter_name=r.filter_name))
-        sh_results = temp_results
-
-    # GIA model
-    if config_dict["optional_settings"]["gia_model"] is not None:
-        logger.info("Subtracting GIA model")
-        temp_results = []
-        for r in sh_results:
-            output_shc = reduce_gia_model(
-                logger=logger,
-                filename_gia_model=config_dict["optional_settings"]["gia_model"],
-                shc=r.value
-            )
-            temp_results.append(ResultObjects('shc', 'gia_reduced', output_shc, filter_name=r.filter_name))
-        sh_results = temp_results
-
-    # Geocenter motion
-    if config_dict["optional_settings"]['insert_geocenter_motion']:
-        logger.info("Insert geocentre motion to degree 1 coefficients.")
-        load_love_numbers = read_load_love_numbers(logger=logger, file_name=config_dict["optional_settings"]
-                                                   ["love_numbers"])
-        lo_mask = prepare_land_ocean_masks(logger=logger, file_land_ocean_mask=config_dict['optional_settings']
-                                           ['land_ocean_mask'])
-        temp_results = []
-        for r in sh_results:
-            output_shc, cs1 = estimate_degree1_sh(
-                logger=logger, sh_objects=r.value, lomask=lo_mask, lmax=45, love_numbers=load_love_numbers
-            )
-            temp_results.append(ResultObjects('shc', 'deg_1_replaces', output_shc, filter_name=r.filter_name))
-        sh_results = temp_results
-
-    # S2 aliasing
-    if config_dict["optional_settings"]["remove_s2_aliased_signal"]:
-        logger.info("Remove s2 aliased signal (161-day period)")
-        temp_results = []
-        for r in sh_results:
-            if len(ref_period) == 2:
-                output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value, start_idx=ref_period[0],
-                                                      end_idx=ref_period[0])
-            else:
-                output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
-            temp_results.append(ResultObjects('shc', 's2_removed', output_shc, filter_name=r.filter_name))
-        sh_results = temp_results
-
-    # Write L2B Output
-    write_l2b_mode = config_dict["optional_settings"].get("write_l2b", False)
-    if write_l2b_mode:
-        from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
-        l2b_out = config_dict["optional_settings"].get("l2b_output_file")
-        if l2b_out is None:
-            l2b_out = os.path.join(config_dict["mandatory_settings"]["output_folder"], "l2b_output.nc")
-        logger.info(f"write_l2b=True -> writing SH coefficients to {l2b_out}")
-        write_spherical_harmonic_coefficients_to_netcdf(logger=logger, filename=l2b_out,
-                                                        spherical_harmonic_objects=sh_results[0].value)
 
     # ---------------------------------------------------------
     # SH SYNTHESIS
