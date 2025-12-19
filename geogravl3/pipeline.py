@@ -127,6 +127,7 @@ def run_pipeline(*, config_dict: dict):
         config_dict["optional_settings"].get("read_l2b", False)
         or config_dict["optional_settings"].get("readL2BOutput", False)
     )
+    ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
 
     if not read_l2b_mode:
         # -----------------------------------------------------
@@ -138,7 +139,6 @@ def run_pipeline(*, config_dict: dict):
         logger.info("Removing mean field")
         sh_list = sh_results[0].value
         times = datetime_to_date_float(np.array([s.date for s in sh_results[0].value]))
-        ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
 
         if len(sh_list) == 1:
             logger.info("Only one time step in input data, mean removal skipped.")
@@ -318,8 +318,11 @@ def run_pipeline(*, config_dict: dict):
                                                 value={'tws': tws, 'tws_std': tws_std},
                                                 filter_name=r.filter_name, domain='land'))
                 write_tws_nc(logger=logger,
-                             filename=os.path.join(config_dict['mandatory_settings']['output_folder'], 'tws.nc'),
-                             tws=tws, std_tws=tws_std)
+                             filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                                   f'{r.filter_name}_tws.nc'),
+                             tws=tws,
+                             std_tws=tws_std,
+                             reference_epoch=ref_period)
 
         # Domain: All
         if 'all' in config_dict["optional_settings"]["domain"]:
@@ -336,8 +339,11 @@ def run_pipeline(*, config_dict: dict):
                                                 value={'tws': tws, 'tws_std': tws_std},
                                                 filter_name=r.filter_name, domain='land'))
                 write_tws_nc(logger=logger,
-                             filename=os.path.join(config_dict['mandatory_settings']['output_folder'], 'tws_global.nc'),
-                             tws=tws, std_tws=tws_std)
+                             filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                                   f'tws_global_{r.filter_name}.nc'),
+                             tws=tws,
+                             std_tws=tws_std,
+                             reference_epoch=ref_period)
 
     # -----------------------
     # OBP (Ocean) Processing -> Uses grid_results
@@ -359,9 +365,13 @@ def run_pipeline(*, config_dict: dict):
                                                    'residual_obp': residual_obp, 'residual_obp_std': residual_obp_std},
                                             filter_name=r.filter_name, domain='ocean'))
             write_obp_nc(logger=logger,
-                         filename=os.path.join(config_dict['mandatory_settings']['output_folder'], 'obp.nc'),
-                         resobp=residual_obp, std_resobp=residual_obp_std,
-                         barslv=sle, std_barslv=sle_std)
+                         filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                               f'{r.filter_name}_obp.nc'),
+                         resobp=residual_obp,
+                         std_resobp=residual_obp_std,
+                         barslv=sle,
+                         std_barslv=sle_std,
+                         reference_epoch=ref_period)
 
     # -----------------------
     # Ice Processing -> Uses sh_results (SHC)
@@ -387,7 +397,7 @@ def run_pipeline(*, config_dict: dict):
                                                 value={'im': im, 'im_std': im_std},
                                                 filter_name='nofilt', domain='greenland'))
                 write_ice_nc(os.path.join(config_dict['mandatory_settings']['output_folder'], 'im_greenland.nc'),
-                             dm=im, std_dm=im_std)
+                             dm=im, std_dm=im_std, reference_epoch=ref_period)
 
             # Antarctica
             if any(domain in ["antarctica", "ice"] for domain in config_dict["optional_settings"]["domain"]):
@@ -400,7 +410,7 @@ def run_pipeline(*, config_dict: dict):
                                                 value={'im': im, 'im_std': im_std},
                                                 filter_name='nofilt', domain='antarctica'))
                 write_ice_nc(os.path.join(config_dict['mandatory_settings']['output_folder'], 'im_antarctica.nc'),
-                             dm=im, std_dm=im_std)
+                             dm=im, std_dm=im_std, reference_epoch=ref_period)
 
     # -----------------------
     # Time Series Computation -> Uses l3_results (Grids from all domains)
@@ -410,59 +420,83 @@ def run_pipeline(*, config_dict: dict):
     region_file = config_dict["optional_settings"]["region_land_geojson"]
     if region_file is not None and any(domain in land_domains for domain in config_dict["optional_settings"]["domain"]):
         logger.info("Compute mean time series for tws.")
-        # Safely find TWS result
+        # Find all TWS results (potentially multiple filters)
         tws_objs = [obj for obj in l3_results if "tws" in obj.name]
+
         if tws_objs:
-            tws_results = tws_objs[0]
-            tws = tws_results.value['tws']
-            tws_std = tws_results.value['tws_std']
-
+            # Precompute masks once using the first grid as reference
             regions = read_region_geojson(logger=logger, file_path=region_file)
-            region_masks_tws = precompute_region_masks(grid=tws, regions=regions)
+            ref_tws = tws_objs[0].value["tws"]
+            region_masks_tws = precompute_region_masks(logger=logger, grid=ref_tws, regions=regions)
 
-            mean_ts = compute_regional_timeseries(grid=tws, regions=regions, precomputed_masks=region_masks_tws)
-            std_ts = compute_regional_timeseries_std(grid=tws_std, regions=regions, precomputed_masks=region_masks_tws)
+            for tws_res in tws_objs:
+                tws = tws_res.value['tws']
+                tws_std = tws_res.value['tws_std']
+                filter_name = getattr(tws_res, "filter_name", "unknown_filter")
 
-            save_timeseries_to_csv(
-                file_path=os.path.join(config_dict['mandatory_settings']['output_folder'], 'tws_timeseries.csv'),
-                means_dict=mean_ts, stds_dict=std_ts, dates=tws.dates
-            )
+                logger.info(f"Compute regional time series for tws (filter: {filter_name}).")
+
+                mean_ts = compute_regional_timeseries(
+                    logger=logger, grid=tws, regions=regions, precomputed_masks=region_masks_tws
+                )
+                std_ts = compute_regional_timeseries_std(
+                    logger=logger, grid=tws_std, regions=regions, precomputed_masks=region_masks_tws
+                )
+
+                save_timeseries_to_csv(
+                    file_path=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                           f'tws_timeseries_{filter_name}.csv'),
+                    means_dict=mean_ts, stds_dict=std_ts, dates=tws.dates
+                )
 
     # OBP
     region_file = config_dict["optional_settings"]["region_ocean_geojson"]
     if region_file is not None and 'ocean' in config_dict["optional_settings"]["domain"]:
         logger.info("Compute mean time series for ocean.")
         obp_objs = [obj for obj in l3_results if "obp" in obj.name]
+
         if obp_objs:
-            obp_results = obp_objs[0]
-            sle = obp_results.value['sle']
-            sle_std = obp_results.value['sle_std']
-            residual_obp = obp_results.value['residual_obp']
-            residual_obp_std = obp_results.value['residual_obp_std']
-
+            # Precompute masks once
             regions = read_region_geojson(logger=logger, file_path=region_file)
-            region_masks_ocean = precompute_region_masks(grid=sle, regions=regions)
+            ref_sle = obp_objs[0].value['sle']
+            region_masks_ocean = precompute_region_masks(logger=logger, grid=ref_sle, regions=regions)
 
-            mean_ts_sle = compute_regional_timeseries(grid=sle, regions=regions, precomputed_masks=region_masks_ocean)
-            std_ts_sle = compute_regional_timeseries_std(grid=sle_std, regions=regions,
-                                                         precomputed_masks=region_masks_ocean)
-            save_timeseries_to_csv(
-                file_path=os.path.join(config_dict['mandatory_settings']['output_folder'], 'barslv_timeseries.csv'),
-                means_dict=mean_ts_sle, stds_dict=std_ts_sle, dates=sle.dates
-            )
+            for obp_res in obp_objs:
+                sle = obp_res.value['sle']
+                sle_std = obp_res.value['sle_std']
+                residual_obp = obp_res.value['residual_obp']
+                residual_obp_std = obp_res.value['residual_obp_std']
+                filter_name = getattr(obp_res, "filter_name", "unknown_filter")
 
-            mean_ts_res = compute_regional_timeseries(grid=residual_obp, regions=regions,
-                                                      precomputed_masks=region_masks_ocean)
-            std_ts_res = compute_regional_timeseries_std(grid=residual_obp_std, regions=regions,
-                                                         precomputed_masks=region_masks_ocean)
+                logger.info(f"Compute regional time series for ocean (filter: {filter_name}).")
 
-            # Use sh_results[0] for fallback dates if needed, or from the grid
-            dates_source = sh_results[0].value.dates if hasattr(sh_results[0].value, 'dates') else sle.dates
+                mean_ts_sle = compute_regional_timeseries(
+                    logger=logger, grid=sle, regions=regions, precomputed_masks=region_masks_ocean
+                )
+                std_ts_sle = compute_regional_timeseries_std(
+                    logger=logger, grid=sle_std, regions=regions, precomputed_masks=region_masks_ocean
+                )
+                save_timeseries_to_csv(
+                    file_path=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                           f'barslv_timeseries_{filter_name}.csv'),
+                    means_dict=mean_ts_sle, stds_dict=std_ts_sle, dates=sle.dates
+                )
 
-            save_timeseries_to_csv(
-                file_path=os.path.join(config_dict['mandatory_settings']['output_folder'], 'resobp_timeseries.csv'),
-                means_dict=mean_ts_res, stds_dict=std_ts_res, dates=dates_source
-            )
+                mean_ts_res = compute_regional_timeseries(
+                    logger=logger, grid=residual_obp, regions=regions, precomputed_masks=region_masks_ocean
+                )
+                std_ts_res = compute_regional_timeseries_std(
+                    logger=logger, grid=residual_obp_std, regions=regions, precomputed_masks=region_masks_ocean
+                )
+
+                # Use sh_results[0] for fallback dates if needed, or from the grid
+                dates_source = sh_results[0].value.dates if hasattr(sh_results[0].value, 'dates') else sle.dates
+
+                save_timeseries_to_csv(
+                    file_path=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                           f'resobp_timeseries_{filter_name}.csv'),
+                    means_dict=mean_ts_res, stds_dict=std_ts_res, dates=dates_source
+                )
 
     # IM (Greenland/Antarctica)
     if any(domain in ice_domains for domain in config_dict["optional_settings"]["domain"]):

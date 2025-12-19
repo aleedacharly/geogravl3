@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 import csv
-from datetime import date
+from datetime import datetime
 from typing import Any, Sequence
 from logging import Logger
 import numpy as np
@@ -62,7 +62,11 @@ def write_nc(
     return
 
 
-def write_tws_nc(logger: Logger, filename: str, tws: Grid3DObject, std_tws: Grid3DObject) -> None:
+def write_tws_nc(logger: Logger,
+                 filename: str,
+                 tws: Grid3DObject,
+                 std_tws: Grid3DObject,
+                 reference_epoch: np.ndarray = None) -> None:
     """
     Write Terrestrial Water Storage (TWS) anomalies NetCDF file.
 
@@ -76,6 +80,8 @@ def write_tws_nc(logger: Logger, filename: str, tws: Grid3DObject, std_tws: Grid
         Grid3DObject containing terrestrial water storage anomalies.
     std_tws : Grid3DObject
         Grid3DObject containing standard deviations.
+    reference_epoch : np.ndarray
+        Optional: reference epoch to be written to metadata
 
     Raises
     ------
@@ -149,6 +155,13 @@ def write_tws_nc(logger: Logger, filename: str, tws: Grid3DObject, std_tws: Grid
             "GFZ Helmholtz Centre for Geosciences, Potsdam, Germany, "
             "Section 1.3: Earth System Modelling"
         )
+        if reference_epoch is not None:
+            if len(reference_epoch) == 1:
+                comment_text = f"time_mean: {reference_epoch[0].year}/{reference_epoch[0].month}"
+            else:
+                comment_text = (f"time_mean: {reference_epoch[0].year}/{reference_epoch[0].month} - "
+                                f"{reference_epoch[1].year}/{reference_epoch[1].month}")
+            setattr(nc, 'comment', comment_text)
 
 
 def write_obp_nc(
@@ -158,6 +171,7 @@ def write_obp_nc(
     std_barslv: Grid3DObject,
     resobp: Grid3DObject,
     std_resobp: Grid3DObject,
+    reference_epoch: np.ndarray = None
 ) -> None:
     """
     Write Ocean Bottom Pressure (OBP) anomalies NetCDF file.
@@ -176,6 +190,8 @@ def write_obp_nc(
         Residual ocean circulation bottom pressure.
     std_resobp : Grid3DObject
         Uncertainties of residual ocean circulation bottom pressure.
+    reference_epoch : np.ndarray
+        Optional: reference epoch to be written to metadata
 
     Raises
     ------
@@ -261,9 +277,19 @@ def write_obp_nc(
             "GFZ Helmholtz Centre for Geosciences, Potsdam, Germany, "
             "Section 1.3: Earth System Modelling"
         )
+        if reference_epoch is not None:
+            if len(reference_epoch) == 1:
+                comment_text = f"time_mean: {reference_epoch[0].year}/{reference_epoch[0].month}"
+            else:
+                comment_text = (f"time_mean: {reference_epoch[0].year}/{reference_epoch[0].month} - "
+                                f"{reference_epoch[1].year}/{reference_epoch[1].month}")
+            setattr(nc, 'comment', comment_text)
 
 
-def write_ice_nc(filename: str, dm: Grid3DIceObject, std_dm: Grid3DIceObject) -> None:
+def write_ice_nc(filename: str,
+                 dm: Grid3DIceObject,
+                 std_dm: Grid3DIceObject,
+                 reference_epoch: np.ndarray = None) -> None:
     """
     Write Gridded GIS Mass Changes (Ice) NetCDF file.
 
@@ -275,6 +301,8 @@ def write_ice_nc(filename: str, dm: Grid3DIceObject, std_dm: Grid3DIceObject) ->
         Grid3DIceObject containing change in ice mass, coordinates, and projection info.
     std_dm : Grid3DIceObject
         Grid3DIceObject containing std of change in ice mass, coordinates, and projection info.
+    reference_epoch : np.ndarray
+        Optional: reference epoch to be written to metadata
 
     """
     time_days = dates_to_days_since_ref(dm.dates)
@@ -355,6 +383,13 @@ def write_ice_nc(filename: str, dm: Grid3DIceObject, std_dm: Grid3DIceObject) ->
             "GFZ Helmholtz Centre for Geosciences, Potsdam, Germany, "
             "Section 1.3: Earth System Modelling"
         )
+        if reference_epoch is not None:
+            if len(reference_epoch) == 1:
+                comment_text = f"time_mean: {reference_epoch[0].year}/{reference_epoch[0].month}"
+            else:
+                comment_text = (f"time_mean: {reference_epoch[0].year}/{reference_epoch[0].month} - "
+                                f"{reference_epoch[1].year}/{reference_epoch[1].month}")
+            setattr(nc, 'comment', comment_text)
 
 
 def save_timeseries_to_csv(
@@ -385,7 +420,7 @@ def save_timeseries_to_csv(
     mean_regions = list(means_dict.keys())
     std_regions = list(stds_dict.keys())
 
-    header = ["date"]
+    header = ["date[YYYY-MM-DD]"]
     header += [f"{r}_mean" for r in mean_regions]
     header += [f"{r}_std" for r in std_regions]
 
@@ -395,7 +430,7 @@ def save_timeseries_to_csv(
 
         for idx, d in enumerate(dates):
             # Convert datetime/date to ISO string
-            date_str = d.isoformat() if isinstance(d, date) else str(d)
+            date_str = d.date().isoformat() if isinstance(d, datetime) else d.isoformat()
             row = [date_str]
             row += [means_dict[r][idx] for r in mean_regions]
             row += [stds_dict[r][idx] for r in std_regions]
@@ -429,16 +464,16 @@ def save_ice_timeseries_to_csv(
     mean_basins = sorted(mean_dict.keys())
     std_basins = sorted(std_dict.keys())
 
-    header = ["date"]
-    header += [f"basin_{b}_mean" for b in mean_basins]
-    header += [f"basin_{b}_std" for b in std_basins]
+    header = ["date[YYYY-MM-DD]"]
+    header += [f"basin_{b}_mean[kg/m^2]" for b in mean_basins]
+    header += [f"basin_{b}_std[kg/m^2]" for b in std_basins]
 
     with open(file_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
         writer.writerow(header)
 
         for i, d in enumerate(dates):
-            date_str = d.isoformat() if hasattr(d, "isoformat") else str(d)
+            date_str = d.date().isoformat() if isinstance(d, datetime) else d.isoformat()
             row = [date_str]
             row += [mean_dict[b][i] for b in mean_basins]
             row += [std_dict[b][i] for b in std_basins]

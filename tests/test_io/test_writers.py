@@ -9,7 +9,6 @@
 import datetime as dt
 import os
 from pathlib import Path
-from datetime import date
 import csv
 import pytest
 
@@ -259,7 +258,8 @@ class TestWriters:
     def test_save_timeseries_to_csv(self, tmp_path):
         means = {"r1": np.array([1.0, 2.0]), "r2": np.array([3.0, 4.0])}
         stds = {"r1": np.array([0.1, 0.2]), "r2": np.array([0.3, 0.4])}
-        dates = [date(2000, 1, 1), date(2000, 2, 1)]
+        dates = [dt.datetime(2000, 1, 1, 12, 0),
+                 dt.datetime(2000, 2, 1, 12, 0)]
 
         out_path = tmp_path / "timeseries.csv"
         save_timeseries_to_csv(means, stds, dates, out_path)
@@ -269,7 +269,7 @@ class TestWriters:
             rows = list(reader)
 
         # header check
-        expected_header = ["date", "r1_mean", "r2_mean", "r1_std", "r2_std"]
+        expected_header = ["date[YYYY-MM-DD]", "r1_mean", "r2_mean", "r1_std", "r2_std"]
         assert rows[0] == expected_header
         # first data line check
         assert rows[1][0] == "2000-01-01"
@@ -307,24 +307,30 @@ class TestWriters:
     def test_save_ice_timeseries_to_csv(self, tmp_path):
         """Test saving basin-specific ice time series to CSV."""
         from geogravl3.io.writers import save_ice_timeseries_to_csv
+        import datetime as dt
+        import csv
+        import numpy as np
 
-        # Basin IDs are integers (e.g., 1, 2)
-        means = {1: np.array([10.0, 11.0]), 2: np.array([20.0, 21.0])}
-        stds = {1: np.array([1.0, 1.1]), 2: np.array([2.0, 2.1])}
-        dates = [date(2002, 1, 1), date(2002, 2, 1)]
+        # Use data setup from 'main' (datetime objects and distinct values)
+        means = {1: np.array([1.1, 2.2]), 2: np.array([3.3, 4.4])}
+        stds = {1: np.array([0.1, 0.2]), 2: np.array([0.3, 0.4])}
+        dates = [dt.datetime(2000, 1, 1, 12, 0),
+                 dt.datetime(2000, 2, 1, 12, 0)]
 
         out_path = tmp_path / "ice_timeseries.csv"
+        # Ensure arguments match the function signature
         save_ice_timeseries_to_csv(means, stds, dates, str(out_path))
 
         with open(out_path, "r", encoding="utf-8") as f:
             reader = csv.reader(f)
             rows = list(reader)
 
-        # Check header format: "date", "basin_1_mean", "basin_2_mean", ...
-        expected_header = ["date", "basin_1_mean", "basin_2_mean", "basin_1_std", "basin_2_std"]
+        # Use 'main' expectations: Headers should now include units
+        expected_header = ["date[YYYY-MM-DD]", "basin_1_mean[kg/m^2]", "basin_2_mean[kg/m^2]",
+                           "basin_1_std[kg/m^2]", "basin_2_std[kg/m^2]"]
         assert rows[0] == expected_header
 
-        # Check first data row
-        assert rows[1][0] == "2002-01-01"
-        assert abs(float(rows[1][1]) - 10.0) < 1e-12  # basin 1 mean
-        assert abs(float(rows[1][3]) - 1.0) < 1e-12   # basin 1 std
+        # Check first data row matches the 'main' input data
+        assert rows[1][0] == "2000-01-01"
+        assert abs(float(rows[1][1]) - 1.1) < 1e-12  # basin 1 mean
+        assert abs(float(rows[1][3]) - 0.1) < 1e-12   # basin 1 std

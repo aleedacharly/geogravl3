@@ -9,6 +9,7 @@ from logging import Logger
 from typing import Any, Union
 
 import numpy as np
+import shapely
 from shapely.geometry import Point, shape
 
 from geogravl3.datamodels.grids import Grid2DObject, Grid3DObject, Grid3DIceObject
@@ -17,9 +18,11 @@ from geogravl3.processing.timeseries import (
     FitConfig,
     gaussian_filter_grid
 )
+from geogravl3.utils.grid_utils import standardize_lat_lon_grid
 
 
 def compute_regional_timeseries(
+    logger: Logger,
     grid: Grid3DObject,
     regions: list[dict[str, Any]],
     precomputed_masks: dict[str, np.ndarray] | None = None,
@@ -32,6 +35,8 @@ def compute_regional_timeseries(
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     grid : Grid3DObject
         3D grid object with attributes:
         - grid (np.ndarray): data array with shape (ntime × nlat × nlon)
@@ -55,7 +60,7 @@ def compute_regional_timeseries(
     if precomputed_masks is not None:
         region_masks = precomputed_masks
     else:
-        region_masks = precompute_region_masks(grid=grid, regions=regions)
+        region_masks = precompute_region_masks(logger=logger, grid=grid, regions=regions)
 
     results = {}
     for region in regions:
@@ -78,6 +83,7 @@ def compute_regional_timeseries(
 
 
 def compute_regional_timeseries_std(
+    logger: Logger,
     grid: Grid3DObject,
     regions: list[dict[str, Any]],
     precomputed_masks: dict[str, np.ndarray] | None = None,
@@ -90,6 +96,8 @@ def compute_regional_timeseries_std(
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     grid : Grid3DObject
         3D grid object with attributes:
         - grid (np.ndarray): data array with shape (ntime × nlat × nlon)
@@ -115,7 +123,7 @@ def compute_regional_timeseries_std(
     if precomputed_masks is not None:
         region_masks = precomputed_masks
     else:
-        region_masks = precompute_region_masks(grid=grid, regions=regions)
+        region_masks = precompute_region_masks(logger=logger, grid=grid, regions=regions)
 
     results = {}
 
@@ -245,6 +253,7 @@ def compute_regional_ice_timeseries_std(
 
 
 def precompute_region_masks(
+    logger: Logger,
     grid: Union[Grid2DObject, Grid3DObject],
     regions: list[dict[str, Any]]
 ) -> dict[str, np.ndarray]:
@@ -257,6 +266,8 @@ def precompute_region_masks(
 
     Parameters
     ----------
+    logger: Logger
+        Logger object to log the error messages
     grid : Union[Grid2DObject, Grid3DObject]
         Grid object providing `.lat` and `.lon` arrays.
         Can be a 2D or 3D grid; only spatial coordinates are used.
@@ -272,8 +283,31 @@ def precompute_region_masks(
         Mapping of region name → boolean mask (nlat×nlon).
     """
     nlat, nlon = len(grid.lat), len(grid.lon)
-    lon_grid, lat_grid = np.meshgrid(grid.lon, grid.lat)
     region_masks = {}
+
+    # Check if the format of the regions and the grid are the same and convert to same format
+    if np.nanmin(grid.lon) < 0:
+        grid_lon_format = '[-180, 180]'
+    else:
+        grid_lon_format = '[0, 360]'
+    if grid.lat[0] < grid.lat[-1]:
+        grid_lat_format = 'ascending'
+    else:
+        grid_lat_format = 'descending'
+
+    region_lon_format = '[0, 360]'
+    for region in regions:
+        if np.nanmin(shapely.get_coordinates(shape(region["geometry"]))[:, 0]) < 0:
+            region_lon_format = '[-180, 180]'
+            break
+    lon_grid_fixed, lat_grid_fixed = standardize_lat_lon_grid(logger=logger,
+                                                              longitudes=grid.lon,
+                                                              latitudes=grid.lat,
+                                                              grid=None,
+                                                              target_lon_format=region_lon_format,
+                                                              target_lat_order=grid_lat_format)
+
+    lon_grid, lat_grid = np.meshgrid(lon_grid_fixed, lat_grid_fixed)
 
     for region in regions:
         geom = shape(region["geometry"])
@@ -284,7 +318,15 @@ def precompute_region_masks(
             for j in range(nlon):
                 if geom.contains(Point(lon_grid[i, j], lat_grid[i, j])):
                     mask[i, j] = True
-
-        region_masks[name] = mask
+        mask_fixed = standardize_lat_lon_grid(logger=logger,
+                                              longitudes=lon_grid_fixed,
+                                              latitudes=lat_grid_fixed,
+                                              grid=Grid2DObject(logger=logger,
+                                                                grid=mask,
+                                                                lon=lon_grid_fixed,
+                                                                lat=lat_grid_fixed),
+                                              target_lon_format=grid_lon_format,
+                                              target_lat_order=grid_lat_format)
+        region_masks[name] = mask_fixed.grid
 
     return region_masks
