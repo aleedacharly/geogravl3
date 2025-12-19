@@ -18,13 +18,14 @@ from geogravl3.config.json_config import load_json_configuration
 from geogravl3.io.readers import read_mask
 from geogravl3.utils.utils import (get_constant,
                                    create_logger, ellipsoid_radius,
-                                   create_test_logger)
+                                   create_test_logger, periodic_lon_index, spherical_distance)
 from geogravl3.utils.date_utils import (datetime_to_date_float, date_float_to_datetime,
                                         datetime_from_nc_time, dates_to_days_since_ref,
                                         reference_period_2_datetime, )
 from geogravl3.utils.grid_utils import standardize_lat_lon_grid, land_ocean_mask_buffer, global_weighted_sum
 from geogravl3.datamodels.grids import Grid2DObject, Grid3DObject
 from .. import path_testdata, path_temp_results, path_resources
+from geogravl3.processing.global_constants import constants as C
 
 
 class TestUtils:
@@ -407,3 +408,44 @@ class TestUtils:
         ref_string = '2002-04'
         ref_period = reference_period_2_datetime(ref_string)
         assert ref_period is None
+
+    def test_periodic_wrap_behaviour_matches_global_flag(self):
+        """_periodic_lon_index wraps only when is_global=True; else returns in-range i or None."""
+        nlon = 8
+
+        # Regional (not global): return i if in [0, nlon-1], else None
+        assert periodic_lon_index(0, nlon, is_global=False) == 0
+        assert periodic_lon_index(nlon - 1, nlon, is_global=False) == nlon - 1
+        assert periodic_lon_index(-1, nlon, is_global=False) is None
+        assert periodic_lon_index(nlon, nlon, is_global=False) is None
+        assert periodic_lon_index(nlon + 1, nlon, is_global=False) is None
+        # Global: wrap modulo nlon
+        assert periodic_lon_index(0, nlon, is_global=True) == 0
+        assert periodic_lon_index(nlon, nlon, is_global=True) == 0
+        assert periodic_lon_index(nlon + 1, nlon, is_global=True) == 1
+        assert periodic_lon_index(-1, nlon, is_global=True) == nlon - 1
+
+    def test_spherical_distance_si_units_and_angles(self):
+        """
+        spherical_distance works in meters (SI):
+        - zero separation -> 0 m and cos(angle)=1
+        - 180° separation -> pi*R and cos(angle)=-1
+        - symmetric in (p1, p2)
+        """
+        Rm = C.earths_radius_iers  # meters
+        # Same point
+        d0, cos0 = spherical_distance(0.0, 0.0, 0.0, 0.0, Rm)
+        assert np.isclose(d0, 0.0, atol=1e-9)
+        assert np.isclose(cos0, 1.0, atol=1e-12)
+        # Antipodes on equator (0°,0°) to (0°,180°)
+        d180, cos180 = spherical_distance(0.0, 0.0, 0.0, 180.0, Rm)
+        assert np.isclose(d180, np.pi * Rm, rtol=1e-12, atol=0.0)
+        assert np.isclose(cos180, -1.0, atol=1e-12)
+        # Symmetry: swap endpoints
+        d_swap, cos_swap = spherical_distance(0.0, 180.0, 0.0, 0.0, Rm)
+        assert np.isclose(d_swap, d180, rtol=0.0, atol=1e-12)
+        assert np.isclose(cos_swap, cos180, atol=1e-12)
+        # Great-circle at 90° central angle: (0°,0°) to (90°,0°) => distance = (pi/2)*R
+        d90, cos90 = spherical_distance(0.0, 0.0, 90.0, 0.0, Rm)
+        assert np.isclose(d90, 0.5 * np.pi * Rm, rtol=1e-12, atol=0.0)
+        assert np.isclose(cos90, 0.0, atol=1e-12)
