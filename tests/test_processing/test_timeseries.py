@@ -4,7 +4,6 @@
 # SPDX-FileCopyrightText: 2025, "Eva Boergens" at GFZ Potsdam
 """Tests for `timeseries` module in `geogravL3` package."""
 
-from __future__ import annotations
 
 import math
 from dataclasses import dataclass
