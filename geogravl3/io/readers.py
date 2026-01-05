@@ -16,8 +16,9 @@ import json
 from pathlib import Path
 
 import numpy as np
-from netCDF4 import Dataset
 import pandas as pd
+from netCDF4 import Dataset
+from geogravl3.utils.date_utils import datetime_from_nc_time
 
 from ..datamodels.grids import Grid2DObject
 from ..datamodels.shc import SHObject
@@ -417,7 +418,6 @@ def read_shnc_coeff_2_SHObject(logger: Logger, filename: str, variable_name: str
     -------
     list_SHObjects (list[SHObjects]): List of the SHObjects read from file. One object per time slice
     """
-    from ..utils.date_utils import datetime_from_nc_time
     data_nc = read_nc(filename)
     coefficients_shnc = data_nc[variable_name]['value']
     degrees = data_nc['Degree']['value']
@@ -842,3 +842,71 @@ def parse_sinex_header_section(name, lines):
         section_data['raw'] = lines
 
     return section_data
+
+
+def read_l2b_spherical_harmonic_coefficients(logger, filename: str):
+    """
+    Read compact L2B spherical harmonic coefficients from NetCDF and reconstruct cnm/snm.
+
+    This format differs from the SHNC format by storing coefficients in a flattened
+    1D array (degree, order, type, coefficient) rather than dense 3D matrices.
+
+    Parameters
+    ----------
+    logger : Logger
+        Logger object to log status and error messages.
+    filename : str
+        Path to the NetCDF file containing the L2B coefficients.
+
+    Returns
+    -------
+    list[SHObject]
+        A list of SHObject instances, one for each time step found in the file.
+    """
+    with Dataset(filename, "r") as nc:
+        degree = nc["degree"][:]
+        order = nc["order"][:]
+        type_arr = nc["type"][:]
+        coeff = nc["coefficient"][:]
+        times = nc["time"][:]
+        time_attrs = nc["time"].__dict__
+
+    dates = datetime_from_nc_time(logger=logger,
+                                  time_values=times,
+                                  time_attributes=time_attrs)
+
+    maxdeg = int(np.max(degree))
+    ncoeff = len(degree)
+    ntimes = coeff.shape[0]
+
+    sh_list = []
+    for t in range(ntimes):
+        cnm = np.zeros((maxdeg + 1, maxdeg + 1))
+        snm = np.zeros((maxdeg + 1, maxdeg + 1))
+
+        for k in range(ncoeff):
+            n = degree[k]
+            m = order[k]
+            val = coeff[t, k]
+
+            tt = type_arr[k]
+            # Fix NetCDF S1 encoding: convert to string
+            if isinstance(tt, np.ndarray):
+                tt = tt.tobytes().decode()
+            elif isinstance(tt, bytes):
+                tt = tt.decode()
+
+            tt = tt.strip()  # THIS is the key line
+            if tt == "C":
+                cnm[n, m] = val
+            elif tt == "S":
+                snm[n, m] = val
+            else:
+                raise ValueError(f"Unknown coefficient type {tt}")
+
+        sh_list.append(
+            SHObject(logger=logger, date=dates[t], cnm=cnm, snm=snm)
+        )
+
+    logger.info(f"Read compact L2B spherical harmonic coefficients from {filename}")
+    return sh_list

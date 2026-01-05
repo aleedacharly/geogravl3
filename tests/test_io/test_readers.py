@@ -18,6 +18,8 @@ import geogravl3.io.readers as rd
 from geogravl3.utils.utils import create_test_logger
 from .. import path_testdata, path_resources
 from geogravl3.io.readers import read_ice_basins_from_kernel
+from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
+from geogravl3.io.readers import read_l2b_spherical_harmonic_coefficients
 
 
 class TestReaders:
@@ -393,3 +395,58 @@ class TestReaders:
         assert result[1]["mask"].shape == (2, 3)
         assert np.all(result[1]["mask"][0, :2])
         assert np.all(result[2]["mask"][1, :2])
+
+    def test_read_l2b_compact_shc(self, tmp_path):
+        """Test reading compact L2B spherical harmonic coefficients."""
+
+        # Create dummy SHObject
+        cnm = np.array([[1.0, 0.0], [2.0, 3.0]])
+        snm = np.array([[0.0, 0.0], [4.0, 5.0]])
+        sh_list = [
+            SHObject(logger=self.logger, date=dt.date(2020, 1, 1), cnm=cnm, snm=snm)
+        ]
+
+        outfile = tmp_path / "compact.nc"
+        write_spherical_harmonic_coefficients_to_netcdf(
+            logger=self.logger,
+            filename=str(outfile),
+            spherical_harmonic_objects=sh_list
+        )
+
+        # Now read it back
+        read_back = read_l2b_spherical_harmonic_coefficients(
+            logger=self.logger,
+            filename=str(outfile)
+        )
+
+        assert len(read_back) == 1
+        recovered = read_back[0]
+        np.testing.assert_array_equal(recovered.cnm, cnm)
+        np.testing.assert_array_equal(recovered.snm, snm)
+        assert recovered.date == dt.date(2020, 1, 1)
+
+    def test_l2b_reader_type_decoding(self, tmp_path):
+        """Ensure type decoding in reader works correctly for C and S values."""
+        from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
+        from geogravl3.io.readers import read_l2b_spherical_harmonic_coefficients
+        from geogravl3.datamodels.shc import SHObject
+
+        cnm = np.array([[1, 0], [2, 3]])
+        snm = np.array([[0, 0], [4, 5]])
+
+        sh = SHObject(logger=self.logger, date=dt.date(2020, 2, 1), cnm=cnm, snm=snm)
+        outfile = tmp_path / "decode.nc"
+
+        write_spherical_harmonic_coefficients_to_netcdf(
+            logger=self.logger,
+            filename=str(outfile),
+            spherical_harmonic_objects=[sh],
+        )
+
+        read_obj = read_l2b_spherical_harmonic_coefficients(
+            logger=self.logger,
+            filename=str(outfile),
+        )[0]
+
+        np.testing.assert_array_equal(read_obj.cnm, cnm)
+        np.testing.assert_array_equal(read_obj.snm, snm)

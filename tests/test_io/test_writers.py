@@ -17,8 +17,10 @@ from netCDF4 import Dataset
 
 from geogravl3.io.writers import write_nc, write_tws_nc, write_obp_nc, write_ice_nc
 from geogravl3.datamodels.grids import Grid3DObject, Grid3DIceObject
-from geogravl3.io.writers import save_timeseries_to_csv, save_ice_timeseries_to_csv
+from geogravl3.io.writers import save_timeseries_to_csv
 from geogravl3.utils.utils import create_test_logger
+from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
+from geogravl3.datamodels.shc import SHObject
 
 
 class TestWriters:
@@ -274,24 +276,61 @@ class TestWriters:
         assert abs(float(rows[1][1]) - 1.0) < 1e-12
         assert abs(float(rows[1][4]) - 0.3) < 1e-12
 
+    def test_write_l2b_compact_nc(self, tmp_path):
+        """Test writing compact L2B SH coefficients to NetCDF."""
+
+        # Dummy SHObject
+        cnm = np.array([[1.0, 0.0], [2.0, 3.0]])
+        snm = np.array([[0.0, 0.0], [4.0, 5.0]])
+        sh_list = [
+            SHObject(logger=self.logger, date=dt.date(2020, 1, 1), cnm=cnm, snm=snm)
+        ]
+
+        outfile = tmp_path / "l2b.nc"
+        write_spherical_harmonic_coefficients_to_netcdf(
+            logger=self.logger,
+            filename=str(outfile),
+            spherical_harmonic_objects=sh_list
+        )
+
+        # Validate file
+        with Dataset(outfile, "r") as nc:
+            assert "degree" in nc.variables
+            assert "order" in nc.variables
+            assert "type" in nc.variables
+            assert "coefficient" in nc.variables     # FIXED indentation
+
+            typ = nc["type"][:]
+            assert b"C" in typ
+            assert b"S" in typ
+
     def test_save_ice_timeseries_to_csv(self, tmp_path):
-        """Test that ice timeseries CSV is correctly formatted."""
-        mean_dict = {1: np.array([1.1, 2.2]), 2: np.array([3.3, 4.4])}
-        std_dict = {1: np.array([0.1, 0.2]), 2: np.array([0.3, 0.4])}
+        """Test saving basin-specific ice time series to CSV."""
+        from geogravl3.io.writers import save_ice_timeseries_to_csv
+        import datetime as dt
+        import csv
+        import numpy as np
+
+        # Use data setup from 'main' (datetime objects and distinct values)
+        means = {1: np.array([1.1, 2.2]), 2: np.array([3.3, 4.4])}
+        stds = {1: np.array([0.1, 0.2]), 2: np.array([0.3, 0.4])}
         dates = [dt.datetime(2000, 1, 1, 12, 0),
                  dt.datetime(2000, 2, 1, 12, 0)]
 
         out_path = tmp_path / "ice_timeseries.csv"
-        save_ice_timeseries_to_csv(mean_dict, std_dict, dates, out_path)
+        # Ensure arguments match the function signature
+        save_ice_timeseries_to_csv(means, stds, dates, str(out_path))
 
         with open(out_path, "r", encoding="utf-8") as f:
-            rows = [line.strip().split(",") for line in f.readlines()]
+            reader = csv.reader(f)
+            rows = list(reader)
 
-        # Header check
-        assert rows[0] == ["date[YYYY-MM-DD]", "basin_1_mean[kg/m^2]", "basin_2_mean[kg/m^2]",
+        # Use 'main' expectations: Headers should now include units
+        expected_header = ["date[YYYY-MM-DD]", "basin_1_mean[kg/m^2]", "basin_2_mean[kg/m^2]",
                            "basin_1_std[kg/m^2]", "basin_2_std[kg/m^2]"]
+        assert rows[0] == expected_header
 
-        # Data check
+        # Check first data row matches the 'main' input data
         assert rows[1][0] == "2000-01-01"
-        assert abs(float(rows[1][1]) - 1.1) < 1e-8
-        assert abs(float(rows[1][4]) - 0.3) < 1e-8
+        assert abs(float(rows[1][1]) - 1.1) < 1e-12  # basin 1 mean
+        assert abs(float(rows[1][3]) - 0.1) < 1e-12   # basin 1 std

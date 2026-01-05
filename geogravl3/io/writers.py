@@ -9,10 +9,8 @@ import csv
 from datetime import datetime
 from typing import Any, Sequence
 from logging import Logger
-
 import numpy as np
 from netCDF4 import Dataset
-
 from ..datamodels.grids import Grid3DObject, Grid3DIceObject
 from ..utils.date_utils import dates_to_days_since_ref
 
@@ -480,3 +478,101 @@ def save_ice_timeseries_to_csv(
             row += [mean_dict[b][i] for b in mean_basins]
             row += [std_dict[b][i] for b in std_basins]
             writer.writerow(row)
+
+
+def write_spherical_harmonic_coefficients_to_netcdf(
+    logger,
+    filename: str,
+    spherical_harmonic_objects: list,
+):
+    """
+    Write only the valid spherical harmonic coefficients (no zero padding) to NetCDF.
+
+    Stored format:
+        degree[k]
+        order[k]
+        type[k] = "C" or "S"
+        coefficients[time, k]
+
+    This avoids storing large (lmax+1)x(lmax+1) zero-padded matrices.
+
+    Parameters
+    ----------
+    logger : Logger
+        Logger for status reporting.
+    filename : str
+        Output NetCDF file.
+    spherical_harmonic_objects : list[SHObject]
+        One SHObject per time step.
+    """
+    number_of_time_steps = len(spherical_harmonic_objects)
+    maximum_degree = spherical_harmonic_objects[0].get_max_degree()
+
+    # -------------------------------------------------------
+    # Build compact coefficient list (degree, order, type)
+    # -------------------------------------------------------
+    degree_list = []
+    order_list = []
+    type_list = []  # "C" or "S"
+
+    for n in range(maximum_degree + 1):
+        for m in range(n + 1):  # only valid coeffs
+            degree_list.append(n)
+            order_list.append(m)
+            type_list.append("C")
+
+            degree_list.append(n)
+            order_list.append(m)
+            type_list.append("S")
+
+    degree_array = np.array(degree_list, dtype=np.int32)
+    order_array = np.array(order_list, dtype=np.int32)
+    type_array = np.array(type_list, dtype="U1")  # single-character strings
+
+    number_of_coeffs = len(degree_array)
+
+    # -------------------------------------------------------
+    # Fill coefficient matrix: shape (time, K)
+    # -------------------------------------------------------
+    coeff_matrix = np.zeros((number_of_time_steps, number_of_coeffs), dtype=np.float64)
+    time_values = []
+
+    for t, obj in enumerate(spherical_harmonic_objects):
+        time_values.append(obj.date)
+        k = 0
+        for n in range(maximum_degree + 1):
+            for m in range(n + 1):
+                # C coefficient first
+                coeff_matrix[t, k] = obj.cnm[n, m]
+                k += 1
+                # S coefficient second
+                coeff_matrix[t, k] = obj.snm[n, m]
+                k += 1
+
+    time_days = dates_to_days_since_ref(np.array(time_values))
+
+    # -------------------------------------------------------
+    # Write to NetCDF
+    # -------------------------------------------------------
+    with Dataset(filename, "w", format="NETCDF4") as nc:
+        nc.createDimension("time", number_of_time_steps)
+        nc.createDimension("coeff_index", number_of_coeffs)
+
+        time_var = nc.createVariable("time", "f8", ("time",))
+        time_var[:] = time_days
+        time_var.units = "days since 2002-04-18"
+        time_var.standard_name = "time"
+
+        deg_var = nc.createVariable("degree", "i4", ("coeff_index",))
+        deg_var[:] = degree_array
+
+        ord_var = nc.createVariable("order", "i4", ("coeff_index",))
+        ord_var[:] = order_array
+
+        typ_var = nc.createVariable("type", "S1", ("coeff_index",))
+        typ_var[:] = type_array
+
+        coef_var = nc.createVariable("coefficient", "f8", ("time", "coeff_index"))
+        coef_var[:] = coeff_matrix
+
+    logger.info(f"Compact SH coefficients written to {filename}")
