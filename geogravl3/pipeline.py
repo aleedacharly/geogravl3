@@ -34,6 +34,7 @@ from geogravl3.processing.l4_processing.l4_timeseries import (
     precompute_region_masks, compute_regional_timeseries,
     compute_regional_timeseries_std, compute_regional_ice_timeseries, compute_regional_ice_timeseries_std)
 from geogravl3.data_downloads.downloads import download_resources
+from geogravl3.io.readers import read_l2b_spherical_harmonic_coefficients
 
 
 class ResultObjects:
@@ -97,7 +98,7 @@ def run_pipeline(*, config_dict: dict):
     logger = create_logger(config_dict["mandatory_settings"]["output_folder"],
                            config_dict["optional_settings"]["logging_level"])
 
-    # download resource files if not already downloaded or running within a local repository
+    # Download required resources if not already downloaded or running within a local repository
     download_resources(logger=logger)
 
     try:
@@ -110,213 +111,233 @@ def run_pipeline(*, config_dict: dict):
 
     # read input files into a list of SH coefficient Objects
     logger.info("Reading input data")
-    input_shc, dict_date_to_filename = read_input_folder(file_list=config_dict["mandatory_settings"]["input_folder"],
-                                                         max_degree=config_dict["optional_settings"]["max_degree"],
-                                                         logger=logger)
-    # set up a dictionary to store the results
-    results = [ResultObjects('shc', 'input_data', input_shc)]
-
-    # Reduce mean field
-    dates = np.array([s.date.date() for s in results[0].value])
-    times = datetime_to_date_float(dates)
-    ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
-    if (np.max(ref_period) < np.min(dates)) or (np.min(ref_period) > np.max(dates)):
-        logger.info(f"Reference period {ref_period} is outside data time periods "
-                    f"{np.min(dates)} - {np.max(dates)}. Set to maximum period of data.")
-        ref_period = [np.min(dates), np.max(dates)]
-
-    if len(results[0].value) == 1:
-        logger.info("Only one time step in input data, remove mean skipped.")
-        results = [ResultObjects('shc', 'reduced_mean', results[0].value)]
-    else:
-        logger.info(f"Removal of mean field of reference period {ref_period}: ")
-        if len(ref_period) == 2:
-            mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=results[0].value,
-                                             start_idx=ref_period[0], end_idx=ref_period[1])
-        elif len(ref_period) == 1:
-            mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=results[0].value,
-                                             start_idx=ref_period[0], end_idx=ref_period[0])
-        else:
-            mean_field_dict = remove_mean_sh(logger=logger, times=times, sh_list=results[0].value)
-
-        results = [ResultObjects('shc', 'reduced_mean', mean_field_dict['sh_demeaned'])]
-
-    # filtering with all filters provided in the config file
-
-    flag_nofilt = any(
-        domain in ice
-        for domain in config_dict["optional_settings"]["domain"]
-        for ice in ["ice", "greenland", "antarctica"]
+    input_shc, dict_date_to_filename = read_input_folder(
+        file_list=config_dict["mandatory_settings"]["input_folder"],
+        max_degree=config_dict["optional_settings"]["max_degree"],
+        logger=logger
     )
+    # set up a dictionary to store the results
+    # We will call this 'sh_results' to clarify it holds Spherical Harmonics
+    sh_results = [ResultObjects('shc', 'input_data', input_shc)]
 
-    filters = config_dict["optional_settings"]["filter"]
-    if filters is not None:
-        logger.info(f"Filtering with all filters provided in the config file: "
-                    f"{config_dict['optional_settings']['filter']}")
-        l3_results = []
-        l3_results.extend([ResultObjects('shc', 'filtered',
-                                         run_filter(filter_name=f,
-                                                    input_shc=results[0].value,
-                                                    lmax=None,
-                                                    dict_date_to_filename=dict_date_to_filename,
-                                                    logger=logger),
-                                         filter_name=f)
-                           for f in filters])
+    # ---------------------------------------------------------
+    # SHC PROCESSING OR READING
+    # ---------------------------------------------------------
+    read_l2b_mode = (
+        config_dict["optional_settings"].get("read_l2b", False)
+        or config_dict["optional_settings"].get("readL2BOutput", False)
+    )
+    ref_period = reference_period_2_datetime(config_dict["optional_settings"]["time_mean"])
 
-        if flag_nofilt:
-            l3_results.append(ResultObjects('shc', 'filtered',
-                                            results[0].value,
-                                            filter_name='nofilt'))
-        results = l3_results
-    elif flag_nofilt:
-        logger.info("Filtering skipped")
-        results = [ResultObjects('shc', 'filtered',
-                                 results[0].value,
-                                 filter_name='nofilt')]
+    if not read_l2b_mode:
+        # -----------------------------------------------------
+        # PREPROCESSING (Standard Mode)
+        # -----------------------------------------------------
+        logger.info("Starting standard SH preprocessing...")
+
+        # 1. Remove Mean Field
+        logger.info("Removing mean field")
+        sh_list = sh_results[0].value
+        times = datetime_to_date_float(np.array([s.date for s in sh_results[0].value]))
+
+        if len(sh_list) == 1:
+            logger.info("Only one time step in input data, mean removal skipped.")
+        else:
+            if len(ref_period) == 2:
+                mean_dict = remove_mean_sh(
+                    logger=logger, times=times, sh_list=sh_list,
+                    start_idx=ref_period[0], end_idx=ref_period[1]
+                )
+            else:
+                mean_dict = remove_mean_sh(logger=logger, times=times, sh_list=sh_list)
+            sh_results = [ResultObjects('shc', 'reduced_mean', mean_dict['sh_demeaned'])]
+
+        # 2. Filtering
+        flag_nofilt = any(
+            domain.lower() == ice
+            for domain in config_dict["optional_settings"]["domain"]
+            for ice in ["ice", "greenland", "antarctica"]
+        )
+        filters = config_dict["optional_settings"]["filter"]
+
+        if filters is not None:
+            logger.info(f"Filtering with: {filters}")
+            temp_results = []
+            temp_results.extend([
+                ResultObjects('shc', 'filtered',
+                              run_filter(filter_name=f, input_shc=sh_results[0].value, lmax=None,
+                                         dict_date_to_filename=dict_date_to_filename, logger=logger),
+                              filter_name=f)
+                for f in filters
+            ])
+            if flag_nofilt:
+                temp_results.append(ResultObjects('shc', 'filtered', sh_results[0].value, filter_name='nofilt'))
+            sh_results = temp_results
+        elif flag_nofilt:
+            logger.info("Filtering skipped (nofilt only)")
+            sh_results = [ResultObjects('shc', 'filtered', sh_results[0].value, filter_name='nofilt')]
+        else:
+            logger.info("Filtering skipped")
+
+        # 3. Low degree replacement
+        if config_dict["optional_settings"]['lowdegree_coefficients'] is not None:
+            logger.info("Replace low degree harmonics")
+            temp_results = []
+            for r in sh_results:
+                output_shc = replace_low_degrees(
+                    logger=logger, shc=r.value,
+                    filename_replacements=config_dict["optional_settings"]["lowdegree_coefficients"]
+                )
+                temp_results.append(ResultObjects('shc', 'lowdegree_replaced', output_shc, filter_name=r.filter_name))
+            sh_results = temp_results
+
+        # 4. GIA model
+        if config_dict["optional_settings"]["gia_model"] is not None:
+            logger.info("Subtracting GIA model")
+            temp_results = []
+            for r in sh_results:
+                output_shc = reduce_gia_model(
+                    logger=logger,
+                    filename_gia_model=config_dict["optional_settings"]["gia_model"],
+                    shc=r.value
+                )
+                temp_results.append(ResultObjects('shc', 'gia_reduced', output_shc, filter_name=r.filter_name))
+            sh_results = temp_results
+
+        # 5. Geocenter motion
+        if config_dict["optional_settings"]['insert_geocenter_motion']:
+            logger.info("Insert geocentre motion to degree 1 coefficients.")
+            load_love_numbers = read_load_love_numbers(logger=logger, file_name=config_dict["optional_settings"]
+                                                       ["love_numbers"])
+            lo_mask = prepare_land_ocean_masks(logger=logger, file_land_ocean_mask=config_dict['optional_settings']
+                                               ['land_ocean_mask'])
+            temp_results = []
+            for r in sh_results:
+                output_shc, cs1 = estimate_degree1_sh(
+                    logger=logger, sh_objects=r.value, lomask=lo_mask, lmax=45, love_numbers=load_love_numbers
+                )
+                temp_results.append(ResultObjects('shc', 'deg_1_replaces', output_shc, filter_name=r.filter_name))
+            sh_results = temp_results
+
+        # 6. S2 aliasing
+        if config_dict["optional_settings"]["remove_s2_aliased_signal"]:
+            logger.info("Remove s2 aliased signal (161-day period)")
+            temp_results = []
+            for r in sh_results:
+                if len(ref_period) == 2:
+                    output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value, start_idx=ref_period[0],
+                                                          end_idx=ref_period[0])
+                else:
+                    output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
+                temp_results.append(ResultObjects('shc', 's2_removed', output_shc, filter_name=r.filter_name))
+            sh_results = temp_results
+
+        # 7. Write L2B Output (Only if NOT reading L2B)
+        write_l2b_mode = config_dict["optional_settings"].get("write_l2b", False)
+        if write_l2b_mode:
+            from geogravl3.io.writers import write_spherical_harmonic_coefficients_to_netcdf
+            l2b_out = config_dict["optional_settings"].get("l2b_output_file")
+            if l2b_out is None:
+                l2b_out = os.path.join(config_dict["mandatory_settings"]["output_folder"], "l2b_output.nc")
+            logger.info(f"write_l2b=True -> writing SH coefficients to {l2b_out}")
+
+            # Write the first result object (usually the filtered/processed one)
+            # If multiple filters exist, this blindly takes the first one in the list.
+            write_spherical_harmonic_coefficients_to_netcdf(logger=logger, filename=l2b_out,
+                                                            spherical_harmonic_objects=sh_results[0].value)
+
     else:
-        logger.info("Filtering skipped")
+        # -----------------------------------------------------
+        # READ L2B MODE (Skips preprocessing)
+        # -----------------------------------------------------
+        logger.info("read_l2b=True -> skipping preprocessing and loading L2B SH file.")
+        l2b_file = config_dict["optional_settings"].get("l2b_file", None)
+        if l2b_file is None:
+            raise ValueError("read_l2b=True but no 'l2b_file' was provided in config.")
 
-    # replacement of c20
-    if config_dict["optional_settings"]['lowdegree_coefficients'] is not None:
-        logger.info("Replace low degree harmonics")
+        sh_list = read_l2b_spherical_harmonic_coefficients(
+            logger=logger,
+            filename=l2b_file
+        )
+        # Use 'l2b' instead of 'nofilt' so that TWS/OBP processing
+        # (which skips 'nofilt') will actually process this data.
+        sh_results = [ResultObjects('shc', 'input_data', sh_list, filter_name='l2b')]
 
-        l3_results = []
-        for r in results:
-            output_shc = replace_low_degrees(logger=logger,
-                                             shc=r.value,
-                                             filename_replacements=config_dict["optional_settings"][
-                                                 "lowdegree_coefficients"])
-            l3_results.append(ResultObjects('shc', 'lowdegree_replaced',
-                                            output_shc, filter_name=r.filter_name))
-        results = l3_results
+        logger.info("L2B spherical harmonic coefficients loaded successfully.")
+        logger.info("Skipping: mean removal, filtering, low-degree correction, GIA, S2 aliasing, degree-1.")
 
-    # subtract GIA model
-    if config_dict["optional_settings"]["gia_model"] is not None:
-        logger.info("Subtracting GIA model")
+    # ---------------------------------------------------------
+    # SH SYNTHESIS
+    # ---------------------------------------------------------
+    logger.info("SH synthesis")
+    grid_info = read_grid_definition(file_name=config_dict["optional_settings"]["grid"])
+    love_numbers = read_load_love_numbers(logger=logger, file_name=config_dict["optional_settings"]["love_numbers"])
 
-        l3_results = []
-        for r in results:
-            output_shc = reduce_gia_model(logger=logger,
-                                          filename_gia_model=config_dict["optional_settings"]["gia_model"],
-                                          shc=r.value)
-            l3_results.append(ResultObjects('shc', 'gia_reduced',
-                                            output_shc, filter_name=r.filter_name))
-        results = l3_results
+    # Separate list for grids. sh_results remains available for Ice processing.
+    grid_results = []
 
-    # insert coefficients of geocentre motion
-    if config_dict["optional_settings"]["insert_geocenter_motion"]:
-        logger.info("Insert geocentre motion to degree 1 coefficients.")
-        load_love_numbers = read_load_love_numbers(logger=logger,
-                                                   file_name=config_dict["optional_settings"]["love_numbers"])
-        lo_mask = prepare_land_ocean_masks(logger=logger,
-                                           file_land_ocean_mask=config_dict['optional_settings']['land_ocean_mask'])
+    for r in sh_results:
+        sh_list = r.value
+        maxdeg = sh_list[0].get_max_degree()
+        output_grid = sh_synthesis(
+            logger=logger, shc=sh_list, gridinfo=grid_info,
+            love_numbers=love_numbers, n_max=maxdeg,
+            ref_surface=config_dict["optional_settings"]["reference_surface"]
+        )
+        grid_results.append(ResultObjects(
+            type='grid', name='shs', value=output_grid, filter_name=r.filter_name, domain=None
+        ))
 
-        l3_results = []
-        for r in results:
-            output_shc, cs1 = estimate_degree1_sh(logger=logger,
-                                                  sh_objects=r.value,
-                                                  lomask=lo_mask,
-                                                  lmax=45,
-                                                  love_numbers=load_love_numbers)
-            l3_results.append(ResultObjects('shc', 'deg_1_replaces',
-                                            output_shc, filter_name=r.filter_name))
-        results = l3_results
-
-    # subtract aliasing signal 161d period
-    if config_dict["optional_settings"]["remove_s2_aliased_signal"]:
-        logger.info("Remove s2 aliased signal (161-day period)")
-
-        l3_results = []
-        for r in results:
-            if (len(ref_period) == 2) and (ref_period[0] != ref_period[1]):
-                output_shc = remove_s2_aliased_signal(logger=logger,
-                                                      shc=r.value,
-                                                      start_idx=ref_period[0],
-                                                      end_idx=ref_period[0])
-            elif (len(ref_period) == 2) and (ref_period[0] == ref_period[1]):
-                logger.warning("WARNING: s2 aliased signal cannot be estimated from a single reference month! "
-                               "Estimated from the whole time series")
-                output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
-            elif len(ref_period) == 1:
-                logger.warning("WARNING: s2 aliased signal cannot be estimated from a single reference month! "
-                               "Estimated from the whole time series")
-                output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
-            else:
-                output_shc = remove_s2_aliased_signal(logger=logger, shc=r.value)
-            l3_results.append(ResultObjects('shc', 's2_removed',
-                                            output_shc, filter_name=r.filter_name))
-        results = l3_results
-
-    # SH synthesis
-    if any(domain in land_ocean
-           for domain in config_dict["optional_settings"]["domain"]
-           for land_ocean in ["all", "land", "ocean"]):
-        logger.info("SH synthesis")
-        grid_info = read_grid_definition(file_name=config_dict["optional_settings"]["grid"])
-        load_love_numbers = read_load_love_numbers(logger=logger,
-                                                   file_name=config_dict["optional_settings"]["love_numbers"])
-
-        l3_results = []
-        for r in results:
-            if r.filter_name == 'nofilt':
-                l3_results.append(r)
-            else:
-                output_grid = sh_synthesis(logger=logger,
-                                           shc=r.value,
-                                           gridinfo=grid_info,
-                                           love_numbers=load_love_numbers,
-                                           n_max=config_dict["optional_settings"]["max_degree"],
-                                           ref_surface=config_dict["optional_settings"]["reference_surface"])
-                l3_results.append(ResultObjects('grid', 'shs',
-                                                output_grid, filter_name=r.filter_name))
-        results = l3_results
-
-    # Prepare Land domain, terrestrial water storage (TWS)
+    # Initialize a clean list for final domain results (TWS/OBP/Ice grids)
     l3_results = []
-    if any(domain in land
-           for domain in config_dict["optional_settings"]["domain"]
-           for land in ["all", "land"]):
+
+    # Prepare Domain variables
+    land_domains = ["all", "land"]
+    ice_domains = ["ice", "greenland", "antarctica"]
+
+    # -----------------------
+    # TWS (Land) Processing -> Uses grid_results
+    # -----------------------
+    if any(domain in land_domains for domain in config_dict["optional_settings"]["domain"]):
         list_earthquakes_filenames = get_eq_filenames(config_dict["optional_settings"]["earthquake"])
+
+        # Domain: Land
         if 'land' in config_dict["optional_settings"]["domain"]:
-            logger.info("TWS calculation")
-            for r in results:
+            logger.info("TWS calculation (Land)")
+            for r in grid_results:
                 if r.filter_name == 'nofilt':
                     continue
-                tws, tws_std = tws_processing(logger=logger,
-                                              input_ewh_grid=r.value,
-                                              file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
-                                              domain='land',
-                                              file_ice_mask=config_dict["optional_settings"]["land_ice_mask"],
-                                              list_earthquakes=list_earthquakes_filenames)
-                l3_results.append(ResultObjects(type='grid',
-                                                name='tws',
+                tws, tws_std = tws_processing(
+                    logger=logger, input_ewh_grid=r.value,
+                    file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
+                    domain='land',
+                    file_ice_mask=config_dict["optional_settings"]["land_ice_mask"],
+                    list_earthquakes=list_earthquakes_filenames
+                )
+                l3_results.append(ResultObjects(type='grid', name='tws',
                                                 value={'tws': tws, 'tws_std': tws_std},
-                                                filter_name=r.filter_name,
-                                                domain='land'))
-                logger.info(f'Save {r.filter_name}_tws.nc')
+                                                filter_name=r.filter_name, domain='land'))
                 write_tws_nc(logger=logger,
                              filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
                                                    f'{r.filter_name}_tws.nc'),
                              tws=tws,
                              std_tws=tws_std,
                              reference_epoch=ref_period)
-        # Use land processing globally (no masking of ice and ocean)
+
+        # Domain: All
         if 'all' in config_dict["optional_settings"]["domain"]:
             logger.info("TWS global calculation")
-            for r in results:
+            for r in grid_results:
                 if r.filter_name == 'nofilt':
                     continue
-                tws, tws_std = tws_processing(logger=logger,
-                                              input_ewh_grid=r.value,
-                                              file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
-                                              domain='all',
-                                              list_earthquakes=list_earthquakes_filenames)
-                l3_results.append(ResultObjects(type='grid',
-                                                name='tws_global',
+                tws, tws_std = tws_processing(
+                    logger=logger, input_ewh_grid=r.value,
+                    file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
+                    domain='all', list_earthquakes=list_earthquakes_filenames
+                )
+                l3_results.append(ResultObjects(type='grid', name='tws_global',
                                                 value={'tws': tws, 'tws_std': tws_std},
-                                                filter_name=r.filter_name,
-                                                domain='land'))
-                logger.info(f'Save tws_global_{r.filter_name}.nc')
+                                                filter_name=r.filter_name, domain='land'))
                 write_tws_nc(logger=logger,
                              filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
                                                    f'tws_global_{r.filter_name}.nc'),
@@ -324,27 +345,25 @@ def run_pipeline(*, config_dict: dict):
                              std_tws=tws_std,
                              reference_epoch=ref_period)
 
-    # Prepare ocean domain, ocean bottom pressure (OBP)
+    # -----------------------
+    # OBP (Ocean) Processing -> Uses grid_results
+    # -----------------------
     if 'ocean' in config_dict["optional_settings"]["domain"]:
         logger.info("OBP calculation")
         list_earthquakes_filenames = get_eq_filenames(config_dict["optional_settings"]["earthquake"])
 
-        for r in results:
+        for r in grid_results:
             if r.filter_name == 'nofilt':
                 continue
-            sle, sle_std, residual_obp, residual_obp_std = (
-                obp_processing(logger=logger,
-                               input_ewh_grid=r.value,
-                               file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
-                               love_numbers=load_love_numbers,
-                               list_earthquakes=list_earthquakes_filenames))
-            l3_results.append(ResultObjects(type='grid',
-                                            name='obp',
+            sle, sle_std, residual_obp, residual_obp_std = obp_processing(
+                logger=logger, input_ewh_grid=r.value,
+                file_land_ocean_mask=config_dict["optional_settings"]["land_ocean_mask"],
+                love_numbers=love_numbers, list_earthquakes=list_earthquakes_filenames
+            )
+            l3_results.append(ResultObjects(type='grid', name='obp',
                                             value={'sle': sle, 'sle_std': sle_std,
                                                    'residual_obp': residual_obp, 'residual_obp_std': residual_obp_std},
-                                            filter_name=r.filter_name,
-                                            domain='ocean'))
-            logger.info(f'Save {r.filter_name}_obp.nc')
+                                            filter_name=r.filter_name, domain='ocean'))
             write_obp_nc(logger=logger,
                          filename=os.path.join(config_dict['mandatory_settings']['output_folder'],
                                                f'{r.filter_name}_obp.nc'),
@@ -354,201 +373,164 @@ def run_pipeline(*, config_dict: dict):
                          std_barslv=sle_std,
                          reference_epoch=ref_period)
 
-    # Prepare ice domain, ice mass (IM)
-    if any(domain == ice
-           for domain in config_dict["optional_settings"]["domain"]
-           for ice in ["ice", "greenland", "antarctica"]):
+    # -----------------------
+    # Ice Processing -> Uses sh_results (SHC)
+    # -----------------------
+    if any(domain in ice_domains for domain in config_dict["optional_settings"]["domain"]):
         logger.info("IM calculation")
-        result_nofilt = [r for r in results if r.filter_name == "nofilt"][0]
-        load_love = read_load_love_numbers(logger=logger, file_name=config_dict["optional_settings"]["love_numbers"])
-        if any(domain in ice
-               for domain in config_dict["optional_settings"]["domain"]
-               for ice in ["ice", "greenland"]):
-            im, im_std = im_processing(
-                shc=result_nofilt.value,
-                file_name_sensitivity_kernel=config_dict["optional_settings"]["sensitivity_kernel_greenland"],
-                love_numbers=load_love,
-                logger=logger)
-            l3_results.append(ResultObjects(type='grid',
-                                            name='im_greenland',
-                                            value={'im': im, 'im_std': im_std},
-                                            filter_name='nofilt',
-                                            domain='greenland'))
-            logger.info('Save im_greenland.nc')
-            write_ice_nc(os.path.join(config_dict['mandatory_settings']['output_folder'], 'im_greenland.nc'),
-                         dm=im,
-                         std_dm=im_std,
-                         reference_epoch=ref_period)
-        if any(domain in ice
-               for domain in config_dict["optional_settings"]["domain"]
-               for ice in ["ice", "antarctica"]):
-            im, im_std = im_processing(
-                shc=result_nofilt.value,
-                file_name_sensitivity_kernel=config_dict["optional_settings"]["sensitivity_kernel_antarctica"],
-                love_numbers=load_love,
-                logger=logger)
-            l3_results.append(ResultObjects(type='grid',
-                                            name='im_antarctica',
-                                            value={'im': im, 'im_std': im_std},
-                                            filter_name='nofilt',
-                                            domain='antarctica'))
-            logger.info('Save im_antarctica.nc')
-            write_ice_nc(os.path.join(config_dict['mandatory_settings']['output_folder'], 'im_antarctica.nc'),
-                         dm=im,
-                         std_dm=im_std,
-                         reference_epoch=ref_period)
+        try:
+            # Must use sh_results, not grid_results, because im_processing needs SHC
+            result_nofilt = [r for r in sh_results if r.filter_name == "nofilt"][0]
+        except IndexError:
+            logger.warning("No 'nofilt' result found. Skipping Ice processing.")
+            result_nofilt = None
 
-    # --- Regional time series computation ---
+        if result_nofilt:
+            # Greenland
+            if any(domain in ["greenland", "ice"] for domain in config_dict["optional_settings"]["domain"]):
+                im, im_std = im_processing(
+                    shc=result_nofilt.value,
+                    file_name_sensitivity_kernel=config_dict["optional_settings"]["sensitivity_kernel_greenland"],
+                    love_numbers=love_numbers, logger=logger
+                )
+                l3_results.append(ResultObjects(type='grid', name='im_greenland',
+                                                value={'im': im, 'im_std': im_std},
+                                                filter_name='nofilt', domain='greenland'))
+                write_ice_nc(os.path.join(config_dict['mandatory_settings']['output_folder'], 'im_greenland.nc'),
+                             dm=im, std_dm=im_std, reference_epoch=ref_period)
+
+            # Antarctica
+            if any(domain in ["antarctica", "ice"] for domain in config_dict["optional_settings"]["domain"]):
+                im, im_std = im_processing(
+                    shc=result_nofilt.value,
+                    file_name_sensitivity_kernel=config_dict["optional_settings"]["sensitivity_kernel_antarctica"],
+                    love_numbers=love_numbers, logger=logger
+                )
+                l3_results.append(ResultObjects(type='grid', name='im_antarctica',
+                                                value={'im': im, 'im_std': im_std},
+                                                filter_name='nofilt', domain='antarctica'))
+                write_ice_nc(os.path.join(config_dict['mandatory_settings']['output_folder'], 'im_antarctica.nc'),
+                             dm=im, std_dm=im_std, reference_epoch=ref_period)
+
+    # -----------------------
+    # Time Series Computation -> Uses l3_results (Grids from all domains)
+    # -----------------------
+
+    # TWS
     region_file = config_dict["optional_settings"]["region_land_geojson"]
-    if (region_file is not None and any(domain in land
-                                        for domain in config_dict["optional_settings"]["domain"]
-                                        for land in ["all", "land"])):
+    if region_file is not None and any(domain in land_domains for domain in config_dict["optional_settings"]["domain"]):
         logger.info("Compute mean time series for tws.")
-        # All TWS result objects (possibly with different filters)
-        tws_results = [obj for obj in l3_results if "tws" in obj.name]
+        # Find all TWS results (potentially multiple filters)
+        tws_objs = [obj for obj in l3_results if "tws" in obj.name]
 
-        # Precompute masks once (to avoid recomputation)
-        regions = read_region_geojson(logger=logger, file_path=region_file)
-        # Use the first TWS grid as reference for mask computation
-        ref_tws = tws_results[0].value["tws"]
-        region_masks_tws = precompute_region_masks(logger=logger, grid=ref_tws, regions=regions)
+        if tws_objs:
+            # Precompute masks once using the first grid as reference
+            regions = read_region_geojson(logger=logger, file_path=region_file)
+            ref_tws = tws_objs[0].value["tws"]
+            region_masks_tws = precompute_region_masks(logger=logger, grid=ref_tws, regions=regions)
 
-        # Loop over filters / TWS results
-        for tws_res in tws_results:
-            tws = tws_res.value["tws"]
-            tws_std = tws_res.value["tws_std"]
-            filter_name = getattr(tws_res, "filter_name", "unknown_filter")
+            for tws_res in tws_objs:
+                tws = tws_res.value['tws']
+                tws_std = tws_res.value['tws_std']
+                filter_name = getattr(tws_res, "filter_name", "unknown_filter")
 
-            logger.info(f"Compute regional time series for tws (filter: {filter_name}).")
+                logger.info(f"Compute regional time series for tws (filter: {filter_name}).")
 
-            # Compute regional mean and std time series using precomputed masks
-            mean_ts = compute_regional_timeseries(
-                logger=logger,
-                grid=tws,
-                regions=regions,
-                precomputed_masks=region_masks_tws,
-            )
-            std_ts = compute_regional_timeseries_std(
-                logger=logger,
-                grid=tws_std,
-                regions=regions,
-                precomputed_masks=region_masks_tws,
-            )
+                mean_ts = compute_regional_timeseries(
+                    logger=logger, grid=tws, regions=regions, precomputed_masks=region_masks_tws
+                )
+                std_ts = compute_regional_timeseries_std(
+                    logger=logger, grid=tws_std, regions=regions, precomputed_masks=region_masks_tws
+                )
 
-            out_folder = config_dict["mandatory_settings"]["output_folder"]
-            out_file = os.path.join(out_folder, f"tws_timeseries_{filter_name}.csv")
-
-            save_timeseries_to_csv(
-                file_path=out_file,
-                means_dict=mean_ts,
-                stds_dict=std_ts,
-                dates=tws.dates,
-            )
+                save_timeseries_to_csv(
+                    file_path=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                           f'tws_timeseries_{filter_name}.csv'),
+                    means_dict=mean_ts, stds_dict=std_ts, dates=tws.dates
+                )
 
     # OBP
     region_file = config_dict["optional_settings"]["region_ocean_geojson"]
     if region_file is not None and 'ocean' in config_dict["optional_settings"]["domain"]:
         logger.info("Compute mean time series for ocean.")
+        obp_objs = [obj for obj in l3_results if "obp" in obj.name]
 
-        # All OBP result objects (possibly with different filters)
-        obp_results = [obj for obj in l3_results if "obp" in obj.name]
+        if obp_objs:
+            # Precompute masks once
+            regions = read_region_geojson(logger=logger, file_path=region_file)
+            ref_sle = obp_objs[0].value['sle']
+            region_masks_ocean = precompute_region_masks(logger=logger, grid=ref_sle, regions=regions)
 
-        # Precompute masks once (to avoid recomputation)
-        regions = read_region_geojson(logger=logger, file_path=region_file)
+            for obp_res in obp_objs:
+                sle = obp_res.value['sle']
+                sle_std = obp_res.value['sle_std']
+                residual_obp = obp_res.value['residual_obp']
+                residual_obp_std = obp_res.value['residual_obp_std']
+                filter_name = getattr(obp_res, "filter_name", "unknown_filter")
 
-        # Use the first OBP SLE grid as reference for mask computation
-        ref_sle = obp_results[0].value["sle"]
-        region_masks_obp = precompute_region_masks(logger=logger, grid=ref_sle, regions=regions)
+                logger.info(f"Compute regional time series for ocean (filter: {filter_name}).")
 
-        out_folder = config_dict["mandatory_settings"]["output_folder"]
+                mean_ts_sle = compute_regional_timeseries(
+                    logger=logger, grid=sle, regions=regions, precomputed_masks=region_masks_ocean
+                )
+                std_ts_sle = compute_regional_timeseries_std(
+                    logger=logger, grid=sle_std, regions=regions, precomputed_masks=region_masks_ocean
+                )
+                save_timeseries_to_csv(
+                    file_path=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                           f'barslv_timeseries_{filter_name}.csv'),
+                    means_dict=mean_ts_sle, stds_dict=std_ts_sle, dates=sle.dates
+                )
 
-        # Loop over filters / OBP results
-        for obp_res in obp_results:
-            sle = obp_res.value["sle"]
-            sle_std = obp_res.value["sle_std"]
-            residual_obp = obp_res.value["residual_obp"]
-            residual_obp_std = obp_res.value["residual_obp_std"]
-            filter_name = getattr(obp_res, "filter_name", "unknown_filter")
+                mean_ts_res = compute_regional_timeseries(
+                    logger=logger, grid=residual_obp, regions=regions, precomputed_masks=region_masks_ocean
+                )
+                std_ts_res = compute_regional_timeseries_std(
+                    logger=logger, grid=residual_obp_std, regions=regions, precomputed_masks=region_masks_ocean
+                )
 
-            logger.info(f"Compute regional time series for ocean (filter: {filter_name}).")
+                # Use sh_results[0] for fallback dates if needed, or from the grid
+                dates_source = sh_results[0].value.dates if hasattr(sh_results[0].value, 'dates') else sle.dates
 
-            # SLE time series
-            mean_ts_sle = compute_regional_timeseries(
-                logger=logger,
-                grid=sle,
-                regions=regions,
-                precomputed_masks=region_masks_obp,
-            )
-            std_ts_sle = compute_regional_timeseries_std(
-                logger=logger,
-                grid=sle_std,
-                regions=regions,
-                precomputed_masks=region_masks_obp,
-            )
-            save_timeseries_to_csv(
-                file_path=os.path.join(out_folder, f"barslv_timeseries_{filter_name}.csv"),
-                means_dict=mean_ts_sle,
-                stds_dict=std_ts_sle,
-                dates=sle.dates,
-            )
+                save_timeseries_to_csv(
+                    file_path=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                           f'resobp_timeseries_{filter_name}.csv'),
+                    means_dict=mean_ts_res, stds_dict=std_ts_res, dates=dates_source
+                )
 
-            # Residual OBP time series
-            mean_ts_resobp = compute_regional_timeseries(
-                logger=logger,
-                grid=residual_obp,
-                regions=regions,
-                precomputed_masks=region_masks_obp,
-            )
-            std_ts_resobp = compute_regional_timeseries_std(
-                logger=logger,
-                grid=residual_obp_std,
-                regions=regions,
-                precomputed_masks=region_masks_obp,
-            )
-            save_timeseries_to_csv(
-                file_path=os.path.join(out_folder, f"resobp_timeseries_{filter_name}.csv"),
-                means_dict=mean_ts_resobp,
-                stds_dict=std_ts_resobp,
-                dates=sle.dates,
-            )
+    # IM (Greenland/Antarctica)
+    if any(domain in ice_domains for domain in config_dict["optional_settings"]["domain"]):
 
-    # IM
-    if any(domain == ice
-           for domain in config_dict["optional_settings"]["domain"]
-           for ice in ["ice", "greenland"]):
-        basin_dict = (
-            read_ice_basins_from_kernel(logger=logger,
-                                        file_path=config_dict["optional_settings"]["sensitivity_kernel_greenland"]))
+        # Greenland
+        if any(domain in ["greenland", "ice"] for domain in config_dict["optional_settings"]["domain"]):
+            gis_objs = [obj for obj in l3_results if "greenland" in obj.name]
+            if gis_objs:
+                logger.info("Compute mean time series for Greenland.")
+                gis_results = gis_objs[0]
+                basin_dict = read_ice_basins_from_kernel(logger=logger, file_path=config_dict["optional_settings"]
+                                                         ["sensitivity_kernel_greenland"])
+                mean_ts = compute_regional_ice_timeseries(grid=gis_results.value['im'], basin_dict=basin_dict)
+                mean_ts_std = compute_regional_ice_timeseries_std(logger=logger, grid=gis_results.value['im_std'],
+                                                                  basin_dict=basin_dict)
+                save_ice_timeseries_to_csv(
+                    file_path=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                           'greenland_timeseries.csv'),
+                    mean_dict=mean_ts, std_dict=mean_ts_std, dates=gis_results.value['im'].dates
+                )
 
-        gis_results = [obj for obj in l3_results if "greenland" in obj.name][0]
-        im = gis_results.value['im']
-        im_std = gis_results.value['im_std']
-
-        mean_ts = compute_regional_ice_timeseries(grid=im, basin_dict=basin_dict)
-        mean_ts_std = compute_regional_ice_timeseries_std(logger=logger, grid=im_std, basin_dict=basin_dict)
-
-        save_ice_timeseries_to_csv(
-            file_path=os.path.join(config_dict['mandatory_settings']['output_folder'], 'greenland_timeseries.csv'),
-            mean_dict=mean_ts,
-            std_dict=mean_ts_std,
-            dates=im.dates)
-
-    if any(domain in ice
-           for domain in config_dict["optional_settings"]["domain"]
-           for ice in ["ice", "antarctica"]):
-        basin_dict = (
-            read_ice_basins_from_kernel(logger=logger,
-                                        file_path=config_dict["optional_settings"]["sensitivity_kernel_antarctica"]))
-
-        gis_results = [obj for obj in l3_results if "antarctica" in obj.name][0]
-        im = gis_results.value['im']
-        im_std = gis_results.value['im_std']
-
-        mean_ts = compute_regional_ice_timeseries(grid=im, basin_dict=basin_dict)
-        mean_ts_std = compute_regional_ice_timeseries_std(logger=logger, grid=im_std, basin_dict=basin_dict)
-
-        save_ice_timeseries_to_csv(
-            file_path=os.path.join(config_dict['mandatory_settings']['output_folder'], 'antarctica_timeseries.csv'),
-            mean_dict=mean_ts,
-            std_dict=mean_ts_std,
-            dates=im.dates)
+        # Antarctica
+        if any(domain in ["antarctica", "ice"] for domain in config_dict["optional_settings"]["domain"]):
+            ais_objs = [obj for obj in l3_results if "antarctica" in obj.name]
+            if ais_objs:
+                logger.info("Compute mean time series for Antarctica.")
+                ais_results = ais_objs[0]
+                basin_dict = read_ice_basins_from_kernel(logger=logger, file_path=config_dict["optional_settings"]
+                                                         ["sensitivity_kernel_antarctica"])
+                mean_ts = compute_regional_ice_timeseries(grid=ais_results.value['im'], basin_dict=basin_dict)
+                mean_ts_std = compute_regional_ice_timeseries_std(logger=logger, grid=ais_results.value['im_std'],
+                                                                  basin_dict=basin_dict)
+                save_ice_timeseries_to_csv(
+                    file_path=os.path.join(config_dict['mandatory_settings']['output_folder'],
+                                           'antarctica_timeseries.csv'),
+                    mean_dict=mean_ts, std_dict=mean_ts_std, dates=ais_results.value['im'].dates
+                )

@@ -177,12 +177,37 @@ class OptionalSettings(BaseModel, extra="forbid"):
                                   "existing netcdf file.",
                       default=os.path.join(path_resources, "grid", "grid_parameters_360x180.dat"))
 
-    max_degree: int = Field(
-        title="Max degree.",
-        description="Positive Integer. If files with lower max_degree exists, the minimum will be used. If setting is"
-                    "omitted, set to 96.",
-        default=96,
+    read_l2b: bool = Field(
+        default=False,
+        title="Read L2B spherical harmonic coefficients.",
+        description="If True, pipeline loads compact L2B SH file and skips preprocessing."
     )
+
+    write_l2b: bool = Field(
+        default=False,
+        title="Write L2B spherical harmonic coefficients.",
+        description="If True, pipeline writes compact L2B SH file before SH synthesis."
+    )
+
+    l2b_file: Optional[str] = Field(
+        default=None,
+        title="Path to L2B compact SH coefficient file.",
+        description="Required when read_l2b=True."
+    )
+
+    l2b_output_file: Optional[str] = Field(
+        default=None,
+        title="Output L2B NetCDF file.",
+        description="Used only when write_l2b=True. If None, a default "
+                    "filename is chosen.",
+    )
+
+    max_degree: int = Field(title="Max degree.",
+                            description="Positive Integer. If files with lower max_degree exists, "
+                                        "the minimum will be used. "
+                                        "If setting is"
+                                        "omitted, set to 96.",
+                            default=96)
 
     love_numbers: str = Field(title="File path for love numbers file.",
                               default=os.path.join(path_resources, "love", "Load_Love2_CF.dat"))
@@ -389,6 +414,90 @@ class OptionalSettings(BaseModel, extra="forbid"):
         path = Path(value)
         if not path.exists():
             raise ValueError(f"lowdegree_coefficients file does not exist at the provided path: {value}")
+        return value
+
+    @field_validator("l2b_file", mode="before")
+    def validate_l2b_file(cls, value: Any, info: FieldValidationInfo) -> Optional[str]:
+        """
+        Validate the 'l2b_file' configuration setting.
+
+        This validator performs the following checks:
+        1. Type Check: Ensures the input value is a string or None.
+        2. Empty String Check: Converts empty or whitespace-only strings to None.
+        3. Extension Check: Verifies that the filename ends with the '.nc' extension (NetCDF).
+        4. Path Resolution: Resolves relative paths against the directory of the configuration file
+           (if available in the validation context).
+        5. Existence Check: Confirms that the file actually exists at the resolved path.
+
+        Parameters
+        ----------
+        cls : Type
+            The Pydantic model class.
+        value : Any
+            The value provided for 'l2b_file' in the configuration (usually a str or None).
+        info : FieldValidationInfo
+            Context information about the validation, used here to resolve relative paths
+            against the config file location.
+
+        Returns
+        -------
+        Optional[str]
+            The validated, absolute file path as a string, or None if the input was empty/None.
+
+        Raises
+        ------
+        ValueError
+            - If 'value' is not a string (and not None).
+            - If the file extension is not '.nc'.
+            - If the file does not exist at the resolved path.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("l2b_file must be a string.")
+        value = value.strip()
+        if not value:
+            return None
+        if not value.endswith(".nc"):
+            raise ValueError("l2b_file must point to a file with a '.nc' extension.")
+
+        value = _resolve_relative_path(value, info)
+        path = Path(value)
+        if not path.exists():
+            raise ValueError(f"l2b_file does not exist at: {value}")
+        return value
+
+    @field_validator("l2b_output_file", mode="before")
+    def validate_l2b_output_file(cls, value: Any, info: FieldValidationInfo) -> Optional[str]:
+        """
+        Validate the 'l2b_output_file' setting.
+
+        Checks:
+        1. Must be a string (if provided).
+        2. Must end with '.nc'.
+        3. Resolves relative paths.
+        Note: Does NOT check if file exists, as it will be created.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            raise ValueError("l2b_output_file must be a string.")
+
+        value = value.strip()
+        if not value:
+            return None
+
+        if not value.endswith(".nc"):
+            raise ValueError("l2b_output_file must have a '.nc' extension.")
+
+        # Resolve path (convert relative to absolute)
+        value = _resolve_relative_path(value, info)
+
+        # Ensure the parent directory exists so we can write to it
+        output_dir = Path(value).parent
+        if not output_dir.exists():
+            raise ValueError(f"Directory for l2b_output_file does not exist: {output_dir}")
+
         return value
 
     @field_validator("filter", mode="before")
@@ -1068,6 +1177,20 @@ class Config(BaseModel):
             raise ValueError("For antarctica domain, sensitivity kernel antarctica must be provided")
         if "ice" in domain and sensitivity_kernel_antarctica is None and sensitivity_kernel_greenland is None:
             raise ValueError("For ice domain, sensitivity kernel antarctica and greenland must be provided")
+        return self
+
+    @model_validator(mode="after")
+    def check_l2b_dependencies(self) -> "Config":
+        """
+        Ensure logical consistency for L2B settings.
+
+        1. If read_l2b is True, l2b_file must be provided.
+        """
+        opts = self.optional_settings
+
+        if opts.read_l2b and opts.l2b_file is None:
+            raise ValueError("If 'read_l2b' is True, you must provide a 'l2b_file'.")
+
         return self
 
     @model_validator(mode="after")
